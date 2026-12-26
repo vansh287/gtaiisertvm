@@ -1,7 +1,7 @@
 // Procedural humans, macaques and the campus NPC population.
 import * as THREE_NS from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LINES, NAMES, CAST, caption } from './lines.js';
+import { LINES, NAMES, CAST, deck, caption } from './lines.js';
 import { castActor } from './actors.js';
 const NM = ['Arjun', 'Nikhil', 'Rahul', 'Akshay', 'Sreejith', 'Kiran', 'Rohan', 'Ananthu', 'Vivek', 'Farhan', 'Jithin', 'Aditya'], NF = ['Meera', 'Anjana', 'Sneha', 'Fathima', 'Divya', 'Riya', 'Gouri', 'Nandana', 'Ishita', 'Lakshmi', 'Aparna', 'Tara'];
 
@@ -621,9 +621,9 @@ export function createPeople(G) {
   function freeSpot(x, z, spread) {
     for (let i = 0; i < 24; i++) {
       const a = rand() * PI * 2;
-      const d = i === 0 ? 0 : (0.4 + rand() * spread) * (1 + i / 12);
+      const d = 1.5 + rand() * spread * (1 + i / 12); // keep doorways clear
       const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-      if (!blocked(px, pz, 0.4)) return [px, pz];
+      if (!blocked(px, pz, 0.4) && !list.some(n => Math.hypot(n.pos.x - px, n.pos.z - pz) < 1.1)) return [px, pz];
     }
     return [x, z];
   }
@@ -699,7 +699,7 @@ export function createPeople(G) {
     const heading = options.heading !== undefined ? options.heading : rand() * PI * 2;
     human.group.rotation.y = heading;
     const npc = {
-      id, name: id === 'student_m' ? NM[seed % 12] : id === 'student_f' ? NF[seed % 12] : NAMES[id] || id, downT: 0, fleeT: 0, pos, human, behaviour: 'idle',
+      id, name: id === 'student_m' ? NM[seed % 12] : id === 'student_f' ? NF[seed % 12] : NAMES[id] || id, stunT: 0, back: 0, reactT: 0, grudge: 0, fleeT: 0, pos, human, behaviour: 'idle',
       heading, idleMode: options.idleMode || 'idle', track: null, bench: null,
       talkT: 0, jumpT: 0, jx: 0, jz: 0, lastLine: -1,
       setBehaviour(b) {
@@ -764,13 +764,18 @@ export function createPeople(G) {
   }
 
   function populate() {
-    const total = G.quality === 'low' ? 18 : G.quality === 'high' ? 46 : 32;
+    const total = G.quality === 'low' ? 24 : G.quality === 'high' ? 52 : 38;
     atPlace('guard', 'gate', 'idle');
     atPlace('warden', 'anamudi', 'idle');
     atPlace('chechi', 'icafe', 'idle');
     atPlace('phd', 'chemistry', 'idle');
     atPlace('prof_deadline', 'lhc', 'idle', 4);
-    atPlace('prof_quiz', 'math', 'idle');
+    atPlace('prof_quiz', 'chemistry', 'idle', 5);
+    atPlace('prof_epsilon', 'math', 'idle', 4, 'talk');
+    atPlace('prof_integral', 'math', 'idle', 5);
+    atPlace('prof_trivial', 'math', 'idle', 6, 'laugh');
+    atPlace('prof_lemma', 'math', 'idle', 7);
+    atPlace('prof_infinity', 'math', 'idle', 9, 'talk');
     atPlace('prof_attendance', 'library', 'idle', 4);
     atPlace('prof_curve', 'physics', 'idle');
     atPlace('senior', 'cdh1', 'sit', 4);
@@ -781,6 +786,7 @@ export function createPeople(G) {
     atPlace('monkey', 'cdh2', 'idle', 5);
     atPlace('monkey', 'cdh1', 'idle', 9);
     const plan = [
+      ['g', 'math', 3, false],
       ['w', 4], ['g', 'lhc', 3, false], ['g', 'jcafe', 2, true], ['g', 'cdh1', 2, false], ['g', 'library', 2, false],
       ['w', 4], ['g', 'icafe', 2, true], ['g', 'anamudi', 2, false], ['g', 'cdh2', 2, false], ['g', 'cakeworld', 2, true],
       ['w', 4], ['g', 'ponmudi', 2, false], ['g', 'thattukada', 3, false], ['g', 'football', 2, false], ['g', 'biology', 1, false],
@@ -828,16 +834,26 @@ export function createPeople(G) {
       let dx = p.x - pos.x, dz = p.z - pos.z;
       let d = Math.sqrt(dx * dx + dz * dz);
       const vis = d < 130;
-      n.human.group.visible = vis;
+      n.human.group.visible = vis; if (d > 12) n.nerve = undefined;
       if (n.behaviour !== 'chase' && !vis) continue;
       const cd = Math.hypot(G.camera.position.x - pos.x, G.camera.position.z - pos.z); if (cd < .75) n.human.group.visible = false; n.lod = (n.lod || 0) + 1; const every = d < 22 ? 1 : d < 45 ? 2 : 4, animate = d < 95 && (n.lod + i) % every === 0;
       let mode = n.behaviour === 'sit' ? 'sit' : n.idleMode;
       let speed = 0, face = null, moved = false;
-      if (n.downT > 0) { n.downT -= dt; if (n.downT <= 0) n.fleeT = 3.5; n.human.setPose('idle', 0, dt); continue; }
+      if (n.human.down) { n.human.setPose('idle', 0, dt); continue; }
+      if (n.stunT > 0) { n.stunT -= dt; n.human.look(0); n.human.group.userData.near = true; n.human.setPose(n.back > .3 ? 'walk' : 'idle', -(n.back || 0), dt); continue; }
+      if (n.grudge > 0 && !player.vehicle && !player.human.down) { // payback
+        n.grudge -= dt; const g = n.human.group, near = d < 1.05; g.userData.near = true; n.human.onGuard?.(.4);
+        if (!near && !n.swung) { const k = Math.min(4.7 * dt, d - 1) / d; moveTo(n, pos.x + dx * k, pos.z + dz * k); pos.y = height(pos.x, pos.z); } else if (!n.swung) { n.swung = true; G.fight?.counter(n); n.grudge = .75; }
+        g.rotation.y += wrapAngle(Math.atan2(dx, dz) - g.rotation.y) * Math.min(1, dt * 9); n.human.look(0); n.human.setPose(near || n.swung ? 'idle' : 'run', 4.7, dt); if (n.grudge <= 0) { n.grudge = 0; n.fleeT = 3; } continue;
+      }
+      if (n.reactT > 0 && n.fleeT <= 0) {
+        n.reactT -= dt; const q = n.reactAt?.rag?.state === 1 ? n.reactAt.rag.mid : n.reactAt?.group.position || p, g = n.human.group; g.rotation.y += wrapAngle(Math.atan2(q.x - pos.x, q.z - pos.z) - g.rotation.y) * Math.min(1, dt * 5);
+        n.human.look(0); if (animate) { g.userData.near = d < 16; n.human.setPose(n.reactMode, 0, dt * every); } continue;
+      }
 
       if (inVehicle && vspeed > 5 && d < 6 && n.jumpT <= 0 && n.behaviour !== 'sit') {
         const closing = -(velX * dx + velZ * dz) / (vspeed * (d || 1));
-        if (closing > 0.75) {
+        if (closing > 0.75 && (n.nerve ??= Math.random()) > .45) { // the rest freeze
           const side = (velX * -dz - velZ * -dx) > 0 ? 1 : -1;
           n.jx = -velZ / vspeed * side; n.jz = velX / vspeed * side;
           n.jumpT = 0.55;
@@ -915,17 +931,12 @@ export function createPeople(G) {
     return best;
   }
 
-  function inFront(p, heading, reach) { let best = null, bd = reach; for (const n of list) { if (n.downT > 0) continue; const dx = n.pos.x - p.x, dz = n.pos.z - p.z, d = Math.hypot(dx, dz); if (d < bd && n.human.group && Math.abs(wrapAngle(Math.atan2(dx, dz) - heading)) < 1) { bd = d; best = n; } } return best; }
-  function hit(n) { n.setBehaviour(n.behaviour === 'sit' ? 'idle' : n.behaviour); if (n.human.fall) { n.downT = 2.6; n.human.group.rotation.y = Math.atan2(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); n.human.fall(2.6); } else n.fleeT = 3.5; const L = LINES.punched, raw = L[Math.random() * L.length | 0]; G.audio?.say?.(n.id, raw); G.ui?.subtitle?.(n.name, caption(raw), 3); chatter = 6; }
-
   function talk(npc) {
     if (!npc) return null;
     const lines = LINES[npc.id] || LINES.student_m;
-    let i = Math.floor(Math.random() * lines.length);
-    if (i === npc.lastLine) i = (i + 1) % lines.length;
-    npc.lastLine = i;
+    const line = deck('talk-' + npc.id, lines);
     npc.talkT = 3.5;
-    return { id: npc.id, name: npc.name, text: caption(lines[i]), raw: lines[i], npc };
+    return { id: npc.id, name: npc.name, text: caption(line), raw: line, npc };
   }
 
   // at most one unprompted line every ~9 s, from someone within 12 m
@@ -946,5 +957,5 @@ export function createPeople(G) {
     G.ui?.subtitle?.(t.name, t.text, 4);
   }
 
-  return { update, list, nearest, inFront, hit, talk, spawn, remove };
+  return { update, list, nearest, talk, spawn, remove };
 }

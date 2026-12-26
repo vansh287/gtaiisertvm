@@ -130,6 +130,17 @@ const MISSIONS = [
     talk('prof_curve', 'math', 'Face the curve at Mathematics.', ['prof_curve', 'Now we measure you against everyone else. Especially against him.']),
     { type: 'quiz', title: 'Prof. Relative Grading: Viva on a Curve', n: 5, pass: .4 }
   ] },
+  { id: 'm8', title: 'Proof by Intimidation', letter: 'H', color: '#6fd0e8', at: 'math', side: 1, passTitle: 'QED', reward: { money: 150, cgpa: .3, attendance: 4 }, steps: [
+    talk('prof_epsilon', 'math', 'Prof. Epsilon Pillai lost a proof.', ['prof_epsilon', 'My proof is missing. For every epsilon of peace, there exists a delta of students.']),
+    { type: 'collect', kind: 'paper', spots: ['math', ['math', 16, 10], ['math', -18, 12], 'library'], text: 'Collect the lost pages of the proof around the Maths Block.' },
+    talk('prof_trivial', 'math', 'Ask Prof. Trivial Menon to check it.', ['prof_trivial', 'Trivial. Obvious. Clear. I did not read it.']),
+    { type: 'quiz', title: 'School of Mathematics: Oral Exam', n: 4, pass: .5, own: [
+      { q: 'What must you write after every indefinite integral?', options: ['+ C', 'Sorry', 'QED', 'Nothing, I am brave'], answer: 0, burn: 'Dr. Integral Kutty deducts five marks for each missing C.' },
+      { q: 'What is 0! (zero factorial)?', options: ['0', '1', 'Undefined', 'Very excited zero'], answer: 1, burn: 'There is one way to arrange nothing. Ask your notes.' },
+      { q: 'Which of these is a prime number?', options: ['51', '57', '91', '97'], answer: 3, burn: '51, 57 and 91 only look prime. Like some projects.' },
+      { q: 'What does 0.999... (forever) equal?', options: ['Almost 1', '1', '0.9', 'My CGPA'], answer: 1, burn: 'Exactly 1. Not almost. The argument is older than the hostel.' }] },
+    say(['prof_epsilon', 'Excellent. The proof is complete. The error is on page one.'])
+  ] },
   { id: 'm7', title: 'Convocation, Maybe', letter: 'G', color: '#5fbf7f', at: 'gate', passTitle: 'SEMESTER SURVIVED', finale: true, reward: { money: 500, cgpa: .5, attendance: 10 }, steps: [
     talk('auto', 'gate', 'Auto Chettan is offering a farewell tour.', ['auto', 'Convocation? Full campus I will show. Meter is broken, emotions extra.']),
     { type: 'clock', to: ['library', 'biology', 'stadium', 'dam', 'lhc'], speed: 5, slack: 120 },
@@ -161,7 +172,7 @@ export function createMissions(G) {
     return { x: p.x + (ox || 0), z: p.z + (oz || 0), heading: p.heading || 0, name: p.name || id, id };
   };
   const ringAt = {};
-  const ring = m => { if (ringAt[m.id]) return ringAt[m.id]; const p = place(m.at), D = G.places?.[p.id]?.door; const q = D ? free(D.x + D.nx * 6.5 - D.dx * 8, D.z + D.nz * 6.5 - D.dz * 8) : p; return ringAt[m.id] = { ...p, x: q.x, z: q.z }; };
+  const ring = m => { if (ringAt[m.id]) return ringAt[m.id]; const p = place(m.at), D = G.places?.[p.id]?.door; const w = m.side ? -8 : 8, q = D ? free(D.x + D.nx * 6.5 - D.dx * w, D.z + D.nz * 6.5 - D.dz * w) : p; return ringAt[m.id] = { ...p, x: q.x, z: q.z }; };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const free = (x, z, offset = 0) => {
     for (let r = offset; r < offset + 14; r += 2) for (let a = 0; a < 6.28; a += .8) {
@@ -283,7 +294,7 @@ export function createMissions(G) {
       case 'quiz': {
         const token = run;
         stats.quizzes++;
-        G.ui?.quiz({ title: step.title, questions: questions(step.n), secs: 18 }).then(score => {
+        G.ui?.quiz({ title: step.title, questions: step.own || questions(step.n), secs: 18 }).then(score => {
           if (run !== token) return;
           stats.score += Math.round(score * step.n);
           bump('cgpa', (score - .5) * .6);
@@ -561,7 +572,7 @@ export function createMissions(G) {
   }
 
   G.on?.('play', () => {
-    autoT = -1; eventT = 240; if (!done.has('m1')) G.ui?.toast('Free roam. Go anywhere. Stand on a gold ring and press E if you want a mission.');
+    autoT = -1; eventT = 240; if (!done.has('m1')) G.ui?.toast('Free roam. Go anywhere. Stand on a gold ring and press ' + (G.isTouch ? 'the gold button' : 'E') + ' if you want a mission.');
     else G.ui?.toast('Welcome back. Your backlogs missed you.');
   });
   G.on?.('restartMission', () => {

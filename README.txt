@@ -8,8 +8,9 @@ PLAY.bat does the same through a small local server. Use it if you add your own 
 
 CONTROLS
 WASD walk / ride   Hold Shift to run   Space jump / brake   Mouse look (click the game first)
-Click or G punch   E use, enter, talk   F get on / off cycle   H bell   R change music   C camera
+Click or G punch (4 in a row: jab, cross, hook, uppercut)   X full screen   E use, enter, talk   F get on / off cycle   H bell   R change music   C camera
 M map   P phone   Esc pause   N day / night   L rain
+Phone: left thumb walks (push far to run), right thumb looks, PUNCH and JUMP on the right, gold button for doors, people and cycles
 
 SMOOTHER / PRETTIER
 Settings > quality. For the RTX 3050: Windows Settings > System > Display > Graphics > your browser > High performance.

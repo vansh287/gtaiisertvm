@@ -69,6 +69,20 @@ export function createUI(G) {
   btn(topBtns, 'II', () => pause(true), 'chip', 'Pause');
   btn(topBtns, 'PHONE', () => phone(), 'chip', 'Open phone');
   btn(topBtns, 'MAP', () => bigMap(true), 'chip', 'Open map');
+  const D = document, fsOn = () => !!(D.fullscreenElement || D.webkitFullscreenElement), fsBtns = [];
+  // must run straight from a tap, click or key press, or the browser refuses
+  function fullscreen() {
+    const r = D.documentElement, go = r.requestFullscreen || r.webkitRequestFullscreen;
+    if (!go) return toast('This browser has no full screen button. On iPhone: Share, then Add to Home Screen, and open it from there.');
+    try {
+      const p = fsOn() ? (D.exitFullscreen || D.webkitExitFullscreen).call(D) : go.call(r, { navigationUI: 'hide' });
+      p?.then?.(() => { if (fsOn() && G.isTouch) screen.orientation?.lock?.('landscape')?.catch?.(() => { }); }, () => toast('The browser blocked full screen. Try F11.', 'bad'));
+    } catch { toast('The browser blocked full screen. Try F11.', 'bad'); }
+  }
+  const fsButton = (parent, cls) => { const b = btn(parent, 'FULL SCREEN', fullscreen, cls, 'Full screen on or off'); fsBtns.push([b, cls]); return b; };
+  const fsLabel = () => fsBtns.forEach(([b, c]) => b.textContent = fsOn() ? (c === 'chip' ? 'EXIT FULL' : 'Exit full screen') : (c === 'chip' ? 'FULL SCREEN' : 'Full screen'));
+  for (const e of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(e, () => { fsLabel(); dispatchEvent(new Event('resize')); });
+  fsButton(topBtns, 'chip');
 
   const objective = el('div', 'objective hidden', hud);
   const objTitle = el('b', '', objective), objText = el('span', '', objective);
@@ -84,8 +98,8 @@ export function createUI(G) {
   let subT, hintT, bannerT;
 
   /* ---------- touch ---------- */
-  const touch = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, held: new Set() };
-  let rideBtns = [], footBtns = [], lastRiding = null;
+  const touch = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, held: new Set(), sprint: false };
+  let useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
   if (G.isTouch) {
     const layer = el('div', 'touch', hud);
     const look = el('div', 'look', layer);
@@ -98,19 +112,19 @@ export function createUI(G) {
     const lookEnd = e => { if (e.pointerId === lid) lid = null; };
     look.addEventListener('pointerup', lookEnd); look.addEventListener('pointercancel', lookEnd);
 
-    const stick = el('div', 'stick', layer), knob = el('i', '', stick);
+    const zone = el('div', 'zone', layer), stick = el('div', 'stick', layer), knob = el('i', '', stick); let ox = 0, oy = 0;
     let sid = null;
     const moveStick = e => {
-      const r = stick.getBoundingClientRect(), R = r.width / 2;
-      let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
-      const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
-      touch.move.x = x; touch.move.y = -y; // +y = forward
-      knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`;
+      const R = 52; let x = (e.clientX - ox) / R, y = (e.clientY - oy) / R; const d = Math.hypot(x, y);
+      if (d > 1) { x /= d; y /= d; if (d > 1.5) { ox = e.clientX - x * R * 1.5; oy = e.clientY - y * R * 1.5; stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; } }
+      const dead = Math.max(0, (Math.min(1, d) - .12) / .88) / (Math.min(1, d) || 1);
+      touch.move.x = x * dead; touch.move.y = -y * dead; touch.sprint = d > 1.12; stick.classList.toggle('fast', touch.sprint);
+      knob.style.transform = `translate(${x * R * .7}px,${y * R * .7}px)`;
     };
-    stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); moveStick(e); });
-    stick.addEventListener('pointermove', e => { if (e.pointerId === sid) moveStick(e); });
-    const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; touch.move.x = touch.move.y = 0; knob.style.transform = ''; };
-    stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
+    zone.addEventListener('pointerdown', e => { if (sid !== null) return; sid = e.pointerId; zone.setPointerCapture(sid); ox = e.clientX; oy = e.clientY; stick.classList.add('live'); stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; moveStick(e); });
+    zone.addEventListener('pointermove', e => { if (e.pointerId === sid) moveStick(e); });
+    const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; touch.move.x = touch.move.y = 0; touch.sprint = false; stick.classList.remove('live', 'fast'); stick.style.left = stick.style.top = knob.style.transform = ''; };
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, stickEnd);
 
     const pad = el('div', 'pad', layer);
     const key = (name, label, aria) => {
@@ -121,10 +135,10 @@ export function createUI(G) {
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
       return b;
     };
-    footBtns = [key('run', 'RUN', 'Run'), key('jump', 'JUMP', 'Jump'), key('punch', 'PUNCH', 'Punch')];
-    rideBtns = [key('horn', 'HORN', 'Horn'), key('brake', 'BRAKE', 'Brake')];
-    key('use', 'E', 'Interact');
-    key('ride', 'RIDE', 'Enter or leave vehicle');
+    footBtns = [key('punch', 'PUNCH', 'Punch'), key('jump', 'JUMP', 'Jump')];
+    rideBtns = [key('brake', 'BRAKE', 'Brake'), key('horn', 'HORN', 'Horn'), key('ride', 'GET OFF', 'Get off the vehicle')];
+    useBtn = key('use', 'USE', 'Use, talk, enter or ride'); show(useBtn, false);
+    layer.addEventListener('contextmenu', e => e.preventDefault());
     el('div', 'rotate', layer, 'Rotate your phone to landscape, machane.');
   }
 
@@ -363,9 +377,10 @@ export function createUI(G) {
   btn(menu, 'Play', () => {
     G.audio?.unlock?.();
     show(titleEl, false); show(hud, true); playing = true;
-    showHint(G.isTouch ? 'Left stick to move · drag right side to look' : 'WASD move · mouse to look · E interact · M map · P phone · Esc pause', 8);
+    showHint(G.isTouch ? 'Left thumb to walk, push far to run · right thumb to look · tap PUNCH 4 times' : 'WASD move · mouse to look · click to punch · E interact · X full screen · M map · P phone · Esc pause', 8);
     onPlayCb?.(); G.emit?.('play');
   }, 'btn big');
+  fsButton(menu, 'btn'); fsLabel();
   btn(menu, 'Controls', () => panel('controls'));
   btn(menu, 'Settings', () => panel('settings'));
   btn(menu, 'Credits', () => panel('credits'));
@@ -379,8 +394,8 @@ export function createUI(G) {
     ptitle.textContent = which.toUpperCase(); pbody.textContent = '';
     if (which === 'controls') {
       for (const [k, v] of (G.isTouch
-        ? [['Left stick', 'Move / steer'], ['Right side drag', 'Look'], ['RUN / JUMP / PUNCH', 'Run, jump, punch'], ['E', 'Interact'], ['RIDE', 'Get on or off a vehicle'], ['HORN / BRAKE', 'While riding'], ['Minimap', 'Open map']]
-        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
+        ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
+        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
         const r = el('div', 'kv', pbody); el('b', '', r, k); el('span', '', r, v);
       }
     } else if (which === 'settings') {
@@ -390,12 +405,13 @@ export function createUI(G) {
         quality = v; G.emit?.('quality', v); bs.forEach(b => b.setAttribute('aria-pressed', b.textContent === v));
       }, 'chip', 'Quality ' + v));
       bs.forEach(b => b.setAttribute('aria-pressed', b.textContent === quality));
+      const l = el('div', 'kv', pbody); el('b', '', l, 'Look speed'); const lg = el('span', '', l), ls = [['slow', .6], ['normal', 1], ['fast', 1.6]].map(([t, v]) => { const b = btn(lg, t, () => { api.lookSpeed = v; try { localStorage.setItem('mm-look', v); } catch { } ls.forEach(q => q[0].setAttribute('aria-pressed', q[1] === v)); }, 'chip', 'Look speed ' + t); b.setAttribute('aria-pressed', v === api.lookSpeed); return [b, v]; });
       const s = el('div', 'kv', pbody); el('b', '', s, 'Sound');
       const sb = btn(el('span', '', s), G.audio?.muted ? 'Off' : 'On', () => {
         const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
       }, 'chip', 'Toggle sound');
     } else {
-      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
+      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
     }
     show(panelEl, true);
   }
@@ -406,6 +422,7 @@ export function createUI(G) {
   el('p', '', pz, 'Attendance is still being counted.');
   btn(pz, 'Resume', () => pause(false), 'btn big');
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
+  fsButton(pz, 'btn'); fsLabel();
   btn(pz, 'Controls', () => panel('controls'));
   btn(pz, 'Settings', () => panel('settings'));
   btn(pz, 'Restart mission', () => { pause(false); G.emit?.('restartMission'); });
@@ -511,7 +528,8 @@ export function createUI(G) {
     subName.textContent = name ? name + ': ' : ''; subText.textContent = text; show(sub, true);
     subT = setTimeout(() => show(sub, false), secs * 1000);
   }
-  function prompt(text) { setText(promptEl, text || ''); if (isOpen(promptEl) !== !!text) show(promptEl, !!text); }
+  // on phones one button changes with what is in front of you
+  function prompt(text) { if (useBtn) { const riding = !!G.player?.vehicle, w = text && !riding ? text.split(' ')[0].toUpperCase() : ''; setText(useBtn, w === 'GO' ? 'GO' : w === 'GET' ? 'OFF' : w); show(useBtn, !!w); if (riding) text = null; } setText(promptEl, text || ''); if (isOpen(promptEl) !== !!text) show(promptEl, !!text); }
   function mission(title, obj) {
     if (!title && !obj) return show(objective, false);
     setText(objTitle, title || ''); setText(objText, obj || ''); show(objective, true);
@@ -558,11 +576,20 @@ export function createUI(G) {
     if (mmClock > .05) { mmClock = 0; drawMini(); }
   }
 
-  return {
-    update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+  // comic word that jumps out of a hit
+  function pop(text, at, big) {
+    const v = at.clone().project(G.camera); if (v.z > 1) return;
+    const e = el('div', 'pow' + (big ? ' big' : ''), hud, text); e.style.left = Math.min(88, Math.max(12, (v.x + 1) * 50)) + '%'; e.style.top = Math.min(80, Math.max(14, (1 - v.y) * 50 - 7)) + '%'; e.style.setProperty('--r', (Math.random() * 20 - 10 | 0) + 'deg');
+    setTimeout(() => e.remove(), big ? 1000 : 600);
+  }
+
+  let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
+  const api = {
+    lookSpeed: savedLook || 1, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading,
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
     get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl); },
     get playing() { return playing; }
   };
+  return api;
 }

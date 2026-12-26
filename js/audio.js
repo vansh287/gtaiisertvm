@@ -1,9 +1,9 @@
 // Everything is synthesised with WebAudio. Nothing does anything until unlock().
-import { LINES, caption } from './lines.js';
+import { LINES, caption, REACT } from './lines.js';
 
 // lets say() recover the spoken entry if it is only handed the caption text
 const BY_CAPTION = new Map();
-for (const list of Object.values(LINES)) for (const e of list) if (typeof e !== 'string') BY_CAPTION.set(caption(e), e);
+for (const list of [...Object.values(LINES), ...Object.values(REACT)]) for (const e of list) if (typeof e !== 'string') BY_CAPTION.set(caption(e), e);
 const STATIONS = ['Thattukada Tamasha', 'Radio Maruthamala', 'Chenda FM', 'Quantum Beats', 'Radio Off'];
 
 // per character: [pitch, rate, female]
@@ -451,7 +451,7 @@ export function createAudio(G) {
   const api = {
     unlock, update, engine, step, horn, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder,
     say, stopSay, radio,
-    swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
+    swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
     muted: false,
     setMuted(b) {
       muted = !!b;
