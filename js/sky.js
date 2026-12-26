@@ -1,0 +1,35 @@
+// Sky dome, sun or moon, clouds, valley mist and light. Fog is height based, so mist sits in the valley and the Ponmudi ridge rises out of it.
+import * as THREE from 'three';
+import { pic } from './actors.js';
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz;\n#endif';
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor; varying vec3 vFogW; uniform float fogDensity;\n#endif';
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+{ vec3 fv=vFogW-cameraPosition; float fd=length(fv), b=.0042, dy=fv.y*b; float c0=exp(-max(cameraPosition.y-95.,-20.)*b); float k=abs(dy)>.001?(1.-exp(-dy))/dy:1.; float f=1.-exp(-fd*fogDensity*(c0*k*.8+.2)); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp(f,0.,.985)); }
+#endif`;
+export function createSky(G) {
+  const { scene, renderer } = G, U = { uSun: { value: new THREE.Vector3() }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uCover: { value: .5 }, uNight: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uPhoto: { value: null }, uPh: { value: 0 }, uRot: { value: 0 }, uGain: { value: 1 } };
+  const PH = {}; for (const [k, u] of [['day', .595], ['eve', .631]]) { const t = new THREE.Texture(pic('sky_' + k)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; PH[k] = [t, u]; }
+  const mat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }', fragmentShader: `varying vec3 d; uniform vec3 uSun,uTop,uHor,uGlow,uCloud,uShade; uniform float uCover,uNight,uTime,uFlash,uPh,uRot,uGain; uniform sampler2D uPhoto;
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.1; a*=.5; } return s; }
+void main(){ vec3 v=normalize(d); if(uPh>.5){ float pv=acos(clamp(v.y,-1.,1.))/3.14159/.53; vec3 P=texture2D(uPhoto,vec2(atan(v.x,v.z)/6.283185+uRot,1.-min(pv,.985))).rgb; P=P/(1.12-min(P,vec3(1.))*.86)*uGain; float sd=max(dot(v,uSun),0.); P+=uGlow*smoothstep(.9990,.9999,sd)*9.; P=mix(uHor,P,smoothstep(-.03,.07,v.y)); gl_FragColor=vec4(P+uFlash*.6,1.); }
+ else { float y=max(v.y,0.); vec3 c=mix(uHor,uTop,pow(y,.48)); float s=max(dot(v,uSun),0.); c+=uGlow*(pow(s,6.)*.35+pow(s,60.)*.7); c+=uGlow*smoothstep(.9994,.9998,s)*(uNight>.5?1.6:14.);
+ if(uNight>.5){ vec2 q=v.xz/(v.y+.25)*90.; float st=h(floor(q)); c+=vec3(.8,.85,1.)*step(.9965,st)*smoothstep(.45,.1,length(fract(q)-.5))*y*1.6; }
+ if(v.y>.012){ vec2 q=v.xz/(v.y+.11)*1.25+uTime*vec2(.0045,.002); float f=fb(q), f2=fb(q+uSun.xz*.16+.02); float m=smoothstep(1.-uCover,1.-uCover+.34,f+.18); float lit=clamp((f-f2)*3.2+.55,0.,1.); vec3 cc=mix(uShade,uCloud,lit); cc+=uGlow*pow(s,5.)*.5*(1.-m*.6); c=mix(c,cc,m*smoothstep(.012,.16,v.y)*.94); }
+ c+=uFlash*vec3(.7,.75,1.)*.8; gl_FragColor=vec4(c,1.); }
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }` });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
+  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; const hemi = new THREE.HemisphereLight(0xffffff, 0x334422, .5); scene.add(sun, sun.target, hemi); scene.fog = new THREE.FogExp2(0xffffff, .0004);
+  const SH = G.quality === 'low' ? 1024 : 2048; sun.shadow.mapSize.set(SH, SH); const c = sun.shadow.camera; c.left = c.bottom = -58; c.right = c.top = 58; c.near = 10; c.far = 520; sun.shadow.bias = -.00006; sun.shadow.normalBias = .045;
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), ed = new THREE.Mesh(dome.geometry, mat); es.add(ed); let rt;
+  const C = (u, v) => u.value.set(v), S = { day: { dir: [-.62, .86, -.45], top: '#1d62b8', hor: '#bcd8e8', glow: '#ffd9a0', cloud: '#ffffff', shade: '#93a9bf', cover: .40, sun: '#fff1da', si: 4.0, hi: 1.05, sky: '#bcd6ee', gr: '#57613a', fog: '#a9c6de', fd: .00042, env: .7, exp: 1.14 }, eve: { dir: [-.80, .21, .42], top: '#31598f', hor: '#f0c79a', glow: '#ff9a4a', cloud: '#ffe0bd', shade: '#75718c', cover: .47, sun: '#ffb870', si: 4.6, hi: .6, sky: '#b6c3e0', gr: '#6b5a3c', fog: '#d8b99c', fd: .00046, env: .6, exp: 1.02 }, rain: { dir: [-.5, .7, -.3], top: '#66757f', hor: '#a9b5b8', glow: '#223', cloud: '#a7b1b5', shade: '#59666e', cover: .95, sun: '#cfdbe2', si: 1.05, hi: 1.25, sky: '#b5c4cc', gr: '#4d5a42', fog: '#a4b1b4', fd: .0011, env: .75, exp: .95 }, night: { dir: [-.45, .62, .4], top: '#0a1734', hor: '#22385a', glow: '#5a6f96', cloud: '#26344c', shade: '#0c1424', cover: .45, sun: '#a9c2f2', si: 1.25, hi: 1.5, sky: '#5673a8', gr: '#2c3a36', fog: '#1a2a40', fd: .0006, env: 1.1, exp: 1.45 } };
+  const dir = new THREE.Vector3(); let cur = '';
+  function set(name, force) { if (cur === name && !force) return; const same = cur === name; cur = name; const s = S[name]; dir.set(...s.dir).normalize(); U.uSun.value.copy(dir); U.uPh.value = PH[name] ? 1 : 0; if (PH[name]) { U.uPhoto.value = PH[name][0]; U.uRot.value = PH[name][1] - Math.atan2(dir.x, dir.z) / (Math.PI * 2); U.uGain.value = name === 'day' ? 1.15 : 1.05; } C(U.uTop, s.top); C(U.uHor, s.hor); C(U.uGlow, s.glow); C(U.uCloud, s.cloud); C(U.uShade, s.shade); U.uCover.value = s.cover; U.uNight.value = name === 'night' ? 1 : 0; sun.color.set(s.sun); sun.intensity = s.si; hemi.intensity = s.hi; hemi.color.set(s.sky); hemi.groundColor.set(s.gr); scene.fog.color.set(s.fog); scene.fog.density = s.fd; renderer.toneMappingExposure = s.exp; scene.environmentIntensity = s.env; if (same) return; const old = rt; rt = pm.fromScene(es, .02); scene.environment = rt.texture; old?.dispose(); }
+  const v = new THREE.Vector3(), q = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), rgt = new THREE.Vector3(), u2 = new THREE.Vector3(); let flash = 0;
+  function update(dt, focus) { U.uTime.value += dt; dome.position.copy(G.camera.position); flash = Math.max(0, flash - dt * 3.5); U.uFlash.value = flash * (Math.random() * .5 + .5);
+    rgt.crossVectors(up, dir).normalize(); u2.crossVectors(dir, rgt); const t = 116 / SH; const a = Math.round(focus.dot(rgt) / t) * t, b = Math.round(focus.dot(u2) / t) * t, e = focus.dot(dir); v.copy(rgt).multiplyScalar(a).addScaledVector(u2, b).addScaledVector(dir, e); sun.target.position.copy(v); sun.position.copy(v).addScaledVector(dir, 260); sun.target.updateMatrixWorld(); }
+  return { set, update, sun, hemi, U, flash: () => { flash = 1; }, get mode() { return cur; }, dir };
+}

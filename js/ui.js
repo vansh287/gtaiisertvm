@@ -1,0 +1,568 @@
+// MARUTHAMALA UI: HUD, title, maps, phone, quiz/choice modals, pause, touch.
+const PI = Math.PI;
+
+export function createUI(G) {
+  const root = document.getElementById('ui') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ui' }));
+  const el = (tag, cls, parent, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    (parent || root).appendChild(n);
+    return n;
+  };
+  const btn = (parent, label, fn, cls = 'btn', aria) => {
+    const b = el('button', cls, parent, label);
+    b.type = 'button';
+    b.setAttribute('aria-label', aria || label);
+    b.addEventListener('click', e => { e.stopPropagation(); G.audio?.ui?.(); b.blur(); fn(e); });
+    return b;
+  };
+  const show = (n, on) => n.classList.toggle('hidden', !on);
+  const isOpen = n => !n.classList.contains('hidden');
+  const cache = new Map();
+  const setText = (n, v) => { if (cache.get(n) !== v) { cache.set(n, v); n.textContent = v; } };
+  const unlockPointer = () => { if (document.pointerLockElement) document.exitPointerLock(); };
+
+  let playing = false, waypoint = null, targets = [], modal = null, mapFrozen = false, mmClock = 0;
+
+  /* ---------- loading ---------- */
+  const loading = el('div', 'screen loading hidden');
+  el('h1', 'logo', loading, 'MARUTHAMALA');
+  const loadBar = el('i', '', el('div', 'bar', loading));
+  const loadText = el('p', '', loading, 'Loading...');
+
+  /* ---------- HUD ---------- */
+  const hud = el('div', 'hud hidden');
+  const stats = el('div', 'stats', hud);
+  const top = el('div', 'row', stats);
+  const clockEl = el('span', 'clock', top);
+  const moneyEl = el('span', 'money', top);
+  const meter = (name, cls) => {
+    const r = el('div', 'meter ' + cls, stats);
+    el('label', '', r, name);
+    const fill = el('i', '', el('div', 'track', r));
+    const val = el('b', '', r);
+    return { r, fill, val, last: null };
+  };
+  const mCgpa = meter('CGPA', 'cgpa'), mAtt = meter('ATT', 'att'), mCaf = meter('CAFFEINE', 'caf');
+  const envRow = el('div', 'envelopes', stats);
+  envRow.setAttribute('aria-label', 'Show-cause notices');
+  const envs = [0, 1, 2, 3, 4].map(() => el('span', 'env', envRow));
+  let lastWarn = -1;
+  const setMeter = (m, v, max, text, low) => {
+    const key = text + low;
+    if (m.last === key) return;
+    m.last = key;
+    m.fill.style.width = Math.max(0, Math.min(100, v / max * 100)) + '%';
+    m.val.textContent = text;
+    m.r.classList.toggle('low', !!low);
+  };
+
+  const mmWrap = el('div', 'minimap', hud);
+  const mm = el('canvas', '', mmWrap);
+  mm.width = mm.height = 320;
+  mm.setAttribute('aria-label', 'Minimap, press to open the campus map');
+  mmWrap.addEventListener('click', () => bigMap(true));
+  const mmx = mm.getContext('2d');
+
+  const topBtns = el('div', 'topbtns', hud);
+  btn(topBtns, 'II', () => pause(true), 'chip', 'Pause');
+  btn(topBtns, 'PHONE', () => phone(), 'chip', 'Open phone');
+  btn(topBtns, 'MAP', () => bigMap(true), 'chip', 'Open map');
+
+  const objective = el('div', 'objective hidden', hud);
+  const objTitle = el('b', '', objective), objText = el('span', '', objective);
+  const timerEl = el('div', 'timer hidden', hud);
+  const promptEl = el('div', 'prompt hidden', hud);
+  const sub = el('div', 'subtitle hidden', hud);
+  const subName = el('b', '', sub), subText = el('span', '', sub);
+  const hint = el('div', 'hint hidden', hud);
+  const toasts = el('div', 'toasts');
+  toasts.setAttribute('role', 'status');
+  const bannerEl = el('div', 'banner hidden');
+  const bannerTitle = el('h2', '', bannerEl), bannerSub = el('p', '', bannerEl);
+  let subT, hintT, bannerT;
+
+  /* ---------- touch ---------- */
+  const touch = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, held: new Set() };
+  let rideBtns = [], footBtns = [], lastRiding = null;
+  if (G.isTouch) {
+    const layer = el('div', 'touch', hud);
+    const look = el('div', 'look', layer);
+    let lid = null, lx = 0, ly = 0;
+    look.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; look.setPointerCapture(lid); });
+    look.addEventListener('pointermove', e => {
+      if (e.pointerId !== lid) return;
+      touch.look.dx += e.clientX - lx; touch.look.dy += e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    });
+    const lookEnd = e => { if (e.pointerId === lid) lid = null; };
+    look.addEventListener('pointerup', lookEnd); look.addEventListener('pointercancel', lookEnd);
+
+    const stick = el('div', 'stick', layer), knob = el('i', '', stick);
+    let sid = null;
+    const moveStick = e => {
+      const r = stick.getBoundingClientRect(), R = r.width / 2;
+      let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
+      const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+      touch.move.x = x; touch.move.y = -y; // +y = forward
+      knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`;
+    };
+    stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); moveStick(e); });
+    stick.addEventListener('pointermove', e => { if (e.pointerId === sid) moveStick(e); });
+    const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; touch.move.x = touch.move.y = 0; knob.style.transform = ''; };
+    stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
+
+    const pad = el('div', 'pad', layer);
+    const key = (name, label, aria) => {
+      const b = el('button', 'tb tb-' + name, pad, label);
+      b.type = 'button'; b.setAttribute('aria-label', aria);
+      const up = () => touch.held.delete(name);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); touch.held.add(name); G.emit?.('touch', { button: name }); });
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+      return b;
+    };
+    footBtns = [key('run', 'RUN', 'Run'), key('jump', 'JUMP', 'Jump'), key('punch', 'PUNCH', 'Punch')];
+    rideBtns = [key('horn', 'HORN', 'Horn'), key('brake', 'BRAKE', 'Brake')];
+    key('use', 'E', 'Interact');
+    key('ride', 'RIDE', 'Enter or leave vehicle');
+    el('div', 'rotate', layer, 'Rotate your phone to landscape, machane.');
+  }
+
+  /* ---------- map drawing ---------- */
+  let base = null;
+  const bounds = { x0: -600, z0: -600, x1: 600, z1: 600, s: 2 };
+  function buildBase() {
+    const d = G.data; if (!d) return;
+    const pts = [...(d.campus || []), ...(d.buildings || []).flatMap(b => b.p || []), ...Object.values(G.places || {}).map(p => [p.x, p.z])];
+    if (pts.length) {
+      let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+      for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      Object.assign(bounds, { x0: x0 - 80, z0: z0 - 80, x1: x1 + 80, z1: z1 + 80 });
+    }
+    bounds.s = Math.min(2.5, 3072 / Math.max(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0));
+    base = document.createElement('canvas');
+    base.width = Math.ceil((bounds.x1 - bounds.x0) * bounds.s);
+    base.height = Math.ceil((bounds.z1 - bounds.z0) * bounds.s);
+    const c = base.getContext('2d');
+    c.fillStyle = '#17352a'; c.fillRect(0, 0, base.width, base.height);
+    c.scale(bounds.s, bounds.s); c.translate(-bounds.x0, -bounds.z0);
+    const path = (p, close) => {
+      c.beginPath();
+      p.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z));
+      if (close) c.closePath();
+    };
+    if (d.campus?.length) { path(d.campus, true); c.fillStyle = '#1F4D3A'; c.fill(); }
+    for (const p of d.pitches || []) if (p.p?.length) { path(p.p, true); c.fillStyle = '#3f7a4d'; c.fill(); }
+    for (const w of d.water || []) if (w.p?.length) { path(w.p, true); c.fillStyle = '#2b6a8a'; c.fill(); }
+    c.lineCap = c.lineJoin = 'round';
+    for (const r of d.roads || []) {
+      if (!r.p?.length) continue;
+      const small = /foot|path|steps|track|pedestrian/.test(r.k || '');
+      path(r.p); c.strokeStyle = small ? '#8d9b84' : '#d8cdb0'; c.lineWidth = small ? 1.6 : 5; c.stroke();
+    }
+    for (const b of d.buildings || []) if (b.p?.length) { path(b.p, true); c.fillStyle = '#C4512D'; c.fill(); c.strokeStyle = '#F6E7C8'; c.lineWidth = .8; c.stroke(); }
+    if (d.campus?.length) { path(d.campus, true); c.strokeStyle = '#F2A93B'; c.lineWidth = 3; c.setLineDash([10, 6]); c.stroke(); c.setLineDash([]); }
+  }
+  const icon = kind => ({ hostel: 'H', mess: 'M', food: 'F', cafe: 'F', academic: 'A', lab: 'S', sport: 'P', sports: 'P', health: '+', shop: '$', gate: 'G' })[kind] || '•';
+  function dot(c, x, y, r, fill, label, ink = '#0E1B22') {
+    c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fillStyle = fill; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#0E1B22'; c.stroke();
+    if (label) { c.fillStyle = ink; c.font = `bold ${Math.round(r * 1.4)}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y + 1); }
+  }
+  function arrow(c, x, y, ang, size) {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    c.beginPath(); c.moveTo(0, -size); c.lineTo(size * .7, size * .8); c.lineTo(0, size * .4); c.lineTo(-size * .7, size * .8); c.closePath();
+    c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#0E1B22'; c.stroke(); c.restore();
+  }
+  function drawMini() {
+    if (!base) buildBase();
+    const P = G.player?.pos; if (!base || !P) return;
+    const W = mm.width, H = W / 2, ppm = G.player.vehicle ? 1.3 : 2, h = G.player.heading || 0, rot = h - PI;
+    mmx.save();
+    mmx.clearRect(0, 0, W, W);
+    mmx.beginPath(); mmx.arc(H, H, H - 2, 0, PI * 2); mmx.clip();
+    mmx.fillStyle = '#0E1B22'; mmx.fillRect(0, 0, W, W);
+    mmx.translate(H, H); mmx.rotate(rot); mmx.scale(ppm / bounds.s, ppm / bounds.s);
+    mmx.drawImage(base, -(P.x - bounds.x0) * bounds.s, -(P.z - bounds.z0) * bounds.s);
+    mmx.restore();
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    const proj = (x, z, clamp) => {
+      const dx = (x - P.x) * ppm, dz = (z - P.z) * ppm;
+      let sx = dx * cos - dz * sin, sy = dx * sin + dz * cos;
+      const d = Math.hypot(sx, sy), max = H - 16;
+      if (d > max) { if (!clamp) return null; sx *= max / d; sy *= max / d; }
+      return [H + sx, H + sy];
+    };
+    for (const p of Object.values(G.places || {})) { const q = proj(p.x, p.z); if (q) dot(mmx, q[0], q[1], 8, '#F6E7C8', icon(p.kind)); }
+    if (waypoint) {
+      const q = proj(waypoint.x, waypoint.z, true);
+      mmx.beginPath(); mmx.moveTo(H, H); mmx.lineTo(q[0], q[1]); mmx.strokeStyle = '#d96bff'; mmx.lineWidth = 5; mmx.stroke();
+      dot(mmx, q[0], q[1], 9, '#d96bff');
+    }
+    for (const t of targets) { const q = proj(t.x, t.z, true); dot(mmx, q[0], q[1], 12, t.color || '#F2A93B', t.letter); }
+    arrow(mmx, H, H, 0, 15);
+    const n = proj(P.x, P.z - 1e5, true); dot(mmx, n[0], n[1], 11, '#0E1B22', 'N', '#F6E7C8');
+  }
+
+  /* ---------- big map ---------- */
+  const mapEl = el('div', 'screen mapscreen hidden');
+  const bm = el('canvas', '', mapEl);
+  bm.setAttribute('aria-label', 'Campus map. Drag to pan, scroll or pinch to zoom, tap to set a waypoint');
+  const bmx = bm.getContext('2d');
+  const bar = el('div', 'mapbar', mapEl);
+  el('h2', '', bar, 'CAMPUS MAP');
+  const sel = el('select', '', bar); sel.setAttribute('aria-label', 'Choose a place');
+  const travel = btn(bar, 'Fast travel', () => {
+    const p = G.places?.[sel.value];
+    if (!p) return;
+    bigMap(false);
+    if (G.player?.inside) G.enter?.(null);
+    G.teleport?.(p.x, p.z, p.heading || 0);
+    toast('Fast travelled to ' + p.name + '. Auto Chettan is offended.');
+  });
+  btn(bar, 'Clear waypoint', () => clearWaypoint());
+  btn(bar, '+', () => zoomAt(1.4), 'btn', 'Zoom in');
+  btn(bar, '-', () => zoomAt(1 / 1.4), 'btn', 'Zoom out');
+  btn(bar, 'Close', () => bigMap(false));
+  sel.addEventListener('change', () => {
+    const p = G.places?.[sel.value];
+    travel.disabled = !p;
+    if (p) { view.x = p.x; view.z = p.z; view.z0 = Math.max(view.z0, 1.5); setWaypoint(p.x, p.z, p.name); }
+  });
+  const view = { x: 0, z: 0, z0: 1 };
+  const toScreen = (x, z) => [bm.width / 2 + (x - view.x) * view.z0, bm.height / 2 + (z - view.z) * view.z0];
+  function drawBig() {
+    if (!base) buildBase();
+    bm.width = window.innerWidth; bm.height = window.innerHeight;
+    bmx.fillStyle = '#0E1B22'; bmx.fillRect(0, 0, bm.width, bm.height);
+    if (!base) return;
+    const [ox, oy] = toScreen(bounds.x0, bounds.z0), k = view.z0 / bounds.s;
+    bmx.drawImage(base, ox, oy, base.width * k, base.height * k);
+    bmx.textAlign = 'center'; bmx.textBaseline = 'middle';
+    const text = (s, x, y, size, color) => {
+      bmx.font = `bold ${size}px system-ui,sans-serif`; bmx.lineWidth = 3; bmx.strokeStyle = '#0E1B22';
+      bmx.strokeText(s, x, y); bmx.fillStyle = color; bmx.fillText(s, x, y);
+    };
+    if (view.z0 > 1.8) for (const b of G.data?.buildings || []) {
+      if (!b.n || !b.p?.length) continue;
+      const cx = b.p.reduce((a, p) => a + p[0], 0) / b.p.length, cz = b.p.reduce((a, p) => a + p[1], 0) / b.p.length;
+      const [x, y] = toScreen(cx, cz); text(b.n, x, y, 10, '#ffd9c9');
+    }
+    for (const p of Object.values(G.places || {})) {
+      const [x, y] = toScreen(p.x, p.z);
+      dot(bmx, x, y, 9, '#F6E7C8', icon(p.kind));
+      if (view.z0 > .7) text(p.name, x, y + 18, 12, '#F6E7C8');
+    }
+    const P = G.player?.pos;
+    if (waypoint && P) {
+      const a = toScreen(P.x, P.z), b = toScreen(waypoint.x, waypoint.z);
+      bmx.beginPath(); bmx.moveTo(...a); bmx.lineTo(...b); bmx.strokeStyle = '#d96bff'; bmx.lineWidth = 3; bmx.stroke();
+      dot(bmx, b[0], b[1], 8, '#d96bff'); text(waypoint.label || 'Waypoint', b[0], b[1] - 17, 12, '#f0c2ff');
+    }
+    for (const t of targets) { const [x, y] = toScreen(t.x, t.z); dot(bmx, x, y, 12, t.color || '#F2A93B', t.letter); }
+    if (P) { const [x, y] = toScreen(P.x, P.z); arrow(bmx, x, y, PI - (G.player.heading || 0), 13); }
+  }
+  function zoomAt(f, sx = bm.width / 2, sy = bm.height / 2) {
+    const wx = view.x + (sx - bm.width / 2) / view.z0, wz = view.z + (sy - bm.height / 2) / view.z0;
+    view.z0 = Math.max(.25, Math.min(8, view.z0 * f));
+    view.x = wx - (sx - bm.width / 2) / view.z0; view.z = wz - (sy - bm.height / 2) / view.z0;
+    drawBig();
+  }
+  const pointers = new Map(); let dragged = 0, pinch = 0;
+  bm.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
+  bm.addEventListener('pointerdown', e => { bm.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) dragged = 0; pinch = 0; });
+  bm.addEventListener('pointermove', e => {
+    const p = pointers.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p[0], dy = e.clientY - p[1];
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    dragged += Math.abs(dx) + Math.abs(dy);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      pinch = d;
+    } else { view.x -= dx / view.z0; view.z -= dy / view.z0; drawBig(); }
+  });
+  bm.addEventListener('pointerup', e => {
+    const single = pointers.size === 1;
+    pointers.delete(e.pointerId); pinch = 0;
+    if (!single || dragged > 8) return;
+    let best = null, bd = 18;
+    for (const p of Object.values(G.places || {})) {
+      const [x, y] = toScreen(p.x, p.z), d = Math.hypot(x - e.clientX, y - e.clientY);
+      if (d < bd) { bd = d; best = p; }
+    }
+    sel.value = best ? best.id : ''; travel.disabled = !best;
+    if (best) setWaypoint(best.x, best.z, best.name);
+    else setWaypoint(view.x + (e.clientX - bm.width / 2) / view.z0, view.z + (e.clientY - bm.height / 2) / view.z0, 'Waypoint');
+  });
+  bm.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); pinch = 0; });
+  window.addEventListener('resize', () => { if (isOpen(mapEl)) drawBig(); });
+
+  function bigMap(open = !isOpen(mapEl)) {
+    if (open === isOpen(mapEl) || (open && (modal || !playing))) return;
+    show(mapEl, open);
+    if (open) {
+      unlockPointer(); show(phoneEl, false);
+      sel.textContent = '';
+      el('option', '', sel, 'Places...').value = '';
+      for (const p of Object.values(G.places || {})) el('option', '', sel, p.name).value = p.id;
+      travel.disabled = true;
+      view.x = G.player?.pos.x || 0; view.z = G.player?.pos.z || 0; view.z0 = 1.2;
+      drawBig(); mapFrozen = true; G.freeze?.(true);
+    } else if (mapFrozen) { mapFrozen = false; if (!isOpen(pauseEl)) G.freeze?.(false); }
+  }
+  function setWaypoint(x, z, label) {
+    if (x == null) return clearWaypoint();
+    waypoint = { x, z, label };
+    if (isOpen(mapEl)) drawBig();
+  }
+  function clearWaypoint() { waypoint = null; if (isOpen(mapEl)) drawBig(); }
+
+  /* ---------- phone ---------- */
+  const phoneEl = el('div', 'phone hidden');
+  const phoneHead = el('div', 'phonehead', phoneEl);
+  el('b', '', phoneHead, 'MaruPhone · 2% battery');
+  btn(phoneHead, 'X', () => show(phoneEl, false), 'chip', 'Close phone');
+  const feed = el('div', 'feed', phoneEl);
+  const FEED = [
+    ['WhatsApp · Batch Group', 'Anyone has notes? Asking for a friend. The friend is me. Exam is in 20 minutes.'],
+    ['WhatsApp · Batch Group', 'Is class cancelled? (sent 47 times, answered 0 times)'],
+    ['Mail · Prof. Deadlineswamy', 'Gentle reminder: submit by tonight 11:59. Assignment attached tomorrow.'],
+    ['Mail · Project Guide', 'pls fix'],
+    ['Mess Menu', 'Breakfast: idli. Lunch: rice. Dinner: idli, but with confidence.'],
+    ['Attendance Portal', 'Your attendance is 74.99%. Have a nice day.'],
+    ['Attendance Portal', 'Portal is under maintenance from today to forever.'],
+    ['WhatsApp · Hostel Wing', 'Who took my bucket. I have your name. I mean I have a guess.'],
+    ['Mail · Accounts', 'PhD stipend has been processed. (Draft saved, not sent.)'],
+    ['Security Chettan', 'Monkeys are not allowed in rooms. Monkeys have not read this.'],
+    ['Weather', 'Rain. Then rain. Then surprise: rain.'],
+    ['Library', 'WiFi is working on one chair only. First come, first serve.'],
+    ['Dr. Surprise Kutty', 'No quiz today. :)'],
+    ['Amma', 'Ate food? Why are you online at 3 AM? Ate food?'],
+    ['Mail · Prof. Relative Grading', 'Class average is high. This has been corrected.'],
+    ['WhatsApp · Batch Group', 'Leech in my shoe, adipoli. New lab partner.']
+  ];
+  const notes = [];
+  function phone() {
+    if (isOpen(phoneEl)) return show(phoneEl, false);
+    if (modal || !playing) return;
+    unlockPointer();
+    feed.textContent = '';
+    const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
+    for (const [who, msg] of items) { const c = el('div', 'msg', feed); el('b', '', c, who); el('span', '', c, msg); }
+    show(phoneEl, true);
+  }
+
+  /* ---------- title, pause, panels ---------- */
+  const titleEl = el('div', 'screen title hidden');
+  const tbox = el('div', 'titlebox', titleEl);
+  el('h1', 'logo', tbox, 'MARUTHAMALA');
+  el('p', 'tagline', tbox, 'An unofficial IISER TVM campus game');
+  const menu = el('div', 'menu', tbox);
+  let onPlayCb = null;
+  btn(menu, 'Play', () => {
+    G.audio?.unlock?.();
+    show(titleEl, false); show(hud, true); playing = true;
+    showHint(G.isTouch ? 'Left stick to move · drag right side to look' : 'WASD move · mouse to look · E interact · M map · P phone · Esc pause', 8);
+    onPlayCb?.(); G.emit?.('play');
+  }, 'btn big');
+  btn(menu, 'Controls', () => panel('controls'));
+  btn(menu, 'Settings', () => panel('settings'));
+  btn(menu, 'Credits', () => panel('credits'));
+
+  const panelEl = el('div', 'screen panel hidden');
+  const pbox = el('div', 'card', panelEl);
+  const ptitle = el('h2', '', pbox), pbody = el('div', '', pbox);
+  btn(pbox, 'Back', () => show(panelEl, false));
+  let quality = G.quality || 'med';
+  function panel(which) {
+    ptitle.textContent = which.toUpperCase(); pbody.textContent = '';
+    if (which === 'controls') {
+      for (const [k, v] of (G.isTouch
+        ? [['Left stick', 'Move / steer'], ['Right side drag', 'Look'], ['RUN / JUMP / PUNCH', 'Run, jump, punch'], ['E', 'Interact'], ['RIDE', 'Get on or off a vehicle'], ['HORN / BRAKE', 'While riding'], ['Minimap', 'Open map']]
+        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
+        const r = el('div', 'kv', pbody); el('b', '', r, k); el('span', '', r, v);
+      }
+    } else if (which === 'settings') {
+      const q = el('div', 'kv', pbody); el('b', '', q, 'Quality');
+      const g = el('span', '', q);
+      const bs = ['low', 'med', 'high'].map(v => btn(g, v, () => {
+        quality = v; G.emit?.('quality', v); bs.forEach(b => b.setAttribute('aria-pressed', b.textContent === v));
+      }, 'chip', 'Quality ' + v));
+      bs.forEach(b => b.setAttribute('aria-pressed', b.textContent === quality));
+      const s = el('div', 'kv', pbody); el('b', '', s, 'Sound');
+      const sb = btn(el('span', '', s), G.audio?.muted ? 'Off' : 'On', () => {
+        const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
+      }, 'chip', 'Toggle sound');
+    } else {
+      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
+    }
+    show(panelEl, true);
+  }
+
+  const pauseEl = el('div', 'screen pause hidden');
+  const pz = el('div', 'card', pauseEl);
+  el('h2', '', pz, 'PAUSED');
+  el('p', '', pz, 'Attendance is still being counted.');
+  btn(pz, 'Resume', () => pause(false), 'btn big');
+  btn(pz, 'Map', () => { pause(false); bigMap(true); });
+  btn(pz, 'Controls', () => panel('controls'));
+  btn(pz, 'Settings', () => panel('settings'));
+  btn(pz, 'Restart mission', () => { pause(false); G.emit?.('restartMission'); });
+  function pause(on) {
+    if (on === isOpen(pauseEl) || !playing || (on && modal)) return;
+    show(pauseEl, on); if (!on) show(panelEl, false);
+    if (G.state) G.state.paused = on;
+    G.freeze?.(on); G.emit?.('pause', on);
+    if (on) unlockPointer();
+  }
+
+  /* ---------- quiz & choice ---------- */
+  function openModal(cls) {
+    bigMap(false); show(phoneEl, false); unlockPointer();
+    const m = el('div', 'screen modal ' + cls);
+    G.freeze?.(true);
+    return m;
+  }
+  const closeModal = m => { m.remove(); modal = null; G.freeze?.(false); };
+  const waitFree = make => modal ? modal.done.then(() => waitFree(make)) : make();
+
+  function quiz({ title = 'Surprise Quiz', questions = [], secs = 15 } = {}) {
+    return waitFree(() => {
+      let resolve;
+      const promise = new Promise(r => resolve = r);
+      const m = openModal('quiz'), box = el('div', 'card', m);
+      el('h2', '', box, title);
+      const count = el('div', 'qcount', box), time = el('i', '', el('div', 'qtime', box));
+      const q = el('p', 'q', box), opts = el('div', 'opts', box), burn = el('p', 'burn', box);
+      burn.setAttribute('role', 'status');
+      let i = -1, right = 0, left = 0, answered = true, iv = 0, to = 0, buttons = [];
+      const answer = k => {
+        if (answered) return;
+        answered = true; clearInterval(iv);
+        const item = questions[i], ok = k === item.answer;
+        if (ok) right++;
+        buttons.forEach((b, j) => { b.disabled = true; if (j === item.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
+        burn.textContent = (k < 0 ? 'Time up. ' : ok ? 'Correct. ' : 'Wrong. ') + (item.burn || '');
+        to = setTimeout(next, 2200);
+      };
+      const next = () => {
+        if (++i >= questions.length) {
+          const score = questions.length ? right / questions.length : 1;
+          closeModal(m); resolve(score); return;
+        }
+        const item = questions[i];
+        count.textContent = `Question ${i + 1}/${questions.length} · press 1-4`;
+        q.textContent = item.q; burn.textContent = ''; opts.textContent = '';
+        buttons = item.options.map((o, k) => btn(opts, `${k + 1}. ${o}`, () => answer(k), 'opt'));
+        answered = false; left = secs; time.style.width = '100%';
+        iv = setInterval(() => {
+          if (isOpen(pauseEl) || document.hidden) return;
+          left -= .1; time.style.width = Math.max(0, left / secs * 100) + '%';
+          if (left <= 0) answer(-1);
+        }, 100);
+      };
+      modal = { done: promise, key: k => { if (k < buttons.length) answer(k); } };
+      G.audio?.quizAlarm?.();
+      next();
+      return promise;
+    });
+  }
+
+  function choice(title, options = []) {
+    return waitFree(() => {
+      let resolve;
+      const promise = new Promise(r => resolve = r);
+      const m = openModal('choice'), box = el('div', 'card', m);
+      el('h2', '', box, title);
+      const pick = k => { if (k >= options.length || !m.isConnected) return; closeModal(m); resolve(k); };
+      options.forEach((o, k) => btn(box, `${k + 1}. ${o}`, () => pick(k), 'opt'));
+      modal = { done: promise, key: pick };
+      return promise;
+    });
+  }
+
+  window.addEventListener('keydown', e => {
+    if (modal) { const k = '1234'.indexOf(e.key); if (k >= 0) modal.key(k); return; }
+    if (!playing || e.repeat) return;
+    if (e.code === 'KeyM') { pause(false); bigMap(); }
+    else if (e.code === 'KeyP') { if (!G.state?.paused && !isOpen(mapEl)) phone(); }
+    else if (e.code === 'Escape') {
+      if (isOpen(mapEl)) bigMap(false);
+      else if (isOpen(phoneEl)) show(phoneEl, false);
+      else pause(!isOpen(pauseEl));
+    }
+  });
+
+  /* ---------- small HUD calls ---------- */
+  function toast(text, kind = 'info') {
+    const t = el('div', 'toast ' + kind, toasts, text);
+    notes.push(text); if (notes.length > 20) notes.shift();
+    while (toasts.children.length > 3) toasts.firstChild.remove();
+    setTimeout(() => t.remove(), 5200);
+  }
+  function showHint(text, secs) {
+    hint.textContent = text; show(hint, true); clearTimeout(hintT);
+    hintT = setTimeout(() => show(hint, false), secs * 1000);
+  }
+  function subtitle(name, text, secs = 4) {
+    clearTimeout(subT);
+    if (!text) return show(sub, false);
+    subName.textContent = name ? name + ': ' : ''; subText.textContent = text; show(sub, true);
+    subT = setTimeout(() => show(sub, false), secs * 1000);
+  }
+  function prompt(text) { setText(promptEl, text || ''); if (isOpen(promptEl) !== !!text) show(promptEl, !!text); }
+  function mission(title, obj) {
+    if (!title && !obj) return show(objective, false);
+    setText(objTitle, title || ''); setText(objText, obj || ''); show(objective, true);
+  }
+  function timer(secs) {
+    if (secs == null) { if (isOpen(timerEl)) show(timerEl, false); return; }
+    const s = Math.max(0, Math.ceil(secs));
+    setText(timerEl, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    if (!isOpen(timerEl)) show(timerEl, true);
+    if (timerEl.classList.contains('low') !== s <= 15) timerEl.classList.toggle('low', s <= 15);
+  }
+  function banner(kind, title, subline) {
+    bannerEl.className = 'banner ' + (kind || 'info');
+    bannerTitle.textContent = title || ''; bannerSub.textContent = subline || '';
+    clearTimeout(bannerT); bannerT = setTimeout(() => show(bannerEl, false), 4200);
+  }
+  function setLoading(p, text) {
+    const v = p > 1 ? p / 100 : p;
+    show(loading, v < 1);
+    loadBar.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';
+    if (text) loadText.textContent = text;
+  }
+  function title(onPlay) {
+    onPlayCb = onPlay; playing = false;
+    show(loading, false); show(hud, false); show(titleEl, true);
+  }
+  function update(dt = 0) {
+    if (!playing) return;
+    const s = G.state || {};
+    const mins = ((Math.floor(s.clock || 0) % 1440) + 1440) % 1440;
+    setText(clockEl, `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`);
+    setText(moneyEl, '₹' + Math.round(s.money || 0));
+    const cg = s.cgpa ?? 0, at = s.attendance ?? 0, caf = s.caffeine ?? 0;
+    setMeter(mCgpa, cg, 10, cg.toFixed(2), cg < 5);
+    setMeter(mAtt, at, 100, Math.round(at) + '%', at < 75);
+    setMeter(mCaf, caf, 100, String(Math.round(caf)), false);
+    const w = Math.round(s.warnings || 0);
+    if (w !== lastWarn) { lastWarn = w; envs.forEach((e, i) => e.classList.toggle('on', i < w)); envRow.classList.toggle('wanted', w >= 5); }
+    const riding = !!G.player?.vehicle;
+    if (riding !== lastRiding) { lastRiding = riding; footBtns.forEach(b => show(b, !riding)); rideBtns.forEach(b => show(b, riding)); touch.held.clear(); }
+    const P = G.player?.pos;
+    if (waypoint && P && !G.player.inside && Math.hypot(P.x - waypoint.x, P.z - waypoint.z) < 8) { clearWaypoint(); toast('Waypoint reached.'); }
+    mmClock += dt;
+    if (mmClock > .05) { mmClock = 0; drawMini(); }
+  }
+
+  return {
+    update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading,
+    setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
+    get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl); },
+    get playing() { return playing; }
+  };
+}
