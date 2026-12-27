@@ -1,5 +1,5 @@
 // GTA IISER TVM missions: data-driven steps, random events, show-cause chase, autosave.
-const SAVE_KEY = 'maruthamala.save.v1';
+export const SAVE_KEY = 'maruthamala.save.v1';
 const NAMES = { prof_deadline: 'Prof. Deadlineswamy', prof_quiz: 'Dr. Surprise Kutty', prof_attendance: 'Dr. Proxy Varghese', prof_curve: 'Prof. Relative Grading',
   warden: 'Warden Ji', guard: 'Security Bhaiya', chechi: 'Canteen Didi', senior: 'Eighth-Year Bhaiya', phd: 'PhD Didi', topper: 'Topper Ji', roomie: 'Roommate Appu', auto: 'Auto Bhaiya', monkey: 'Macaque', you: 'You' };
 
@@ -572,7 +572,7 @@ export function createMissions(G) {
   }
 
   G.on?.('play', () => {
-    autoT = -1; eventT = 240; if (!done.has('m1')) G.ui?.toast('Free roam. Go anywhere. Stand on a gold ring and press ' + (G.isTouch ? 'the gold button' : 'E') + ' if you want a mission.');
+    autoT = -1; eventT = 240; if (G.guide?.due()) return; if (!done.has('m1')) G.ui?.toast('Free roam. Go anywhere. Stand on a gold ring and press ' + (G.isTouch ? 'the gold button' : 'E') + ' if you want a mission.');
     else G.ui?.toast('Welcome back. Your backlogs missed you.');
   });
   G.on?.('restartMission', () => {
@@ -594,6 +594,6 @@ export function createMissions(G) {
     update, start, save, load,
     get offer() { return run ? null : offer; },
     get current() { return run?.m || null; },
-    list: MISSIONS.map(m => ({ id: m.id, title: m.title, at: m.at, get done() { return done.has(m.id); } }))
+    list: MISSIONS.map(m => ({ id: m.id, title: m.title, at: m.at, get done() { return done.has(m.id); }, get ring() { return ring(m); } }))
   };
 }

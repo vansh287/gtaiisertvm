@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { REACT, deck, caption } from './lines.js';
 import { createBrawl } from './brawl.js';
+import { prefs } from './feel.js';
 const COMBO = ['jab', 'cross', 'hook', 'uppercut'];
 const POP = { jab: ['TAK!', 'THAP!', 'PHAT!', 'TIK!', 'POK!', 'CHAT!'], cross: ['PADAK!', 'THUD!', 'BHADAAK!', 'GHOOM!', 'DHAPP!', 'KHATAAK!'], hook: ['PATAAK!', 'CHATAAK!', 'SAMBAR SLAP!', 'TAMACHA!', 'JHAPAAK!'], down: ['DHISHOOM!', 'DHOBI PACHHAD!', '-2 CGPA!', 'BACK PAPER!', 'SURPRISE QUIZ!', 'PEER REVIEWED!', 'MAJOR REVISIONS!', 'DEADLINE!', 'KNOCKOUT 306!', 'QED!', 'BIJLI GIRI!', 'ATTENDANCE: ABSENT!', 'SEM BREAK!'], ride: ['ROAD ROLLER!', 'NO BRAKES!', 'ARE BAAP RE!', 'BOWLED!', 'STRIKE!', 'EXPRESS DELIVERY!'], bump: ['OOF!', 'BOING!', 'EXCUSE ME!', 'DHAKKA!', 'BUMP!'], me: ['OUCH!', 'KARMA!', 'RETURN GIFT!', 'REVISED!', 'JAWAAB MILA!'], block: ['BLOCKED!', 'ROK LIYA!', 'NOPE!', 'ACCESS DENIED!'], parry: ['PERFECT BLOCK!', 'COUNTER!', 'WAAH!'], broken: ['GUARD BROKEN!', 'DEFENCE FAILED!'] };
 // ways to go down: speed kept, lift, spin and how long the body stays stiff
@@ -12,7 +13,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), prof = id => /^prof_/.te
 export function createCombat(G, { room, onDown, fx, props }) {
   const { player } = G, seen = new WeakMap(), v = new THREE.Vector3(), active = new Set(), later = [];
   let time = 0, step = 0, last = -9, contact = 0, move = null, queued = false, face = null, spoke = -9; const api = { stop: 0, shake: 0, lunge: 0, last: {} };
-  const st = h => { let s = seen.get(h); if (!s) seen.set(h, s = { hits: 0, at: -9, kx: 0, kz: 0, stun: 0, bump: -9 }); return s; }, pop = (k, at, big) => G.ui.pop(deck('pop-' + k, POP[k]), at, big), buzz = n => { if (G.isTouch) try { navigator.vibrate?.(n); } catch { } };
+  const st = h => { let s = seen.get(h); if (!s) seen.set(h, s = { hits: 0, at: -9, kx: 0, kz: 0, stun: 0, bump: -9 }); return s; }, pop = (k, at, big) => G.ui.pop(deck('pop-' + k, POP[k]), at, big), buzz = n => { if (G.isTouch && prefs.buzz) try { navigator.vibrate?.(n); } catch { } };
   const crowd = () => { const L = locals(); return G.net ? L.concat(G.net.targets()) : L; }, locals = () => player.inside ? (room()?.humans || []).filter(h => h.group.visible && h.knock).map(h => ({ h, room: h })) : G.people.list.filter(n => n.human.group.visible).map(n => ({ h: n.human, npc: n }));
   function speak(t, key, gap = 1.6) {
     if (time - spoke < gap) return; spoke = time; const id = t.npc?.id || t.room?.cast; let k = key; if (key === 'down' || key === 'hit') { if (prof(id) && Math.random() < .7) k = 'prof'; else if (id === 'guard' && Math.random() < .7) k = 'guard'; }
@@ -31,7 +32,7 @@ export function createCombat(G, { room, onDown, fx, props }) {
     move = me.punch(kind, at); if (!move) return; brawl.read(t); G.net?.send('p', kind); move = { ...move, rush }; step = rush ? 0 : (step + 1) % 4; last = time; contact = time + move.c; api.lunge = t ? Math.min(5, Math.max(0, t.d - .74) / .13) : 1.3; G.audio.swing?.();
   }
   function land() {
-    contact = 0; if (!player.inside && props?.strike(player.pos.x, player.pos.z, player.heading)) { api.shake = Math.max(api.shake, .4); buzz(15); }
+    contact = 0; G.emit('swing'); if (!player.inside && props?.strike(player.pos.x, player.pos.z, player.heading)) { api.shake = Math.max(api.shake, .4); buzz(15); }
     const t = target(1.35, 1.2); if (!t) return; const { h, npc } = t, s = st(h), q = h.group.position, dx = Math.sin(t.a), dz = Math.cos(t.a); if (time - s.at > 3.5) s.hits = 0;
     if (h.head && !t.peer) { const g = brawl.guards(t, move.rush ? 'uppercut' : move.kind); if (g === 'block') { h.head.getWorldPosition(v); h.flinch(dx, dz, .2); s.kx = dx * .9; s.kz = dz * .9; s.at = time; G.audio.knock?.(.7); pop('block', v); api.shake = .2; buzz(10); return; } if (g) { h.head.getWorldPosition(v); pop('broken', v); } }
     s.hits++; s.at = time; const hard = move.kind === 'uppercut' || move.rush || s.hits >= 4; if (t.peer) { if (hard) s.hits = 0; h.head.getWorldPosition(v); pop(move.kind === 'uppercut' ? 'hook' : move.kind, v); G.audio.smack?.(.7); api.stop = .05; api.shake = .5; buzz(20); G.net.hit(t.peer, hard ? 'uppercut' : move.kind, dx, dz); return; }
