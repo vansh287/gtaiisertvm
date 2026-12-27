@@ -123,3 +123,4 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .titlebox{position:relative;z-index:1}@keyframes slam{from{transform:translateX(9%);opacity:0}}
 @media (orientation:portrait){.poster{width:100%;opacity:.42}.poster img{object-position:35% 0}.title .tagline{text-shadow:0 1px 4px #000}}@media (prefers-reduced-motion:reduce){.poster{animation:none}}
 @media (orientation:landscape){.title .logo{font-size:clamp(38px,9.2vmin,92px)}}@media (orientation:portrait) and (pointer:coarse){.foe{top:calc(172px + var(--sat));width:60vw}}
+.fac{max-height:46vh;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.fac .kv span{text-align:right;opacity:.9;font-size:14px}.fac .kv b{flex:0 0 42%}

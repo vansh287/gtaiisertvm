@@ -1,4 +1,5 @@
 // GTA IISER TVM UI: HUD, title, maps, phone, quiz/choice modals, pause, touch.
+import { FACULTY, SCHOOL } from './faculty.js';
 const PI = Math.PI;
 
 export function createUI(G) {
@@ -397,7 +398,13 @@ export function createUI(G) {
   let quality = G.picked || 'med';
   // ---- online room: name, look, code, invite link, who is here
   const mem = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }, invite = () => (location.hash.match(/room=([A-Za-z0-9]{4,8})/) || [])[1]?.toUpperCase() || '';
-  let sayBtn = null;
+  let sayBtn = null, school = 'physics';
+  // ---- the real faculty, with what they work on
+  function guide() {
+    const tabs = el('div', 'says', pbody), list = el('div', 'fac', pbody), draw = () => { [...tabs.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === school)); list.textContent = ''; for (const [n, a] of FACULTY[school]) { const r = el('div', 'kv', list); el('b', '', r, n); el('span', '', r, a); } list.scrollTop = 0; };
+    for (const k in SCHOOL) btn(tabs, SCHOOL[k], () => { school = k; draw(); }, 'chip').dataset.k = k; draw();
+    el('small', '', pbody, 'Real names and research areas from the public pages of iisertvm.ac.in (28 December 2026). The professors who walk and fight in the game are invented.');
+  }
   function online() {
     const N = G.net; if (!N) { el('p', '', pbody, 'Wait for the campus to finish loading.'); return; }
     if (N.online) {
@@ -414,8 +421,8 @@ export function createUI(G) {
     el('small', '', pbody, 'Up to 8 players. Your browsers connect directly, so people in the room can technically see your internet address. Share the code only with friends.');
   }
   function panel(which) {
-    ptitle.textContent = which.toUpperCase(); pbody.textContent = '';
-    if (which === 'online') online(); else if (which === 'controls') {
+    ptitle.textContent = which === 'guide' ? 'FACULTY AND RESEARCH' : which.toUpperCase(); pbody.textContent = '';
+    if (which === 'guide') guide(); else if (which === 'online') online(); else if (which === 'controls') {
       for (const [k, v] of (G.isTouch
         ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['BLOCK', 'Hold. Press just before a punch lands for a perfect block'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
         : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['Right click / Q', 'Hold to block. Press just before a punch lands for a perfect block'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['N / L', 'Day, golden hour, night / rain'], ['1 to 6', 'Quick messages when online'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
@@ -447,6 +454,7 @@ export function createUI(G) {
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
   fsButton(pz, 'btn'); fsLabel();
   btn(pz, 'Online', () => panel('online'));
+  btn(pz, 'Faculty', () => panel('guide'));
   btn(pz, 'Controls', () => panel('controls'));
   btn(pz, 'Settings', () => panel('settings'));
   btn(pz, 'Restart mission', () => { pause(false); G.emit?.('restartMission'); });
@@ -529,6 +537,7 @@ export function createUI(G) {
     if (e.code === 'KeyM') { pause(false); bigMap(); }
     else if (e.code === 'KeyP') { if (!G.state?.paused && !isOpen(mapEl)) phone(); }
     else if (e.code === 'Escape') {
+      if (isOpen(panelEl)) return show(panelEl, false);
       if (isOpen(mapEl)) bigMap(false);
       else if (isOpen(phoneEl)) show(phoneEl, false);
       else pause(!isOpen(pauseEl));
@@ -609,10 +618,10 @@ export function createUI(G) {
 
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
-    lookSpeed: savedLook || 1, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading,
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
-    get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl); },
+    get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl) || isOpen(panelEl); },
     get playing() { return playing; }
   };
   return api;
