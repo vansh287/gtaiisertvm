@@ -102,7 +102,7 @@ export function createTraffic(G) {
       const s = a.D.L / 2 + 2 + R() * (l.len - a.D.L - 4), dir = R() < .5 ? 1 : -1; sample(l, s, C); const d = Math.hypot(C.x - p.x, C.z - p.z);
       if (first ? d < 25 || d > (tries < 60 ? 160 : 400) : d < 90 || d > (tries < 60 ? 220 : 500) || visible(C.x, C.z)) continue;
       a.l = l; a.s = s; a.dir = dir; a.o = a.to = lane(a); a.off = false; place(a, l, s, dir, a.o);
-      if (overlap(a, a.x, a.z, a.h) > -1 || G.physics.blocked(a.x, a.z, a.r) || list.some(b => b !== a && !b.off && Math.hypot(a.x - b.x, a.z - b.z) < 14) || (G.missions?.scene || []).some(q => Math.hypot(a.x - q.x, a.z - q.z) < 25)) { a.off = true; continue; }
+      if (overlap(a, a.x, a.z, a.h) > 0 || G.physics.blocked(a.x, a.z, a.r) || list.some(b => b !== a && !b.off && Math.hypot(a.x - b.x, a.z - b.z) < 14) || (G.missions?.scene || []).some(q => Math.hypot(a.x - q.x, a.z - q.z) < 25)) { a.off = true; continue; }
       a.speed = a.D.v * .6; a.wait = a.hold = a.ex = a.ez = a.eh = 0; a.turn = null; a.honked = false; a.pitch = a.roll = 0; settle(a, 1); return true;
     }
     a.off = true; return false;
@@ -197,5 +197,5 @@ export function createTraffic(G) {
     }
     lamps.visible = night; if (night) lp.needsUpdate = true;
   }
-  return { update, list, lines, group };
+  return { update, list, lines, group, place(a) { place(a, a.l, a.s, a.dir, a.o); a.ex = a.ez = a.eh = 0; settle(a, 1); } };
 }
