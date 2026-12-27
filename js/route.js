@@ -94,7 +94,7 @@ export function createRoute(G) {
   const M = 22, V = new Float32Array(M * 18), I = new Uint16Array(M * 12);
   for (let i = 0; i < M; i++) I.set([0, 1, 3, 0, 3, 2, 1, 4, 5, 1, 5, 3].map(v => v + i * 6), i * 12);
   const geo = new THREE.BufferGeometry(), attr = new THREE.BufferAttribute(V, 3).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('position', attr); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.setDrawRange(0, 0);
-  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.visible = false; G.scene.add(mesh);
   // corners across (side) and along the heading: left, tip, left back, tip back, right, right back
   const SHAPE = [[-.7, -.3], [0, .4], [-.7, -.75], [0, -.05], [.7, -.3], [.7, -.75]];
