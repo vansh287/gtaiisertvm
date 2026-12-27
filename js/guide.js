@@ -64,7 +64,7 @@ export function createGuide(G) {
     const part = (geo, v0, v1, x, y, z = 0, rz = 0) => { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, v0 + u.getY(i) * (v1 - v0)); geo.rotateZ(rz); geo.translate(x, y, z); return geo; };
     const geo = mergeGeometries([part(new THREE.CylinderGeometry(.06, .08, .8, 8), .02, .23, 0, .4), part(new THREE.CylinderGeometry(.24, .3, .75, 12), .52, .98, 0, 1.1), part(new THREE.SphereGeometry(.2, 12, 9), .52, .98, 0, 1.68),
       part(new THREE.CylinderGeometry(.07, .07, 1.15, 8), .52, .98, 0, 1.36, 0, Math.PI / 2), part(new THREE.CylinderGeometry(.17, .23, .1, 10), .02, .23, 0, 1.87), part(new THREE.BoxGeometry(.66, .2, .04), .26, .49, 0, 1.08, .31)]);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, roughness: .9 })); m.castShadow = true; m.rotation.order = 'YXZ'; return m;
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, color: 0xa8a294, roughness: .95 })); m.castShadow = true; m.rotation.order = 'YXZ'; return m;
   }
   function dropDummy() { if (!dummy) return; G.scene.remove(dummy); dummy.geometry.dispose(); dummy.material.map.dispose(); dummy.material.dispose(); dummy = null; }
   G.on('swing', () => {
