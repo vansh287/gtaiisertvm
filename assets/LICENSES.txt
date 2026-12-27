@@ -13,3 +13,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Ground, wall, bark, leaf and sky photos: Poly Haven (polyhaven.com), CC0.
 Map data: (c) OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright).
+Added December 2026: roughness and occlusion maps (asphalt, pavers, laminate, plaster, roof tiles) and HDR light from the skies "Kloofendal 48d Partly Cloudy (Pure Sky)" and "Belfast Sunset (Pure Sky)": Poly Haven, CC0.

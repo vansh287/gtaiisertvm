@@ -1,0 +1,19 @@
+// Flat reflections: polished floors indoors and rain puddles on the road (high quality only).
+import * as THREE from 'three';
+export function createMirror(G) {
+  const { renderer, scene, camera } = G, rt = new THREE.WebGLRenderTarget(768, 432, { type: THREE.HalfFloatType }), cam = new THREE.PerspectiveCamera(), U = { uMir: { value: rt.texture }, uMirM: { value: new THREE.Matrix4() }, uMirY: { value: -999 } };
+  const eye = new THREE.Vector3(), look = new THREE.Vector3(), up = new THREE.Vector3(), rot = new THREE.Matrix4(), plane = new THREE.Plane(), cp = new THREE.Vector4(), q = new THREE.Vector4(), bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), floors = []; let n = 0;
+  // give a floor mesh a soft reflection of strength k
+  function shine(mesh, k) { floors.push(mesh); const m = mesh.material, was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was?.(s, r); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMw=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMw; uniform sampler2D uMir; uniform mat4 uMirM; uniform float uMirY;').replace('#include <opaque_fragment>', `if(uMirY>-900.){ vec4 a=uMirM*vec4(vMw,1.); vec2 b=a.xy/a.w+normal.xz*.01; float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.283, c0=max(dot(normalize(cameraPosition-vMw),vec3(0.,1.,0.)),0.), f=(.05+.75*pow(1.-c0,4.))*${k.toFixed(2)}; vec3 s=vec3(0.); for(int i=0;i<5;i++){ float t=g+float(i)*2.4; s+=min(texture2D(uMir,b+vec2(cos(t),sin(t)*1.6)*.0028*sqrt(float(i)+.5)).rgb,vec3(4.)); } outgoingLight=mix(outgoingLight,s*.2,f); }\n#include <opaque_fragment>`); }; const key = m.customProgramCacheKey?.() || ''; m.customProgramCacheKey = () => 'shine' + k + key; m.needsUpdate = true; }
+  function render(y) { // y: height of the flat surface, or null when there is nothing to reflect
+    if (y === null) { U.uMirY.value = -999; return; } if (n++ % 2 && U.uMirY.value > -900) return;
+    camera.updateMatrixWorld(); eye.setFromMatrixPosition(camera.matrixWorld); if (eye.y < y + .05) return; rot.extractRotation(camera.matrixWorld); look.set(0, 0, -1).applyMatrix4(rot).add(eye); up.set(0, 1, 0).applyMatrix4(rot);
+    cam.position.set(eye.x, 2 * y - eye.y, eye.z); cam.up.set(-up.x, up.y, -up.z); look.y = 2 * y - look.y; cam.lookAt(look); cam.far = 900; cam.near = camera.near; cam.fov = camera.fov; cam.aspect = camera.aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    U.uMirM.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    // cut away everything under the surface
+    plane.setFromNormalAndCoplanarPoint(up.set(0, 1, 0), eye.set(0, y + .02, 0)).applyMatrix4(cam.matrixWorldInverse); cp.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = cam.projectionMatrix.elements; q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w;
+    const vis = floors.map(f => f.visible), nu = renderer.shadowMap.needsUpdate, was = renderer.getRenderTarget(), pv = G.player.human?.group.visible; for (const f of floors) f.visible = false; if (pv === false) G.player.human.group.visible = true; for (const o of G.noMirror || []) o.visible = false; renderer.shadowMap.needsUpdate = false; U.uMirY.value = -999;
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(was); floors.forEach((f, i) => f.visible = vis[i]); for (const o of G.noMirror || []) o.visible = true; if (pv === false) G.player.human.group.visible = false; renderer.shadowMap.needsUpdate = nu; U.uMirY.value = y;
+  }
+  return { shine, render, U, rt };
+}
