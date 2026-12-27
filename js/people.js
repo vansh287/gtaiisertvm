@@ -699,7 +699,7 @@ export function createPeople(G) {
     const heading = options.heading !== undefined ? options.heading : rand() * PI * 2;
     human.group.rotation.y = heading;
     const npc = {
-      id, name: id === 'student_m' ? NM[seed % 12] : id === 'student_f' ? NF[seed % 12] : NAMES[id] || id, stunT: 0, back: 0, reactT: 0, grudge: 0, fleeT: 0, pos, human, behaviour: 'idle',
+      id, name: id === 'student_m' ? NM[seed % 12] : id === 'student_f' ? NF[seed % 12] : NAMES[id] || id, stunT: 0, back: 0, reactT: 0, foe: null, fleeT: 0, pos, human, behaviour: 'idle',
       heading, idleMode: options.idleMode || 'idle', track: null, bench: null,
       talkT: 0, jumpT: 0, jx: 0, jz: 0, lastLine: -1,
       setBehaviour(b) {
@@ -841,11 +841,7 @@ export function createPeople(G) {
       let speed = 0, face = null, moved = false;
       if (n.human.down) { n.human.setPose('idle', 0, dt); continue; }
       if (n.stunT > 0) { n.stunT -= dt; n.human.look(0); n.human.group.userData.near = true; n.human.setPose(n.back > .3 ? 'walk' : 'idle', -(n.back || 0), dt); continue; }
-      if (n.grudge > 0 && !player.vehicle && !player.human.down) { // payback
-        n.grudge -= dt; const g = n.human.group, near = d < 1.05; g.userData.near = true; n.human.onGuard?.(.4);
-        if (!near && !n.swung) { const k = Math.min(4.7 * dt, d - 1) / d; moveTo(n, pos.x + dx * k, pos.z + dz * k); pos.y = height(pos.x, pos.z); } else if (!n.swung) { n.swung = true; G.fight?.counter(n); n.grudge = .75; }
-        g.rotation.y += wrapAngle(Math.atan2(dx, dz) - g.rotation.y) * Math.min(1, dt * 9); n.human.look(0); n.human.setPose(near || n.swung ? 'idle' : 'run', 4.7, dt); if (n.grudge <= 0) { n.grudge = 0; n.fleeT = 3; } continue;
-      }
+      if (n.foe) continue; // brawl.js moves people who are fighting
       if (n.reactT > 0 && n.fleeT <= 0) {
         n.reactT -= dt; const q = n.reactAt?.rag?.state === 1 ? n.reactAt.rag.mid : n.reactAt?.group.position || p, g = n.human.group; g.rotation.y += wrapAngle(Math.atan2(q.x - pos.x, q.z - pos.z) - g.rotation.y) * Math.min(1, dt * 5);
         n.human.look(0); if (animate) { g.userData.near = d < 16; n.human.setPose(n.reactMode, 0, dt * every); } continue;

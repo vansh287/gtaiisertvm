@@ -9,16 +9,16 @@ export const NAMES = { vansh: 'Vansh (D-306)', punched: 'Victim',
   prof_trivial: 'Prof. Trivial Menon',
   prof_lemma: 'Dr. Lemma Kurup',
   prof_infinity: 'Prof. Infinity Nair',
-  warden: 'Warden Chettan',
-  guard: 'Security Chettan',
-  chechi: 'Canteen Chechi',
+  warden: 'Warden Ji',
+  guard: 'Security Bhaiya',
+  chechi: 'Canteen Didi',
   senior: 'Eighth-Year Bhaiya',
-  phd: 'PhD Chetta',
-  topper: 'Topper Machan',
+  phd: 'PhD Didi',
+  topper: 'Topper Ji',
   roomie: 'Roommate Appu',
   student_m: 'Student',
   student_f: 'Student',
-  auto: 'Auto Chettan',
+  auto: 'Auto Bhaiya',
   monkey: 'Macaque'
 };
 
@@ -41,19 +41,47 @@ export const CAST = {
   monkey: { skin: 0xc9967a, hair: 0x7d6a55, scale: 1.0 }
 };
 
-const M = (say, rom, en) => ({ say, rom, en, lang: 'ml-IN' });
 const H = (say, rom, en) => ({ say, rom, en, lang: 'hi-IN' });
 
-// What the subtitle shows for a line (string, or spoken object with an English caption).
+// What the subtitle shows for a line (string, or spoken Hindi with an English caption).
 // What people say when hit, bumped, run over, watching, filming or hitting back. deck() deals every line once before any comes round again.
 export const REACT = {
+  block: [
+    H('पकड़ लिया!', 'Pakad liya!', 'Caught it!'),
+    H('इतना धीरे?', 'Itna dheere?', 'That slow?'),
+    H('ये वाला सिलेबस में था!', 'Ye waala syllabus mein tha!', 'This one was in the syllabus!'),
+    'Blocked. Like my scholarship.', 'I saw that one coming since orientation.'
+  ],
+  taunt: [
+    H('आजा मैदान में!', 'Aaja maidaan mein!', 'Come into the ring!'),
+    H('डर गया क्या?', 'Darr gaya kya?', 'Scared, are you?'),
+    H('एक और, मुफ्त में!', 'Ek aur, muft mein!', 'One more, free of charge!'),
+    H('अब लैब नहीं, रिंग है ये!', 'Ab lab nahi, ring hai ye!', 'This is a ring now, not a lab!'),
+    H('हाथ हैं या नूडल्स?', 'Haath hain ya noodles?', 'Are those arms or noodles?'),
+    'Your stance has no control group.', 'Come on. I skipped gym but I read about it.'
+  ],
+  win: [
+    H('हो गया? घर जा।', 'Ho gaya? Ghar ja.', 'Done? Go home.'),
+    H('आज के लिए इतना काफी है।', 'Aaj ke liye itna kaafi hai.', 'That is enough for today.'),
+    H('सप्लीमेंट्री में मिलते हैं!', 'Supplementary mein milte hain!', 'See you in the supplementary!'),
+    'Result declared: absent and defeated.', 'Please collect your dignity from the lost and found.'
+  ],
+  giveup: [
+    H('बस भाई, हार गया मैं!', 'Bas bhai, haar gaya main!', 'Enough, bro. I lost!'),
+    H('माफ कर दो, लैब जाना है!', 'Maaf kar do, lab jaana hai!', 'Forgive me, I have a lab to attend!'),
+    H('तू जीता, चाय मेरी तरफ से।', 'Tu jeeta, chai meri taraf se.', 'You win. Tea is on me.'),
+    'I withdraw this submission.', 'Fine. You win. Update the leaderboard.'
+  ],
+  join: [
+    H('मेरे दोस्त को हाथ लगाया?', 'Mere dost ko haath lagaya?', 'You touched my friend?'),
+    H('रुक, मैं भी आया!', 'Ruk, main bhi aaya!', 'Wait, I am coming too!'),
+    'Group project! Everyone contributes!'
+  ],
   down: [
-    M('അയ്യോ! എന്താടാ ഇത്?', 'Ayyo! Enthaada ithu?', 'Ouch! What is this, man?'),
-    M('എന്റെ അസൈൻമെന്റ് പോയി!', 'Ente assignment poyi!', 'There goes my assignment!'),
-    M('അമ്മേ! നക്ഷത്രം കാണുന്നു!', 'Amme! Nakshathram kaanunnu!', 'Mother! I can see stars!'),
-    M('ഞാൻ ഇവിടെ കിടന്നോളാം.', 'Njan ivide kidannolaam.', 'I will just lie down here.'),
-    M('ഇടി കൊള്ളാം, ടൈമിംഗ് പോരാ.', 'Idi kollaam, timing poraa.', 'Good punch. Timing needs work.'),
-    M('എന്റെ ചായ! എന്റെ ചായ!', 'Ente chaaya! Ente chaaya!', 'My tea! My tea!'),
+    H('हाय! तारे दिख रहे हैं!', 'Haaye! Taare dikh rahe hain!', 'Ouch! I can see stars!'),
+    H('मेरा असाइनमेंट गया!', 'Mera assignment gaya!', 'There goes my assignment!'),
+    H('मैं यहीं लेटा रहूँगा।', 'Main yahin leta rahunga.', 'I will just lie down here.'),
+    H('मेरी चाय! मेरी चाय!', 'Meri chai! Meri chai!', 'My tea! My tea!'),
     H('अबे! ये कैंपस है या अखाड़ा?', 'Abe! Ye campus hai ya akhada?', 'Hey! Is this a campus or a wrestling pit?'),
     H('भाई, नंबर कम आए तो मुझे क्यों मार रहा है?', 'Bhai, number kam aaye toh mujhe kyun maar raha hai?', 'Bro, you got low marks, why hit me?'),
     H('मम्मी को मत बताना!', 'Mummy ko mat batana!', 'Do not tell my mother!'),
@@ -63,59 +91,64 @@ export const REACT = {
     'I am writing a mail. With everyone in CC.', 'Peer review was not supposed to be physical.', 'My backup was not backed up!', 'I felt that in my CGPA.', 'Newton called. He wants his third law back.', 'Gravity works. Experiment complete.', 'Can this count as my sports credit?', 'I am fine. The floor broke my fall.'
   ],
   hit: [
-    M('ഏയ്! ഏയ്!', 'Ey! Ey!', 'Hey! Hey!'), M('പതുക്കെ!', 'Pathukke!', 'Slowly!'), M('മുഖത്ത് വേണ്ട!', 'Mukhathu venda!', 'Not the face!'), M('എന്തിനാ മോനേ?', 'Enthinaa mone?', 'But why, son?'), M('നിർത്തടാ!', 'Nirthada!', 'Stop it!'),
+    H('धीरे भाई!', 'Dheere bhai!', 'Easy, bro!'),
+    H('मुँह पे नहीं!', 'Muh pe nahi!', 'Not the face!'),
+    H('रुक जा!', 'Ruk ja!', 'Stop it!'),
     H('अरे रे रे!', 'Are re re!', 'Whoa whoa whoa!'), H('चश्मा! चश्मा!', 'Chashma! Chashma!', 'My glasses! My glasses!'), H('ये क्या बदतमीज़ी है?', 'Ye kya badtameezi hai?', 'What manners are these?'), H('मज़ाक था क्या?', 'Mazaak tha kya?', 'Was that a joke?'),
     'Ow! Citation needed!', 'Not the face, I have a viva!', 'Is this about the group project?', 'Bro, use words!', 'That tickled. Slightly.', 'I have a lab at two!'
   ],
   prof: [
-    M('നിന്റെ റോൾ നമ്പർ പറ!', 'Ninte roll number para!', 'Tell me your roll number!'), M('ഇതിന് മാർക്ക് ഇല്ല!', 'Ithinu mark illa!', 'No marks for this!'), M('നാളെ ഓഫീസിൽ വാ!', 'Naale officil vaa!', 'Come to my office tomorrow!'),
+    H('रोल नंबर बताओ!', 'Roll number batao!', 'Tell me your roll number!'),
+    H('इसके नंबर नहीं मिलेंगे!', 'Iske number nahi milenge!', 'No marks for this!'),
+    H('कल मेरे ऑफिस में आना!', 'Kal mere office mein aana!', 'Come to my office tomorrow!'),
     H('तुम्हारा रिज़ल्ट देख लूँगा।', 'Tumhara result dekh loonga.', 'I will see your result.'), H('ये सिलेबस में नहीं था!', 'Ye syllabus mein nahi tha!', 'This was not in the syllabus!'),
     'Major revisions required!', 'I will grade this on a curve. A steep one.', 'Who approved this experiment?', 'Reviewer two sends his regards, does he?', 'That punch lacks novelty.', 'See me after class. If I can stand.'
   ],
-  guard: [M('ഐഡി കാർഡ് കാണിക്ക്!', 'ID card kaanikku!', 'Show your ID card!'), M('രജിസ്റ്ററിൽ ഒപ്പിട്ടിട്ട് ഇടിക്ക്!', 'Registeril oppittittu idikku!', 'Sign the register, then hit me!'), H('गेट बंद कर दूँगा!', 'Gate band kar doonga!', 'I will close the gate!'), 'Assaulting security needs form 14B!', 'My whistle! Where is my whistle?'],
+  guard: [H('गेट बंद कर दूँगा!', 'Gate band kar doonga!', 'I will close the gate!'), 'Assaulting security needs form 14B!', 'My whistle! Where is my whistle?'],
   bump: [
-    M('നോക്കി നടക്ക്!', 'Nokki nadakku!', 'Watch where you walk!'), M('തിരക്കാണോ?', 'Thirakkaano?', 'In a hurry?'), M('ക്യൂ ഉണ്ട് ചേട്ടാ!', 'Queue undu chetta!', 'There is a queue, brother!'), H('देख के भाई!', 'Dekh ke bhai!', 'Look out, bro!'), H('अंधे हो क्या? लेक्चर छूट रहा है?', 'Andhe ho kya? Lecture chhoot raha hai?', 'Are you blind? Missing a lecture?'), H('मैं दीवार नहीं हूँ!', 'Main deewar nahi hoon!', 'I am not a wall!'),
-    'Personal space is a fundamental constant!', 'Elastic collision! Momentum conserved!', 'Bro, brakes!', 'Sorry. Wait, why am I sorry?', 'Did you just quantum tunnel into me?', 'Mind the gap, machane!'
+    H('लाइन लगी है भाई!', 'Line lagi hai bhai!', 'There is a queue, brother!'),
+H('देख के भाई!', 'Dekh ke bhai!', 'Look out, bro!'), H('अंधे हो क्या? लेक्चर छूट रहा है?', 'Andhe ho kya? Lecture chhoot raha hai?', 'Are you blind? Missing a lecture?'), H('मैं दीवार नहीं हूँ!', 'Main deewar nahi hoon!', 'I am not a wall!'),
+    'Personal space is a fundamental constant!', 'Elastic collision! Momentum conserved!', 'Bro, brakes!', 'Sorry. Wait, why am I sorry?', 'Did you just quantum tunnel into me?', 'Mind the gap, bhai!'
   ],
   ride: [
-    M('സൈക്കിൾ ആണോ വിമാനം ആണോ?', 'Cycle aano vimaanam aano?', 'Is that a cycle or a plane?'), M('ബ്രേക്ക് പിടിക്കെടാ!', 'Brake pidikkedaa!', 'Hit the brakes!'), M('ഞാൻ സ്പീഡ് ബ്രേക്കർ അല്ല!', 'Njan speed breaker alla!', 'I am not a speed breaker!'), H('लाइसेंस कहाँ से मिला?', 'Licence kahaan se mila?', 'Where did you get that licence?'), H('ये फुटपाथ है, रनवे नहीं!', 'Ye footpath hai, runway nahi!', 'This is a footpath, not a runway!'), H('घंटी तो बजा देता!', 'Ghanti toh baja deta!', 'You could have rung the bell!'),
+    H('साइकिल है या हवाई जहाज़?', 'Cycle hai ya hawai jahaaz?', 'Is that a cycle or an aeroplane?'),
+    H('ब्रेक मार!', 'Brake maar!', 'Hit the brakes!'),
+H('लाइसेंस कहाँ से मिला?', 'Licence kahaan se mila?', 'Where did you get that licence?'), H('ये फुटपाथ है, रनवे नहीं!', 'Ye footpath hai, runway nahi!', 'This is a footpath, not a runway!'), H('घंटी तो बजा देता!', 'Ghanti toh baja deta!', 'You could have rung the bell!'),
     'I have been peer-to-peer transferred!', 'Hit and run is not an elective!', 'I saw my whole transcript flash by!', 'Frictionless surface. Assumption false.', 'Ten out of ten landing. Zero out of ten driving.'
   ],
   crowd: [
-    M('അടിപൊളി! ഒന്നൂടെ!', 'Adipoli! Onnoode!', 'Superb! Once more!'), M('ഇടി! ഇടി! ഇടി!', 'Idi! Idi! Idi!', 'Fight! Fight! Fight!'), M('ആരെങ്കിലും പോപ്‌കോൺ എടുത്തോ?', 'Aarenkilum popcorn edutho?', 'Did anyone bring popcorn?'), H('वीडियो बना, वीडियो बना!', 'Video bana, video bana!', 'Film it, film it!'), H('मैंने कुछ नहीं देखा।', 'Maine kuch nahi dekha.', 'I saw nothing.'), H('पैसा वसूल!', 'Paisa vasool!', 'Worth every rupee!'), H('वार्डन आ रहा है, भागो!', 'Warden aa raha hai, bhaago!', 'The warden is coming, run!'),
+    H('मस्त! एक और!', 'Mast! Ek aur!', 'Superb! One more!'),
+    H('मारो! मारो! मारो!', 'Maaro! Maaro! Maaro!', 'Fight! Fight! Fight!'),
+    H('कोई पॉपकॉर्न लाया क्या?', 'Koi popcorn laaya kya?', 'Did anyone bring popcorn?'),
+H('वीडियो बना, वीडियो बना!', 'Video bana, video bana!', 'Film it, film it!'), H('मैंने कुछ नहीं देखा।', 'Maine kuch nahi dekha.', 'I saw nothing.'), H('पैसा वसूल!', 'Paisa vasool!', 'Worth every rupee!'), H('वार्डन आ रहा है, भागो!', 'Warden aa raha hai, bhaago!', 'The warden is coming, run!'),
     'This is going on the hostel group.', 'Finally, some practical work.', 'Two hundred rupees on the short one!', 'Better than the 8:30 lecture.', 'Is this the tech fest event?', 'Attendance here is 100 percent.', 'Someone call the ethics committee!'
   ],
-  film: [M('ഇത് റീൽ ആക്കും!', 'Ithu reel aakkum!', 'I am making this a reel!'), H('स्टोरी डाल दी तेरी!', 'Story daal di teri!', 'Your story is posted!'), 'Say hi to 400 followers!', 'Uploading. Wifi permitting, by Tuesday.', 'You are trending on the mess group.', 'Evidence saved in three folders.'],
-  laugh: [M('ഹ ഹ! ഇത്രേ ഉള്ളോ?', 'Ha ha! Ithre ullo?', 'Ha ha! Is that all?'), H('हा हा! मच्छर ने काटा क्या?', 'Ha ha! Machhar ne kaata kya?', 'Ha ha! Did a mosquito bite me?'), 'My mess food hits harder!', 'Ha! My end-sems hurt more.', 'I survived organic chemistry. You are nothing.'],
-  revenge: [M('ഇനി എന്റെ ഊഴം!', 'Ini ente oozham!', 'Now it is my turn!'), M('വാടാ! ഒന്ന് കാണട്ടെ!', 'Vaada! Onnu kaanatte!', 'Come on! Let us see!'), H('अब मेरी बारी!', 'Ab meri baari!', 'My turn now!'), H('ब्याज समेत वापस!', 'Byaaj samet waapas!', 'Returned with interest!'), 'Re-evaluation request submitted!', 'Equal and opposite reaction!', 'This one is from the whole batch!']
+  film: [
+    H('इसकी रील बनेगी!', 'Iski reel banegi!', 'This is becoming a reel!'),
+H('स्टोरी डाल दी तेरी!', 'Story daal di teri!', 'Your story is posted!'), 'Say hi to 400 followers!', 'Uploading. Wifi permitting, by Tuesday.', 'You are trending on the mess group.', 'Evidence saved in three folders.'],
+  laugh: [
+    H('बस इतना ही?', 'Bas itna hi?', 'Is that all?'),
+H('हा हा! मच्छर ने काटा क्या?', 'Ha ha! Machhar ne kaata kya?', 'Ha ha! Did a mosquito bite me?'), 'My mess food hits harder!', 'Ha! My end-sems hurt more.', 'I survived organic chemistry. You are nothing.'],
+  revenge: [
+    H('आ जा, दिखाता हूँ!', 'Aa ja, dikhaata hoon!', 'Come on, I will show you!'),
+    H('मेस का खाना खाया है, डरता नहीं!', 'Mess ka khaana khaaya hai, darta nahi!', 'I eat mess food. I fear nothing!'),
+H('अब मेरी बारी!', 'Ab meri baari!', 'My turn now!'), H('ब्याज समेत वापस!', 'Byaaj samet waapas!', 'Returned with interest!'), 'Re-evaluation request submitted!', 'Equal and opposite reaction!', 'This one is from the whole batch!']
 };
 const decks = new Map();
 export function deck(key, list) { let d = decks.get(key); if (!d) decks.set(key, d = { q: [], last: null }); if (!d.q.length) { d.q = [...list]; for (let i = d.q.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d.q[i], d.q[j]] = [d.q[j], d.q[i]]; } if (d.q.length > 1 && d.q[d.q.length - 1] === d.last) d.q.unshift(d.q.pop()); } return d.last = d.q.pop(); }
 export const caption = e => (typeof e === 'string' ? e : `${e.rom} — ${e.en}`);
 
-const STUDENT_ML = [
-  M('എന്തുവാടേ, രാവിലെ എട്ടരയ്ക്ക് ക്ലാസ്സോ?', 'Enthuvaade, raavile ettarakku classo?', 'Dude, a class at 8:30?'),
-  M('അറ്റൻഡൻസ് പോയി മോനേ!', 'Attendance poyi mone!', 'There goes the attendance, son!'),
-  M('പണി കിട്ടി മച്ചാനേ.', 'Pani kitti machaane.', 'We are in trouble, mate.'),
-  M('സീൻ ഇല്ല, സപ്ലി ഉണ്ടല്ലോ.', 'Scene illa, supply undallo.', 'No worries, there is always the supplementary.'),
-  M('ചായ കുടിച്ചോ?', 'Chaaya kudicho?', 'Had your tea?'),
-  M('പഠിച്ചോ? ഒന്നും പഠിച്ചില്ല.', 'Padicho? Onnum padichilla.', 'Did you study? Nothing at all.'),
-  M('ഇന്നും സാമ്പാർ തന്നെ!', 'Innum saambaar thanne!', 'Sambar again today!'),
-  M('വൈഫൈ പിന്നെയും പോയി.', 'WiFi pinneyum poyi.', 'The wifi is gone again.'),
-  M('അയ്യോ, അട്ട കടിച്ചു!', 'Ayyo, atta kadichu!', 'Oh no, a leech bit me!'),
-  M('കുരങ്ങൻ എന്റെ പൊറോട്ട കൊണ്ടുപോയി.', 'Kurangan ente porotta kondupoyi.', 'A monkey took my parotta.'),
-  M('ഇന്ന് ക്വിസ് ഉണ്ടോ? ദൈവമേ!', 'Innu quiz undo? Daivame!', 'Quiz today? Oh god!'),
-  M('നാളെ പഠിക്കാം.', 'Naale padikkaam.', 'I will study tomorrow.'),
-  M('ഉറക്കം വരുന്നു മച്ചാനേ.', 'Urakkam varunnu machaane.', 'So sleepy, mate.'),
-  M('മഴ തന്നെ മഴ.', 'Mazha thanne mazha.', 'Rain, rain and more rain.'),
-  M('അസൈൻമെന്റ് ഒന്ന് തരുമോ?', 'Assignment onnu tharumo?', 'Can I borrow your assignment?'),
-  M('പൊളി സാനം!', 'Poli saanam!', 'Absolutely brilliant stuff!'),
-  M('കയ്യിൽ പൈസ ഇല്ല.', 'Kayyil paisa illa.', 'I have no money.'),
-  M('ഒന്നും മനസ്സിലായില്ല.', 'Onnum manassilaayilla.', 'I understood nothing.'),
-  M('പൊന്മുടി പോയാലോ?', 'Ponmudi poyaalo?', 'Shall we go to Ponmudi?'),
-  M('സബ്മിഷൻ ഇന്നാണോ? തീർന്നു.', 'Submission innaano? Theernnu.', 'Due today? I am finished.')
-];
 const STUDENT_HI = [
+  H('साढ़े आठ बजे क्लास? इंसानियत कहाँ है?', 'Saadhe aath baje class? Insaaniyat kahaan hai?', 'Class at 8:30? Where is humanity?'),
+  H('जोंक ने काट लिया यार!', 'Jonk ne kaat liya yaar!', 'A leech bit me, man!'),
+  H('आज फिर सांभर!', 'Aaj phir sambar!', 'Sambar again today!'),
+  H('कुछ समझ नहीं आया।', 'Kuch samajh nahi aaya.', 'I understood nothing.'),
+  H('असाइनमेंट दे ना, बस देखूँगा।', 'Assignment de na, bas dekhunga.', 'Give me your assignment. I will only look.'),
+  H('बारिश, बारिश और बारिश।', 'Baarish, baarish aur baarish.', 'Rain, rain and more rain.'),
+  H('पोनमुडी चलें क्या?', 'Ponmudi chalein kya?', 'Shall we go to Ponmudi?'),
+  H('सबमिशन आज है? गए काम से।', 'Submission aaj hai? Gaye kaam se.', 'Due today? We are finished.'),
+  H('जेब में पैसे नहीं, दिल में बैक है।', 'Jeb mein paise nahi, dil mein back hai.', 'No money in my pocket, a backlog in my heart.'),
+  H('चाय पी ली?', 'Chai pi li?', 'Had your tea?'),
   H('भाई, अटेंडेंस लगा देना।', 'Bhai, attendance laga dena.', 'Bro, mark my attendance.'),
   H('आज फिर क्विज़?', 'Aaj phir quiz?', 'A quiz again today?'),
   H('कुछ नहीं पढ़ा यार।', 'Kuch nahi padha yaar.', 'Studied nothing, man.'),
@@ -130,9 +163,7 @@ const STUDENT_HI = [
 
 export const LINES = {
   punched: [
-    { say: 'അയ്യോ! എന്താടാ ഇത്?', rom: 'Ayyo! Enthaada ithu?', en: 'Ouch! What is this, man?', lang: 'ml-IN' },
     { say: 'अबे! ये लैब नहीं है, अखाड़ा है क्या?', rom: 'Abe! Ye lab nahi hai, akhada hai kya?', en: 'Hey! Is this a campus or a wrestling pit?', lang: 'hi-IN' },
-    { say: 'എന്റെ അസൈൻമെന്റ് പോയി!', rom: 'Ente assignment poyi!', en: 'There goes my assignment!', lang: 'ml-IN' },
     { say: 'भाई, नंबर कम आए तो मुझे क्यों मार रहा है?', rom: 'Bhai, number kam aaye toh mujhe kyun maar raha hai?', en: 'Bro, you got low marks, why hit me?', lang: 'hi-IN' },
     'I am writing a mail. With everyone in CC.', 'Peer review was not supposed to be physical.'
   ],
@@ -145,34 +176,39 @@ export const LINES = {
     { say: 'तीन सौ छह में आया है, चाय पिला के जा', rom: 'Teen sau chhe mein aaya hai, chai pila ke ja', en: 'You came to 306, now buy the tea before you leave.', lang: 'hi-IN' }
   ],
   prof_epsilon: [
-    M('എപ്സിലോൺ ചെറുതാണ്, നിന്റെ മാർക്കും.', 'Epsilon cheruthaanu, ninte markum.', 'Epsilon is small. So are your marks.'), M('ഡെൽറ്റ എവിടെ മോനേ?', 'Delta evide mone?', 'Where is the delta, son?'), H('हर एप्सिलॉन के लिए एक असाइनमेंट है।', 'Har epsilon ke liye ek assignment hai.', 'For every epsilon there exists an assignment.'),
+    H('एप्सिलॉन छोटा है, तुम्हारे नंबर उससे भी छोटे।', 'Epsilon chhota hai, tumhare number usse bhi chhote.', 'Epsilon is small. Your marks are smaller.'),
+    H('डेल्टा कहाँ है बेटा?', 'Delta kahaan hai beta?', 'Where is the delta, child?'),
+H('हर एप्सिलॉन के लिए एक असाइनमेंट है।', 'Har epsilon ke liye ek assignment hai.', 'For every epsilon there exists an assignment.'),
     'Your attendance is arbitrarily close to zero.', 'Choose delta wisely. Choose electives more wisely.', 'You are within epsilon of failing. That is continuity.'
   ],
   prof_integral: [
-    M('പ്ലസ് സി എവിടെ?', 'Plus C evide?', 'Where is the plus C?'), M('ബൈ പാർട്സ് ചെയ്യ്, കരയണ്ട.', 'By parts cheyyu, karayanda.', 'Do it by parts. Do not cry.'), H('प्लस सी भूल गए? पाँच नंबर गए।', 'Plus C bhool gaye? Paanch number gaye.', 'Forgot the plus C? There go five marks.'),
+    H('बाय पार्ट्स करो, रोना नहीं।', 'By parts karo, rona nahi.', 'Do it by parts. No crying.'),
+    H('लिमिट भूल गए? अपनी लिमिट में रहो।', 'Limit bhool gaye? Apni limit mein raho.', 'Forgot the limits? Stay within yours.'),
+H('प्लस सी भूल गए? पाँच नंबर गए।', 'Plus C bhool gaye? Paanch number gaye.', 'Forgot the plus C? There go five marks.'),
     'Integrate yourself into the front row.', 'This has no closed form. Like your excuses.', 'The area under your attendance curve is negative.'
   ],
   prof_trivial: [
-    M('ഇത് ട്രിവിയൽ ആണ്. മൂന്ന് മണിക്കൂർ മതി.', 'Ithu trivial aanu. Moonnu manikkoor mathi.', 'This is trivial. Three hours will do.'), M('പ്രൂഫ് വായനക്കാരന് വിട്ടു.', 'Proof vaayanakkaaranu vittu.', 'The proof is left to the reader.'), H('ये तो बच्चों का खेल है। पीएचडी वाले बच्चों का।', 'Ye toh bachchon ka khel hai. PhD waale bachchon ka.', 'This is child\'s play. For PhD children.'),
+    H('ये तो ट्रिवियल है। बस तीन घंटे।', 'Ye toh trivial hai. Bas teen ghante.', 'This is trivial. Only three hours.'),
+    H('प्रूफ घर से करके लाना।', 'Proof ghar se karke laana.', 'Bring the proof from home.'),
+H('ये तो बच्चों का खेल है। पीएचडी वाले बच्चों का।', 'Ye toh bachchon ka khel hai. PhD waale bachchon ka.', 'This is child\'s play. For PhD children.'),
     'Clearly. Obviously. Therefore. Any doubts? No? Good.', 'It is trivial, once you have understood it for ten years.', 'I left the proof as an exercise. It exercised me too.'
   ],
   prof_lemma: [
-    M('തിയറത്തിന് മുമ്പ് പതിനേഴ് ലെമ്മ.', 'Theoremathinu munpu pathinezhu lemma.', 'Seventeen lemmas before the theorem.'), M('ചായയ്ക്ക് മുമ്പ് ഒരു ലെമ്മ കൂടി.', 'Chaayaykku munpu oru lemma koodi.', 'One more lemma before tea.'), H('लेम्मा के अंदर लेम्मा है।', 'Lemma ke andar lemma hai.', 'There is a lemma inside the lemma.'),
+    H('थ्योरम से पहले सत्रह लेम्मा।', 'Theorem se pehle satrah lemma.', 'Seventeen lemmas before the theorem.'),
+    H('चाय से पहले एक लेम्मा और।', 'Chai se pehle ek lemma aur.', 'One more lemma before tea.'),
+H('लेम्मा के अंदर लेम्मा है।', 'Lemma ke andar lemma hai.', 'There is a lemma inside the lemma.'),
     'Lemma 4.2 follows from Lemma 4.3, which follows from hope.', 'A theorem is a lemma that got tenure.', 'Your ID card is a corollary. Show me the theorem.'
   ],
   prof_infinity: [
-    M('ഈ ലെക്ചർ അനന്തമാണ്.', 'Ee lecture ananthamaanu.', 'This lecture is infinite.'), M('അഞ്ച് മിനിറ്റ് കൂടി. കൗണ്ടബിൾ അല്ല.', 'Anju minute koodi. Countable alla.', 'Five more minutes. Uncountable ones.'), H('मेस की लाइन अनंत है, प्रमाण खुद देख लो।', 'Mess ki line anant hai, pramaan khud dekh lo.', 'The mess queue is infinite. See the proof yourself.'),
+    H('ये लेक्चर अनंत है।', 'Ye lecture anant hai.', 'This lecture is infinite.'),
+    H('पाँच मिनट और। गिनना मत।', 'Paanch minute aur. Ginna mat.', 'Five more minutes. Do not count them.'),
+H('मेस की लाइन अनंत है, प्रमाण खुद देख लो।', 'Mess ki line anant hai, pramaan khud dekh lo.', 'The mess queue is infinite. See the proof yourself.'),
     'Some infinities are bigger. Like my slide count.', 'The hotel has infinite rooms. The hostel has none.', 'We will finish the syllabus at infinity.'
   ],
   prof_deadline: [
-    M('ഇന്ന് രാത്രി തന്നെ തരണം.', 'Innu raathri thanne tharanam.', 'Submit it tonight itself.'),
-    M('സമയം കഴിഞ്ഞു മോനേ.', 'Samayam kazhinju mone.', 'Time is up, son.'),
-    M('എവിടെ റിപ്പോർട്ട്?', 'Evide report?', 'Where is the report?'),
-    M('നാളെ എന്നൊന്നില്ല.', 'Naale ennonnilla.', 'There is no tomorrow.'),
-    M('വേഗം! വേഗം!', 'Vegam! Vegam!', 'Quick! Quick!'),
-    M('ഉറക്കം പിന്നെ, സബ്മിഷൻ ആദ്യം.', 'Urakkam pinne, submission aadyam.', 'Sleep later, submit first.'),
-    M('ഒരു എക്സ്റ്റൻഷനും ഇല്ല.', 'Oru extensionum illa.', 'No extension at all.'),
-    M('ഇത് ചെറിയ അസൈൻമെന്റ് ആണ്.', 'Ithu cheriya assignment aanu.', 'This is a small assignment.'),
+    H('समय खत्म, बेटा।', 'Samay khatam, beta.', 'Time is up, child.'),
+    H('कल नाम की कोई चीज़ नहीं होती।', 'Kal naam ki koi cheez nahi hoti.', 'There is no such thing as tomorrow.'),
+    H('एक्सटेंशन? वो क्या होता है?', 'Extension? Wo kya hota hai?', 'Extension? What is that?'),
     H('आज रात तक चाहिए।', 'Aaj raat tak chahiye.', 'I need it by tonight.'),
     H('बहाना नहीं, रिपोर्ट दो।', 'Bahaana nahi, report do.', 'No excuses, give me the report.'),
     H('देर हुई तो नंबर कटेंगे।', 'Der hui to number katenge.', 'Late means marks cut.'),
@@ -183,13 +219,8 @@ export const LINES = {
     'Your report says "as an AI language model". Very honest work.'
   ],
   prof_quiz: [
-    M('എല്ലാവരും പേപ്പർ എടുക്കൂ!', 'Ellaavarum paper edukkoo!', 'Everyone, take out a paper!'),
-    M('ഇന്ന് ഒരു ചെറിയ ക്വിസ്.', 'Innu oru cheriya quiz.', 'A small quiz today.'),
-    M('പേടിക്കണ്ട, പത്ത് ചോദ്യം മാത്രം.', 'Pedikkanda, pathu chodyam maathram.', 'Relax, only ten questions.'),
-    M('ബുക്ക് അടയ്ക്കൂ.', 'Book adaykkoo.', 'Close your books.'),
-    M('ഇന്നലെ പഠിച്ചില്ലേ?', 'Innale padichille?', 'Did you not study yesterday?'),
-    M('സർപ്രൈസ്!', 'Surprise!', 'Surprise!'),
-    M('നോക്കി എഴുതരുത്.', 'Nokki ezhutharuthu.', 'No copying.'),
+    H('सरप्राइज़! पेपर निकालो।', 'Surprise! Paper nikaalo.', 'Surprise! Take out a paper.'),
+    H('कल पढ़ा नहीं था क्या?', 'Kal padha nahi tha kya?', 'Did you not study yesterday?'),
     H('किताब बंद करो।', 'Kitaab band karo.', 'Close the books.'),
     H('आज छोटा सा क्विज़ है।', 'Aaj chhota sa quiz hai.', 'Just a little quiz today.'),
     H('डरो मत, बस फेल होगे।', 'Daro mat, bas fail hoge.', 'Do not worry, you will only fail.'),
@@ -200,13 +231,8 @@ export const LINES = {
     'You look relaxed. That is a problem I can solve.'
   ],
   prof_attendance: [
-    M('അറ്റൻഡൻസ് എവിടെ മോനേ?', 'Attendance evide mone?', 'Where is your attendance, son?'),
-    M('പ്രോക്സി ഇവിടെ നടക്കില്ല.', 'Proxy ivide nadakkilla.', 'Proxy will not work here.'),
-    M('എഴുപത്തഞ്ച് ശതമാനം വേണം.', 'Ezhupathanju shathamaanam venam.', 'You need 75 percent.'),
-    M('ഇന്നലെ എവിടെ ആയിരുന്നു?', 'Innale evide aayirunnu?', 'Where were you yesterday?'),
-    M('ഒരാൾ, മൂന്ന് ശബ്ദം!', 'Oraal, moonnu shabdam!', 'One person, three voices!'),
-    M('വൈകി വന്നാൽ ആബ്സെന്റ്.', 'Vaiki vannaal absent.', 'Come late, marked absent.'),
-    M('തല എണ്ണട്ടെ.', 'Thala ennatte.', 'Let me count heads.'),
+    H('एक आदमी, तीन आवाज़ें!', 'Ek aadmi, teen aawaazein!', 'One person, three voices!'),
+    H('देर से आए तो एब्सेंट।', 'Der se aaye toh absent.', 'Come late, marked absent.'),
     H('प्रॉक्सी पकड़ी गई!', 'Proxy pakdi gayi!', 'Proxy caught!'),
     H('हाज़िरी कहाँ है?', 'Haaziri kahaan hai?', 'Where is the attendance?'),
     H('पचहत्तर प्रतिशत, समझे?', 'Pachhattar pratishat, samjhe?', 'Seventy-five percent, understood?'),
@@ -217,13 +243,8 @@ export const LINES = {
     '8:30 class is good for health. Yours, not mine.'
   ],
   prof_curve: [
-    M('നിന്റെ മാർക്ക് അല്ല, ക്ലാസ്സിന്റെ മാർക്ക് നോക്ക്.', 'Ninte mark alla, classinte mark nokku.', 'Do not see your marks, see the class.'),
-    M('ആവറേജ് കൂടിപ്പോയി.', 'Average koodippoyi.', 'The average went too high.'),
-    M('ഗ്രേഡ് വരും, സമയമാകുമ്പോൾ.', 'Grade varum, samayamaakumbol.', 'Grades will come, in due time.'),
-    M('ആരെങ്കിലും താഴെ വേണ്ടേ?', 'Aarenkilum thaazhe vende?', 'Someone has to be at the bottom.'),
-    M('ടോപ്പർ പണി തന്നു.', 'Topper pani thannu.', 'The topper has ruined it for you.'),
-    M('മാർക്ക് ഒരു മായയാണ്.', 'Mark oru maayayaanu.', 'Marks are an illusion.'),
-    M('ഇത്തവണ പേപ്പർ എളുപ്പമായിരുന്നു. കഷ്ടം.', 'Ithavana paper eluppamaayirunnu. Kashtam.', 'Easy paper this time. Too bad.'),
+    H('टॉपर ने सबका काम बिगाड़ दिया।', 'Topper ne sabka kaam bigaad diya.', 'The topper ruined it for everyone.'),
+    H('पेपर आसान था? अफसोस।', 'Paper aasaan tha? Afsos.', 'The paper was easy? My condolences.'),
     H('सब रिलेटिव है बेटा।', 'Sab relative hai beta.', 'Everything is relative, child.'),
     H('औसत बहुत ऊपर गया।', 'Ausat bahut oopar gaya.', 'The average shot up.'),
     H('नंबर नहीं, रैंक देखो।', 'Number nahi, rank dekho.', 'Look at rank, not marks.'),
@@ -234,16 +255,12 @@ export const LINES = {
     'I do not give grades. The distribution gives grades.'
   ],
   warden: [
-    M('ആരാടാ അവിടെ?', 'Aaraada avide?', 'Who is over there?'),
-    M('ലൈറ്റ് ഓഫ് ചെയ്ത് ഉറങ്ങ്.', 'Light off cheythu urangu.', 'Lights off and sleep.'),
-    M('ഇൻഡക്ഷൻ സ്റ്റൗ ഇങ്ങ് താ.', 'Induction stove ingu thaa.', 'Hand over that induction stove.'),
-    M('തുണി ഇവിടെ ഇടരുത്.', 'Thuni ivide idaruthu.', 'Do not hang clothes here.'),
-    M('ചോർച്ച അല്ല, മഴവെള്ള സംഭരണം.', 'Chorcha alla, mazhavella sambharanam.', 'Not a leak, rainwater harvesting.'),
-    M('പരാതി എഴുതി തരൂ, നോക്കാം.', 'Paraathi ezhuthi tharoo, nokkaam.', 'Give it in writing, we will see.'),
-    M('ഗേറ്റ് അടയ്ക്കാറായി.', 'Gate adaykkaaraayi.', 'The gate is about to close.'),
-    M('ബഹളം വെക്കരുത്.', 'Bahalam vekkaruthu.', 'Do not make noise.'),
-    M('ചൂടുവെള്ളം? നാളെ നോക്കാം.', 'Chooduvellam? Naale nokkaam.', 'Hot water? Let us see tomorrow.'),
-    M('ജനൽ തുറന്നിട്ടാൽ കുരങ്ങൻ വരും.', 'Janal thurannittaal kurangan varum.', 'Leave the window open, monkey comes.'),
+    H('कौन है वहाँ?', 'Kaun hai wahaan?', 'Who is over there?'),
+    H('लाइट बंद करो और सो जाओ।', 'Light band karo aur so jao.', 'Lights off and sleep.'),
+    H('इंडक्शन चूल्हा इधर दो।', 'Induction chulha idhar do.', 'Hand over that induction stove.'),
+    H('लीकेज नहीं है, वर्षा जल संचयन है।', 'Leakage nahi hai, varsha jal sanchayan hai.', 'Not a leak. Rainwater harvesting.'),
+    H('शिकायत लिख के दो, देखेंगे।', 'Shikayat likh ke do, dekhenge.', 'Give the complaint in writing, we will see.'),
+    H('गेट बंद होने वाला है।', 'Gate band hone waala hai.', 'The gate is about to close.'),
     H('इतनी रात को कहाँ?', 'Itni raat ko kahaan?', 'Where to, this late at night?'),
     H('शोर मत करो।', 'Shor mat karo.', 'No noise.'),
     'Night roll call! Put your face where I can see it.',
@@ -251,43 +268,30 @@ export const LINES = {
     'Induction stove? What induction stove? Give it here.'
   ],
   guard: [
-    M('ഐഡി കാർഡ് എവിടെ?', 'ID card evide?', 'Where is your ID card?'),
-    M('രജിസ്റ്ററിൽ എഴുതൂ.', 'Registeril ezhuthoo.', 'Write in the register.'),
-    M('എവിടെ പോകുന്നു ഈ സമയത്ത്?', 'Evide pokunnu ee samayathu?', 'Where are you going at this hour?'),
-    M('ഹെൽമെറ്റ് ഇല്ലേ?', 'Helmet ille?', 'No helmet?'),
-    M('പതുക്കെ പോ മോനേ.', 'Pathukke po mone.', 'Drive slowly, son.'),
-    M('ബസ് പോയി, ഇനി നടന്നോ.', 'Bus poyi, ini nadanno.', 'Bus has gone, now walk.'),
-    M('പാഴ്സൽ വന്നിട്ടുണ്ട്.', 'Parcel vannittundu.', 'A parcel has come for you.'),
-    M('ചായ കുടിച്ചോ?', 'Chaaya kudicho?', 'Had your tea?'),
-    M('കുട എടുത്തോ? മഴ വരും.', 'Kuda edutho? Mazha varum.', 'Took an umbrella? It will rain.'),
-    M('ഇത് നീ തന്നെയാണോ ഫോട്ടോയിൽ?', 'Ithu nee thanneyaano photoyil?', 'Is that really you in the photo?'),
+    H('इस टाइम कहाँ जा रहे हो?', 'Is time kahaan ja rahe ho?', 'Where are you going at this hour?'),
+    H('हेलमेट कहाँ है?', 'Helmet kahaan hai?', 'Where is the helmet?'),
+    H('धीरे चलाओ बेटा।', 'Dheere chalao beta.', 'Ride slowly, child.'),
+    H('बस गई, अब पैदल जाओ।', 'Bus gayi, ab paidal jao.', 'The bus has gone. Walk now.'),
+    H('फोटो में ये तुम ही हो?', 'Photo mein ye tum hi ho?', 'Is that really you in the photo?'),
     H('आईडी कार्ड दिखाओ।', 'ID card dikhao.', 'Show your ID card.'),
     H('रजिस्टर में लिखो।', 'Register mein likho.', 'Write it in the register.'),
     'ID card, ID card. Face is not enough.',
     'Entry register. Name, roll number, reason for existence.',
-    'Coming back at this hour? Studying at the thattukada, is it?'
+    'Coming back at this hour? Studying at the tea stall, is it?'
   ],
   chechi: [
-    M('ചായ കുടിച്ചോ മോനേ?', 'Chaaya kudicho mone?', 'Had your tea, son?'),
-    M('പഫ്സ് തീർന്നു!', 'Puffs theernnu!', 'Puffs are over!'),
-    M('വല്ലതും കഴിക്ക്.', 'Vallathum kazhikku.', 'Eat something.'),
-    M('ചില്ലറ ഇല്ല, മിഠായി എടുത്തോ.', 'Chillara illa, mittaayi edutho.', 'No change, take a toffee.'),
-    M('പൊറോട്ട ചൂടോടെ ഉണ്ട്.', 'Porotta choodode undu.', 'Parotta is hot and ready.'),
-    M('കടം കുറെ ആയി കേട്ടോ.', 'Kadam kure aayi ketto.', 'Your tab is getting long, okay.'),
-    M('കുരങ്ങൻ സമൂസ കൊണ്ടുപോയി.', 'Kurangan samoosa kondupoyi.', 'The monkey took the samosa.'),
-    M('ഊണ് റെഡി.', 'Oonu ready.', 'Lunch is ready.'),
-    M('കണ്ടാലറിയാം, ഉറങ്ങിയിട്ടില്ല.', 'Kandaalariyaam, urangiyittilla.', 'I can tell you have not slept.'),
-    M('ഒരു പഴംപൊരി എടുക്കട്ടെ?', 'Oru pazhampori edukkatte?', 'Shall I give you a banana fry?'),
+    H('समोसे खत्म!', 'Samose khatam!', 'Samosas are over!'),
+    H('छुट्टा नहीं है, टॉफी ले लो।', 'Chhutta nahi hai, toffee le lo.', 'No change, take a toffee.'),
+    H('उधार बहुत हो गया, समझे?', 'Udhaar bahut ho gaya, samjhe?', 'Your tab is too long, understood?'),
+    H('बंदर समोसा ले गया।', 'Bandar samosa le gaya.', 'The monkey took the samosa.'),
+    H('शकल बता रही है, सोए नहीं हो।', 'Shakal bata rahi hai, soye nahi ho.', 'Your face says you have not slept.'),
     H('खाना खाया बेटा?', 'Khaana khaaya beta?', 'Have you eaten, child?'),
     H('चाय गरम है।', 'Chai garam hai.', 'The tea is hot.'),
     'One chai? Credit account is already longer than your report.',
-    'Mone, eat something. CGPA can wait, stomach cannot.',
+    'Beta, eat something. CGPA can wait, stomach cannot.',
     'Puffs are over. Come before the 10:30 class, not after.'
   ],
   senior: [
-    M('ഞാനും പണ്ട് പഠിക്കുമായിരുന്നു.', 'Njaanum pandu padikkumaayirunnu.', 'I too used to study, once.'),
-    M('സീൻ ഇല്ല മോനേ.', 'Scene illa mone.', 'No worries, kid.'),
-    M('അട്ട ഉണ്ട്, ഉപ്പ് എടുത്തോ.', 'Atta undu, uppu edutho.', 'Leeches about, carry salt.'),
     H('भाई, आठ साल हो गए।', 'Bhai, aath saal ho gaye.', 'Bro, it has been eight years.'),
     H('टेंशन मत ले, बैक लगने दे।', 'Tension mat le, back lagne de.', 'Do not stress, let the backlog come.'),
     H('पुराने पेपर पढ़ लो, बस।', 'Purane paper padh lo, bas.', 'Just read old papers.'),
@@ -302,13 +306,9 @@ export const LINES = {
     'Don\'t take that elective. I took it. Twice.'
   ],
   phd: [
-    M('സ്റ്റൈപ്പൻഡ് വന്നിട്ടില്ല.', 'Stipend vannittilla.', 'The stipend has not come.'),
-    M('ഗൈഡ് പിന്നെയും പണി തന്നു.', 'Guide pinneyum pani thannu.', 'My guide gave me work again.'),
-    M('ഏഴ് വർഷമായി മോനേ.', 'Ezhu varshamaayi mone.', 'Seven years now, kid.'),
-    M('എക്സ്പിരിമെന്റ് പൊളിഞ്ഞു.', 'Experiment polinju.', 'The experiment flopped.'),
-    M('ഒരു ചായ വാങ്ങി തരുമോ?', 'Oru chaaya vaangi tharumo?', 'Will you buy me a tea?'),
-    M('തീസിസ് എന്ന് കേൾക്കരുത്.', 'Thesis ennu kelkkaruthu.', 'Do not say the word thesis.'),
-    M('ഇന്നും ലാബിൽ തന്നെ ഉറക്കം.', 'Innum labil thanne urakkam.', 'Sleeping in the lab again.'),
+    H('एक्सपेरिमेंट फिर फेल।', 'Experiment phir fail.', 'The experiment failed again.'),
+    H('थीसिस का नाम मत लो।', 'Thesis ka naam mat lo.', 'Do not say the word thesis.'),
+    H('आज भी लैब में ही सोना है।', 'Aaj bhi lab mein hi sona hai.', 'Sleeping in the lab again tonight.'),
     H('स्टाइपेंड कब आएगा?', 'Stipend kab aayega?', 'When will the stipend come?'),
     H('गाइड ने फिर बोला, ठीक करो।', 'Guide ne phir bola, theek karo.', 'Guide said fix it, again.'),
     H('सातवाँ साल चल रहा है।', 'Saatvaan saal chal raha hai.', 'Year seven is running.'),
@@ -319,13 +319,9 @@ export const LINES = {
     'The reaction works only when nobody is watching.'
   ],
   topper: [
-    M('ഞാൻ ഒന്നും പഠിച്ചില്ല, സത്യം.', 'Njaan onnum padichilla, sathyam.', 'I studied nothing, honest.'),
-    M('അയ്യോ, അര മാർക്ക് പോയി!', 'Ayyo, ara mark poyi!', 'Oh no, I lost half a mark!'),
-    M('സർ, അസൈൻമെന്റ് മറന്നോ?', 'Sir, assignment maranno?', 'Sir, did you forget the assignment?'),
-    M('ഒരു എക്സ്ട്രാ ഷീറ്റ് തരുമോ?', 'Oru extra sheet tharumo?', 'Can I get an extra sheet?'),
-    M('എന്റെ നോട്ട്സ് തരില്ല.', 'Ente notes tharilla.', 'I am not sharing my notes.'),
-    M('ലൈബ്രറിയിൽ പോകാം.', 'Libraryil pokaam.', 'Let us go to the library.'),
-    M('ഇത്തവണ തോൽക്കും ഉറപ്പാ.', 'Ithavana tholkkum urappaa.', 'I will definitely fail this time.'),
+    H('मेरे नोट्स नहीं मिलेंगे।', 'Mere notes nahi milenge.', 'You are not getting my notes.'),
+    H('चलो लाइब्रेरी चलते हैं।', 'Chalo library chalte hain.', 'Come, let us go to the library.'),
+    H('इस बार पक्का फेल।', 'Is baar pakka fail.', 'Failing for sure this time.'),
     H('मैंने कुछ नहीं पढ़ा, सच्ची।', 'Maine kuch nahi padha, sachchi.', 'I studied nothing, really.'),
     H('आधा नंबर कट गया!', 'Aadha number kat gaya!', 'Half a mark gone!'),
     H('सर, होमवर्क भूल गए आप।', 'Sir, homework bhool gaye aap.', 'Sir, you forgot the homework.'),
@@ -336,31 +332,26 @@ export const LINES = {
     'Sir, you forgot to collect the assignment.'
   ],
   roomie: [
-    M('എടാ, നിന്റെ ചാർജർ എടുത്തു.', 'Eda, ninte charger eduthu.', 'Hey, I took your charger.'),
-    M('എന്റെ അറ്റൻഡൻസ് ഇട്ടോ?', 'Ente attendance itto?', 'Did you mark my attendance?'),
-    M('അഞ്ച് മിനിറ്റ് കൂടി ഉറങ്ങട്ടെ.', 'Anju minute koodi urangatte.', 'Let me sleep five more minutes.'),
-    M('രാത്രി തട്ടുകട പോകാം.', 'Raathri thattukada pokaam.', 'Night trip to the food stall?'),
-    M('നിന്റെ ഷർട്ട് അടിപൊളി. ഞാൻ ഇട്ടു.', 'Ninte shirt adipoli. Njaan ittu.', 'Great shirt. I am wearing it.'),
-    M('ഷൂവിൽ അട്ട ഉണ്ട്!', 'Shooil atta undu!', 'There is a leech in the shoe!'),
-    M('പത്ത് രൂപ ഉണ്ടോ?', 'Pathu roopa undo?', 'Got ten rupees?'),
-    M('ഒരു എപ്പിസോഡ് കൂടി.', 'Oru episode koodi.', 'One more episode.'),
+    H('तेरी शर्ट मस्त है। मैंने पहन ली।', 'Teri shirt mast hai. Maine pehan li.', 'Great shirt. I am wearing it.'),
+    H('जूते में जोंक है!', 'Joote mein jonk hai!', 'There is a leech in the shoe!'),
+    H('दस रुपये हैं क्या?', 'Das rupaye hain kya?', 'Got ten rupees?'),
+    H('बस एक एपिसोड और।', 'Bas ek episode aur.', 'Just one more episode.'),
     H('भाई, तेरा चार्जर ले लिया।', 'Bhai, tera charger le liya.', 'Bro, I took your charger.'),
     H('पाँच मिनट और सोने दे।', 'Paanch minute aur sone de.', 'Five more minutes of sleep.'),
     H('मेरी हाज़िरी लगाई?', 'Meri haaziri lagaayi?', 'Did you mark me present?'),
     H('चल, मैगी खाते हैं।', 'Chal, Maggi khaate hain.', 'Come, let us eat Maggi.'),
-    'Machane, wake me up five minutes after the class starts.',
+    'Bhai, wake me up five minutes after the class starts.',
     'I borrowed your charger. And your bucket. And your shirt.',
     'Did you mark my attendance? Please say yes.',
     'Wifi works if you hang from the window like this.'
   ],
   student_m: [
-    ...STUDENT_ML,
     ...STUDENT_HI,
     'Bro, 8:30 lecture is a human rights issue.',
     'I am at 75.01 percent. Living on the edge.',
     'Slides will be uploaded on Moodle. Which year, not specified.',
     'Viva went well. I told them my name correctly.',
-    'Lab record signature illa. Sir is on leave till the deadline.',
+    'Lab record signature pending. Sir is on leave till the deadline.',
     'A leech has better attendance than me.',
     'These LHC steps are our only gym membership.',
     'Hostel wifi is like my ex. One bar and no response.',
@@ -368,7 +359,6 @@ export const LINES = {
     'Ponmudi plan made. Ponmudi plan cancelled. Tradition.'
   ],
   student_f: [
-    ...STUDENT_ML,
     ...STUDENT_HI,
     'I made notes. Now 30 people are my best friend.',
     '8:30 class in monsoon. I swam here.',
@@ -382,30 +372,21 @@ export const LINES = {
     'Sambar again. I can taste the continuity.'
   ],
   auto: [
-    M('എങ്ങോട്ടാ സാറേ?', 'Engottaa saare?', 'Where to, sir?'),
-    M('മീറ്റർ കേടാ.', 'Meter kedaa.', 'The meter is broken.'),
-    M('ചില്ലറ ഉണ്ടോ?', 'Chillara undo?', 'Got any change?'),
-    M('കേറിക്കോ, പിടിച്ചിരുന്നോ.', 'Keriko, pidichirunno.', 'Hop in and hold tight.'),
-    M('മഴ ആണ്, ഇരുപത് രൂപ കൂടുതൽ.', 'Mazha aanu, irupathu roopa kooduthal.', 'It is raining, twenty extra.'),
-    M('റോഡ് ഇല്ല, ഷോർട്ട്കട്ട് ഉണ്ട്.', 'Road illa, shortcut undu.', 'No road, but there is a shortcut.'),
-    M('അഞ്ച് മിനിറ്റ് എന്ന് പറഞ്ഞിട്ട്!', 'Anju minute ennu paranjittu!', 'You said five minutes!'),
-    M('രാത്രി ഡബിൾ ചാർജ്.', 'Raathri double charge.', 'Double fare at night.'),
-    M('ബസ് ഇനി വരില്ല മോനേ.', 'Bus ini varilla mone.', 'No more buses, son.'),
-    M('പൊറോട്ട തിന്നിട്ട് പോകാം.', 'Porotta thinnittu pokaam.', 'Parotta first, then we go.'),
+    H('मीटर खराब है।', 'Meter kharaab hai.', 'The meter is broken.'),
+    H('बैठ जाओ, कस के पकड़ना।', 'Baith jao, kas ke pakadna.', 'Sit down and hold tight.'),
+    H('बारिश है, बीस रुपये ज़्यादा।', 'Baarish hai, bees rupaye zyaada.', 'It is raining, twenty extra.'),
+    H('रोड नहीं है, शॉर्टकट है।', 'Road nahi hai, shortcut hai.', 'There is no road, but there is a shortcut.'),
+    H('रात का डबल चार्ज।', 'Raat ka double charge.', 'Double fare at night.'),
     H('कहाँ जाना है?', 'Kahaan jaana hai?', 'Where to?'),
     H('छुट्टा है क्या?', 'Chhutta hai kya?', 'Got change?'),
-    'Meter? Ha ha. Good joke, saare.',
+    'Meter? Ha ha. Good joke, sir.',
     'Station side? Return charge extra. Feelings extra.',
     'Sit tight. Ghat road, I drive by memory.'
   ],
   monkey: [
-    M('ക്ർർ! ആ പൊറോട്ട എന്റെയാ.', 'Krr! Aa porotta enteyaa.', 'Krr! That parotta is mine.'),
-    M('കീ കീ! പഴം താ.', 'Kee kee! Pazham thaa.', 'Kee kee! Give banana.'),
-    M('ഊക്! ജനൽ തുറന്നു തന്നതിന് നന്ദി.', 'Ook! Janal thurannu thannathinu nandi.', 'Ook! Thanks for leaving the window open.'),
-    M('ഹൂ! ബാഗിൽ എന്താ?', 'Hoo! Bagil enthaa?', 'Hoo! What is in the bag?'),
-    M('ഈക്! എനിക്ക് അറ്റൻഡൻസ് വേണ്ട.', 'Eek! Enikku attendance venda.', 'Eek! I need no attendance.'),
-    M('ഗ്ർർ! മെസ്സ് ഫുഡ് വേണ്ട.', 'Grr! Mess food venda.', 'Grr! No mess food for me.'),
-    M('ക്രീ! ഈ സൈക്കിൾ എന്റെയാ.', 'Kree! Ee cycle enteyaa.', 'Kree! This cycle is mine.'),
+    H('कीं कीं! अटेंडेंस नहीं चाहिए।', 'Keen keen! Attendance nahi chahiye.', 'Kee kee! I need no attendance.'),
+    H('ईक! ये साइकिल मेरी है।', 'Eek! Ye cycle meri hai.', 'Eek! This cycle is mine.'),
+    H('हू! खिड़की खुली छोड़ने का धन्यवाद।', 'Hoo! Khidki khuli chhodne ka dhanyavaad.', 'Hoo! Thanks for leaving the window open.'),
     H('खीं खीं! केला निकालो।', 'Kheen kheen! Kela nikaalo.', 'Kheen! Hand over the banana.'),
     H('ऊक! ये समोसा मेरा है।', 'Ook! Ye samosa mera hai.', 'Ook! This samosa is mine.'),
     H('हू! अपना बैग दिखाओ।', 'Hoo! Apna bag dikhao.', 'Hoo! Show me your bag.'),

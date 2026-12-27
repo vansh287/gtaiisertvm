@@ -45,6 +45,9 @@ export function createUI(G) {
     return { r, fill, val, last: null };
   };
   const mCgpa = meter('CGPA', 'cgpa'), mAtt = meter('ATT', 'att'), mCaf = meter('CAFFEINE', 'caf');
+  const mHp = meter('HEALTH', 'hp'); show(mHp.r, false);
+  const foeEl = el('div', 'foe hidden', hud), foeName = el('b', '', foeEl), foeBar = el('i', '', el('div', 'track', foeEl));
+  function fightBars(hp, foe) { show(mHp.r, hp < 99.5 || !!foe); setMeter(mHp, hp, 100, String(Math.ceil(hp)), hp < 30); show(foeEl, !!foe); if (foe) { setText(foeName, foe.name + (foe.more > 0 ? '  +' + foe.more : '')); foeBar.style.width = foe.hp + '%'; } }
   const envRow = el('div', 'envelopes', stats);
   envRow.setAttribute('aria-label', 'Show-cause notices');
   const envs = [0, 1, 2, 3, 4].map(() => el('span', 'env', envRow));
@@ -135,11 +138,11 @@ export function createUI(G) {
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
       return b;
     };
-    footBtns = [key('punch', 'PUNCH', 'Punch'), key('jump', 'JUMP', 'Jump')];
+    footBtns = [key('punch', 'PUNCH', 'Punch'), key('jump', 'JUMP', 'Jump'), key('block', 'BLOCK', 'Hold to block')];
     rideBtns = [key('brake', 'BRAKE', 'Brake'), key('horn', 'HORN', 'Horn'), key('ride', 'GET OFF', 'Get off the vehicle')];
     useBtn = key('use', 'USE', 'Use, talk, enter or ride'); show(useBtn, false);
     layer.addEventListener('contextmenu', e => e.preventDefault());
-    el('div', 'rotate', layer, 'Rotate your phone to landscape, machane.');
+    el('div', 'rotate', layer, 'Rotate your phone to landscape, bhai.');
   }
 
   /* ---------- map drawing ---------- */
@@ -213,7 +216,7 @@ export function createUI(G) {
       mmx.beginPath(); mmx.moveTo(H, H); mmx.lineTo(q[0], q[1]); mmx.strokeStyle = '#d96bff'; mmx.lineWidth = 5; mmx.stroke();
       dot(mmx, q[0], q[1], 9, '#d96bff');
     }
-    for (const t of targets) { const q = proj(t.x, t.z, true); dot(mmx, q[0], q[1], 12, t.color || '#F2A93B', t.letter); }
+    for (const t of targets.concat(G.net?.markers() || [])) { const q = proj(t.x, t.z, true); dot(mmx, q[0], q[1], 12, t.color || '#F2A93B', t.letter); }
     arrow(mmx, H, H, 0, 15);
     const n = proj(P.x, P.z - 1e5, true); dot(mmx, n[0], n[1], 11, '#0E1B22', 'N', '#F6E7C8');
   }
@@ -232,7 +235,7 @@ export function createUI(G) {
     bigMap(false);
     if (G.player?.inside) G.enter?.(null);
     G.teleport?.(p.x, p.z, p.heading || 0);
-    toast('Fast travelled to ' + p.name + '. Auto Chettan is offended.');
+    toast('Fast travelled to ' + p.name + '. Auto Bhaiya is offended.');
   });
   btn(bar, 'Clear waypoint', () => clearWaypoint());
   btn(bar, '+', () => zoomAt(1.4), 'btn', 'Zoom in');
@@ -273,7 +276,7 @@ export function createUI(G) {
       bmx.beginPath(); bmx.moveTo(...a); bmx.lineTo(...b); bmx.strokeStyle = '#d96bff'; bmx.lineWidth = 3; bmx.stroke();
       dot(bmx, b[0], b[1], 8, '#d96bff'); text(waypoint.label || 'Waypoint', b[0], b[1] - 17, 12, '#f0c2ff');
     }
-    for (const t of targets) { const [x, y] = toScreen(t.x, t.z); dot(bmx, x, y, 12, t.color || '#F2A93B', t.letter); }
+    for (const t of targets.concat(G.net?.markers() || [])) { const [x, y] = toScreen(t.x, t.z); dot(bmx, x, y, 12, t.color || '#F2A93B', t.letter); }
     if (P) { const [x, y] = toScreen(P.x, P.z); arrow(bmx, x, y, PI - (G.player.heading || 0), 13); }
   }
   function zoomAt(f, sx = bm.width / 2, sy = bm.height / 2) {
@@ -348,13 +351,13 @@ export function createUI(G) {
     ['Attendance Portal', 'Portal is under maintenance from today to forever.'],
     ['WhatsApp · Hostel Wing', 'Who took my bucket. I have your name. I mean I have a guess.'],
     ['Mail · Accounts', 'PhD stipend has been processed. (Draft saved, not sent.)'],
-    ['Security Chettan', 'Monkeys are not allowed in rooms. Monkeys have not read this.'],
+    ['Security Bhaiya', 'Monkeys are not allowed in rooms. Monkeys have not read this.'],
     ['Weather', 'Rain. Then rain. Then surprise: rain.'],
     ['Library', 'WiFi is working on one chair only. First come, first serve.'],
     ['Dr. Surprise Kutty', 'No quiz today. :)'],
-    ['Amma', 'Ate food? Why are you online at 3 AM? Ate food?'],
+    ['Mummy', 'Ate food? Why are you online at 3 AM? Ate food?'],
     ['Mail · Prof. Relative Grading', 'Class average is high. This has been corrected.'],
-    ['WhatsApp · Batch Group', 'Leech in my shoe, adipoli. New lab partner.']
+    ['WhatsApp · Batch Group', 'Leech in my shoe, mast. New lab partner.']
   ];
   const notes = [];
   function phone() {
@@ -377,10 +380,11 @@ export function createUI(G) {
   btn(menu, 'Play', () => {
     G.audio?.unlock?.();
     show(titleEl, false); show(hud, true); playing = true;
-    showHint(G.isTouch ? 'Left thumb to walk, push far to run · right thumb to look · tap PUNCH 4 times' : 'WASD move · mouse to look · click to punch · E interact · X full screen · M map · P phone · Esc pause', 8);
+    showHint(G.isTouch ? 'Left thumb to walk, push far to run · right thumb to look · tap PUNCH 4 times' : 'WASD move · mouse to look · click to punch · right click to block · E interact · X full screen · M map · P phone · Esc pause', 8);
     onPlayCb?.(); G.emit?.('play');
   }, 'btn big');
   fsButton(menu, 'btn'); fsLabel();
+  btn(menu, 'Play online', () => panel('online'));
   btn(menu, 'Controls', () => panel('controls'));
   btn(menu, 'Settings', () => panel('settings'));
   btn(menu, 'Credits', () => panel('credits'));
@@ -390,12 +394,30 @@ export function createUI(G) {
   const ptitle = el('h2', '', pbox), pbody = el('div', '', pbox);
   btn(pbox, 'Back', () => show(panelEl, false));
   let quality = G.quality || 'med';
+  // ---- online room: name, look, code, invite link, who is here
+  const mem = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }, invite = () => (location.hash.match(/room=([A-Za-z0-9]{4,8})/) || [])[1]?.toUpperCase() || '';
+  let sayBtn = null;
+  function online() {
+    const N = G.net; if (!N) { el('p', '', pbody, 'Wait for the campus to finish loading.'); return; }
+    if (N.online) {
+      el('p', '', pbody, N.status === 'wait' ? 'Room is open. Send this code or link to your friends.' : 'You are together on campus.'); el('div', 'roomcode', pbody, N.code);
+      const r = el('div', 'kv', pbody); btn(r, 'Copy invite link', async () => { try { await navigator.clipboard.writeText(N.link()); toast('Invite link copied.', 'good'); } catch { toast('Could not copy. Share the code ' + N.code + ' instead.', 'bad'); } }, 'chip'); btn(r, 'Leave room', () => { N.stop(); panel('online'); }, 'chip');
+      const ps = [...N.peers.values()]; el('p', '', pbody, ps.length ? 'With you: ' + ps.map(p => p.name).join(', ') : 'Nobody here yet. It can take up to half a minute to connect.');
+      const say = el('div', 'says', pbody); N.SAY.forEach((t, i) => btn(say, (i + 1) + '  ' + t[1], () => { N.say(i); show(panelEl, false); if (isOpen(pauseEl)) pause(false); }, 'chip', t[2]));
+      el('small', '', pbody, 'Each player sees their own crowd of students. Only friends in the room are shared.'); return;
+    }
+    const row = (t, v, max, ph) => { const r = el('div', 'kv', pbody); el('label', '', r, t); const i = el('input', '', r); i.value = v; i.maxLength = max; i.placeholder = ph; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', t); return i; };
+    const nm = row('Your name', mem('mm-name') || '', 14, 'Nickname'); let look = +(mem('mm-look-as') || 0); const l = el('div', 'kv', pbody); el('b', '', l, 'Friends see you as'); const lg = el('span', '', l), lb = N.LOOKS.map((q, i) => btn(lg, q[2], () => { look = i; lb.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }, 'chip')); lb.forEach((b, j) => b.setAttribute('aria-pressed', j === look));
+    const go = async code => { mem('mm-name', nm.value); mem('mm-look-as', look); ptitle.textContent = 'CONNECTING'; await N.start(code, nm.value, look); if (N.status === 'fail') toast('Could not reach the meeting servers. Check your internet or try another network.', 'bad'); if (isOpen(panelEl)) panel('online'); };
+    btn(pbody, 'Create a room', () => go(''), 'btn big'); const cd = row('Room code', invite(), 8, 'From your friend'); btn(pbody, 'Join room', () => cd.value.trim().length < 4 ? toast('Type the room code first.', 'bad') : go(cd.value), 'btn');
+    el('small', '', pbody, 'Up to 8 players. Your browsers connect directly, so people in the room can technically see your internet address. Share the code only with friends.');
+  }
   function panel(which) {
     ptitle.textContent = which.toUpperCase(); pbody.textContent = '';
-    if (which === 'controls') {
+    if (which === 'online') online(); else if (which === 'controls') {
       for (const [k, v] of (G.isTouch
-        ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
-        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
+        ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['BLOCK', 'Hold. Press just before a punch lands for a perfect block'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
+        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['Right click / Q', 'Hold to block. Press just before a punch lands for a perfect block'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['N / L', 'Day, golden hour, night / rain'], ['1 to 6', 'Quick messages when online'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
         const r = el('div', 'kv', pbody); el('b', '', r, k); el('span', '', r, v);
       }
     } else if (which === 'settings') {
@@ -411,9 +433,9 @@ export function createUI(G) {
         const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
       }, 'chip', 'Toggle sound');
     } else {
-      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
+      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT), browser to browser', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
     }
-    show(panelEl, true);
+    panelEl.dataset.which = which; show(panelEl, true);
   }
 
   const pauseEl = el('div', 'screen pause hidden');
@@ -423,6 +445,7 @@ export function createUI(G) {
   btn(pz, 'Resume', () => pause(false), 'btn big');
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
   fsButton(pz, 'btn'); fsLabel();
+  btn(pz, 'Online', () => panel('online'));
   btn(pz, 'Controls', () => panel('controls'));
   btn(pz, 'Settings', () => panel('settings'));
   btn(pz, 'Restart mission', () => { pause(false); G.emit?.('restartMission'); });
@@ -500,7 +523,7 @@ export function createUI(G) {
   }
 
   window.addEventListener('keydown', e => {
-    if (modal) { const k = '1234'.indexOf(e.key); if (k >= 0) modal.key(k); return; }
+    if (/INPUT/.test(e.target.tagName)) return; if (modal) { const k = '1234'.indexOf(e.key); if (k >= 0) modal.key(k); return; }
     if (!playing || e.repeat) return;
     if (e.code === 'KeyM') { pause(false); bigMap(); }
     else if (e.code === 'KeyP') { if (!G.state?.paused && !isOpen(mapEl)) phone(); }
@@ -585,7 +608,7 @@ export function createUI(G) {
 
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
-    lookSpeed: savedLook || 1, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    lookSpeed: savedLook || 1, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading,
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
     get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl); },

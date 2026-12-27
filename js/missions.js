@@ -1,7 +1,7 @@
 // MARUTHAMALA missions: data-driven steps, random events, show-cause chase, autosave.
 const SAVE_KEY = 'maruthamala.save.v1';
 const NAMES = { prof_deadline: 'Prof. Deadlineswamy', prof_quiz: 'Dr. Surprise Kutty', prof_attendance: 'Dr. Proxy Varghese', prof_curve: 'Prof. Relative Grading',
-  warden: 'Warden Chettan', guard: 'Security Chettan', chechi: 'Canteen Chechi', senior: 'Eighth-Year Bhaiya', phd: 'PhD Chetta', topper: 'Topper Machan', roomie: 'Roommate Appu', auto: 'Auto Chettan', monkey: 'Macaque', you: 'You' };
+  warden: 'Warden Ji', guard: 'Security Bhaiya', chechi: 'Canteen Didi', senior: 'Eighth-Year Bhaiya', phd: 'PhD Didi', topper: 'Topper Ji', roomie: 'Roommate Appu', auto: 'Auto Bhaiya', monkey: 'Macaque', you: 'You' };
 
 /* ---------- quiz bank: [question, correct, wrong, wrong, wrong, burn] ---------- */
 const REAL = [
@@ -15,7 +15,7 @@ const REAL = [
   ['In an isolated system, total entropy...', 'Never decreases', 'Always decreases', 'Is always zero', 'Must stay negative', 'Your room is a verified experiment.'],
   ['pH of pure water at 25 °C?', '7', '0', '14', '1', 'Mess sambar is still under investigation.'],
   ['Number of particles in one mole, approximately?', '6.022 × 10²³', '6.022 × 10²²', '3.14 × 10²³', '9.81 × 10²³', 'Still fewer than your pending assignments.'],
-  ['Atomic number of carbon?', '6', '12', '8', '14', 'Twelve is the mass number, machane.'],
+  ['Atomic number of carbon?', '6', '12', '8', '14', 'Twelve is the mass number, bhai.'],
   ['Shape of a methane molecule?', 'Tetrahedral', 'Square planar', 'Linear', 'Trigonal planar', 'Tetrahedral, like your four excuses pointing everywhere.'],
   ['Which is a noble gas?', 'Argon', 'Nitrogen', 'Chlorine', 'Hydrogen', 'Argon reacts to nothing. Like the portal to your complaint.'],
   ['A catalyst speeds a reaction by...', 'Lowering activation energy', 'Raising ΔG', 'Shifting equilibrium to products', 'Being used up completely', 'Chai is a catalyst for submissions.'],
@@ -36,25 +36,25 @@ const JOKE = [
   ['Your project guide replies "pls fix". You should fix...', 'Everything, to be safe', 'Nothing', 'The guide', 'Only the date', 'Version final_final_v7 incoming.'],
   ['Where does WiFi work best?', 'Library', 'Your bed', 'Inside the lift', 'Under the dam', 'Every corner has one bar. Of disappointment.'],
   ['A macaque takes your food. Correct response?', 'Let it go', 'Negotiate', 'Chase it', 'File an RTI', 'The macaque has better attendance than you.'],
-  ['Relative grading means...', 'Your grade depends on others', 'Your relatives grade you', 'Grades travel near light speed', 'Everyone gets 10', 'Topper Machan has entered the chat. Scene illa for you.'],
+  ['Relative grading means...', 'Your grade depends on others', 'Your relatives grade you', 'Grades travel near light speed', 'Everyone gets 10', 'Topper Ji has entered the chat. No worries for you, only for the others.'],
   ['Best time to start an assignment?', 'The day it is given', '11:40 PM', 'After viva', 'Next birth', 'Correct answer, never once attempted.'],
-  ['The roof is leaking in the lecture hall. This is called...', 'Monsoon', 'A feature', 'Hydrology practical', 'Free AC', 'Bring an umbrella indoors, chetta.'],
+  ['The roof is leaking in the lecture hall. This is called...', 'Monsoon', 'A feature', 'Hydrology practical', 'Free AC', 'Bring an umbrella indoors, bhaiya.'],
   ['A leech on your ankle is...', 'A normal campus day', 'A rare honour', 'A new stipend', 'Your lab partner', 'It has taken more from you than it gives. Like fees.'],
-  ['"The stipend will come soon" has a half-life of...', 'Longer than uranium-238', 'Two minutes', 'One week', 'It does not decay, it arrives', 'PhD Chetta laughs, then stops.'],
+  ['"The stipend will come soon" has a half-life of...', 'Longer than uranium-238', 'Two minutes', 'One week', 'It does not decay, it arrives', 'PhD Didi laughs, then stops.'],
   ['How many weeks before exams do you find the textbook?', 'What textbook', 'Sixteen', 'Two semesters', 'It finds you', 'The PDF is 900 pages. You read the cover.'],
   ['The lab experiment gives a perfect straight line. You...', 'Become suspicious', 'Publish', 'Cry with joy', 'Frame it', 'Nobody’s data is that adipoli.'],
   ['8:30 AM lecture attendance is mostly...', 'Physically present, mentally buffering', 'Full and alert', 'Monkeys only', 'Sent by courier', 'You are doing it right now.'],
-  ['Mess food rating scale begins at...', 'Edible', 'Michelin', 'Ten out of ten', 'Amma-level', 'Special dinner means the same curry with a cashew.'],
+  ['Mess food rating scale begins at...', 'Edible', 'Michelin', 'Ten out of ten', 'Mummy-level', 'Special dinner means the same curry with a cashew.'],
   ['Group project: how many of 4 members work?', 'One', 'Four', 'Five', 'Depends on the moon', 'And the other three present the slides.'],
   ['"Any doubts?" The correct answer is...', 'Silence', 'Yes, all of it', 'Who are you', 'Is this physics', 'Asking a doubt extends class by 40 minutes.'],
-  ['Curfew excuse most likely to work?', 'None of them', 'I was in the lab', 'My watch is on IST minus 2', 'The auto was philosophical', 'Warden Chettan has heard all three since 2008.'],
+  ['Curfew excuse most likely to work?', 'None of them', 'I was in the lab', 'My watch is on IST minus 2', 'The auto was philosophical', 'Warden Ji has heard all three since 2008.'],
   ['What powers a student at 3 AM?', 'Chai and fear', 'ATP alone', 'Solar energy', 'Attendance', 'Mitochondria have left the chat.'],
   ['Eighth-Year Bhaiya graduates when...', 'Nobody knows', 'May', 'He feels like it is Tuesday', 'Yesterday', 'He is now a protected heritage structure.'],
   ['CGPA stands for...', 'Cumulative Grade Point Average', 'Can Get Parotta Anytime', 'Chai, Grind, Panic, Attend', 'Cry Gently, Pretend Alright', 'Technically correct is the best correct.'],
   ['The lab manual says "the result is obvious". It is...', 'Not obvious', 'Obvious', 'Printed in the appendix', 'On the WhatsApp group', 'Proof left as an exercise for your sanity.'],
   ['Monsoon laundry dries in...', 'Theory only', 'One hour', 'Ten minutes', 'The morning sun', 'Day six. The towel has developed an ecosystem.'],
   ['Who knows the previous year question paper?', 'A senior who wants chai', 'Nobody ever', 'The macaque', 'The website', 'Knowledge is free. Chai is not.'],
-  ['Your code worked on the first run. You...', 'Check you ran the right file', 'Celebrate', 'Submit immediately', 'Call Amma', 'It was yesterday’s file. Adipoli.']
+  ['Your code worked on the first run. You...', 'Check you ran the right file', 'Celebrate', 'Submit immediately', 'Call Mummy', 'It was yesterday’s file. Adipoli.']
 ];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const decks = { real: [], joke: [] };
@@ -74,11 +74,11 @@ const talk = (cast, place, text, ...lines) => ({ type: 'talk', cast, place, text
 const MISSIONS = [
   { id: 'm1', title: '8:30 AM, Allegedly', letter: 'A', color: '#F2A93B', at: 'anamudi', passTitle: 'PRESENT, SIR', reward: { money: 100, attendance: 5, cgpa: .2 }, steps: [
     { type: 'do', fn: c => { c.G.enter?.('hostel'); if (c.G.state) c.G.state.clock = 8 * 60 + 5; } },
-    say(['roomie', 'Machane! Wake up. 8:30 class. Dr. Kutty is taking it. I am not coming, you mark me.'], ['you', 'Five more minutes. Or five more semesters.']),
+    say(['roomie', 'Bhai! Wake up. 8:30 class. Dr. Kutty is taking it. I am not coming, you mark me.'], ['you', 'Five more minutes. Or five more semesters.']),
     { type: 'leave', text: 'Get out of the hostel before the bed wins.' },
     { type: 'clock', to: ['jcafe', 'lhc'], speed: 2.4, slack: 60 },
     go('jcafe', 'Grab chai at J Cafe. Brain does not boot without it.'),
-    say(['chechi', 'One chai, mone. You look like a failed titration.']),
+    say(['chechi', 'One chai, beta. You look like a failed titration.']),
     { type: 'do', fn: c => { c.bump('caffeine', 40); c.bump('money', -10); c.G.audio?.pickup?.(); } },
     go('lhc', 'Sprint to the Lecture Hall Complex before class starts.'),
     { type: 'clock', off: true },
@@ -108,8 +108,8 @@ const MISSIONS = [
     { type: 'goto', place: 'ankita', via: 'cycle', text: 'Cycle to Ankita.' },
     { type: 'collect', kind: 'parotta', spots: ['ankita'], text: 'Pick up the parotta.' },
     { type: 'do', fn: c => c.bump('money', -80) },
-    say(['guard', 'Aye! Cycle! Curfew! ID card kaanikku!']),
-    { type: 'escape', cast: 'guard', text: 'Lose Security Chettan. Keep the parotta warm.' },
+    say(['guard', 'Aye! Cycle! Curfew! ID card dikhao!']),
+    { type: 'escape', cast: 'guard', text: 'Lose Security Bhaiya. Keep the parotta warm.' },
     { type: 'clock', to: ['anamudi'], speed: 4, slack: 45 },
     { type: 'goto', place: 'anamudi', via: 'cycle', text: 'Cycle back to Anamudi D Block before curfew.' },
     { type: 'clock', off: true },
@@ -123,8 +123,8 @@ const MISSIONS = [
   ] },
   { id: 'm6', title: 'Relative Grading', letter: 'F', color: '#c59bff', at: 'math', passTitle: 'CURVE BENT', reward: { money: 100, cgpa: .4 }, steps: [
     talk('prof_curve', 'math', 'Prof. Relative Grading has an announcement.', ['prof_curve', 'Class average is 82. Very bad. Somebody must suffer for science.']),
-    talk('topper', 'library', 'Find Topper Machan at the library.', ['topper', 'Machane, I studied nothing. Only revised seven times.']),
-    { type: 'choice', title: 'Topper Machan hands you his notes to hold. You...', options: ['Sabotage: swap them with the mess menu', 'Help: quiz him and lower your own curve'], then: i => i === 0
+    talk('topper', 'library', 'Find Topper Ji at the library.', ['topper', 'Yaar, I studied nothing. Only revised seven times.']),
+    { type: 'choice', title: 'Topper Ji hands you her notes to hold. You...', options: ['Sabotage: swap them with the mess menu', 'Help: quiz him and lower your own curve'], then: i => i === 0
       ? [say(['topper', 'Question one: derive... idli sambar?! MY NOTES!']), { type: 'do', fn: c => { c.bump('cgpa', .3); c.bump('warnings', 2); c.ui?.toast('Curve bent. Conscience also bent.', 'bad'); } }, { type: 'escape', cast: 'topper', text: 'Topper is angry and surprisingly fast. Escape.' }]
       : [say(['topper', 'You helped me? Nobody helps me. Take my extra formula sheet.']), { type: 'do', fn: c => { c.bump('cgpa', -.1); c.bump('money', 100); c.ui?.toast('Karma +1. CGPA says: what about me.', 'good'); } }] },
     talk('prof_curve', 'math', 'Face the curve at Mathematics.', ['prof_curve', 'Now we measure you against everyone else. Especially against him.']),
@@ -142,12 +142,12 @@ const MISSIONS = [
     say(['prof_epsilon', 'Excellent. The proof is complete. The error is on page one.'])
   ] },
   { id: 'm7', title: 'Convocation, Maybe', letter: 'G', color: '#5fbf7f', at: 'gate', passTitle: 'SEMESTER SURVIVED', finale: true, reward: { money: 500, cgpa: .5, attendance: 10 }, steps: [
-    talk('auto', 'gate', 'Auto Chettan is offering a farewell tour.', ['auto', 'Convocation? Full campus I will show. Meter is broken, emotions extra.']),
+    talk('auto', 'gate', 'Auto Bhaiya is offering a farewell tour.', ['auto', 'Convocation? Full campus I will show. Meter is broken, emotions extra.']),
     { type: 'clock', to: ['library', 'biology', 'stadium', 'dam', 'lhc'], speed: 5, slack: 120 },
     { type: 'goto', place: 'library', via: 'auto', text: 'Tour: the Library. Take the auto.' },
     say(['auto', 'Here students sleep in complete silence.']),
     { type: 'goto', place: 'biology', via: 'auto', text: 'Tour: Biology block.' },
-    say(['auto', 'Inside, a PhD chetta is waiting for his cells since 2019.']),
+    say(['auto', 'Inside, a PhD bhaiya is waiting for his cells since 2019.']),
     { type: 'goto', place: 'stadium', via: 'auto', text: 'Tour: the Stadium.' },
     say(['auto', 'Sports ground. You will recognise it from never.']),
     { type: 'goto', place: 'dam', via: 'auto', text: 'Tour: the Dam view.' },
@@ -155,7 +155,7 @@ const MISSIONS = [
     { type: 'goto', place: 'lhc', via: 'any', text: 'Final stop: the LHC.' },
     { type: 'clock', off: true },
     { type: 'enter', id: 'lhc', place: 'lhc', text: 'Go inside the LHC for your convocation.' },
-    say(['warden', 'Mone, you made it. I had bet against you.'], ['prof_quiz', 'Congratulations. One last surprise: your degree has a viva.'], ['prof_deadline', 'Submit the degree back by tonight for corrections.'])
+    say(['warden', 'Beta, you made it. I had bet against you.'], ['prof_quiz', 'Congratulations. One last surprise: your degree has a viva.'], ['prof_deadline', 'Submit the degree back by tonight for corrections.'])
   ] }
 ];
 
@@ -431,13 +431,13 @@ export function createMissions(G) {
     if (w >= 5 && !chaser && !P().inside && !run?.s?.chase) {
       const q = free(P().pos.x, P().pos.z, 14);
       const npc = spawn('guard', q.x, q.z, 'chase');
-      if (npc) { chaser = { npc, t: 0, away: 0 }; speak('guard', 'Five notices! Stop there, ID card kaanikku!'); }
+      if (npc) { chaser = { npc, t: 0, away: 0 }; speak('guard', 'Five notices! Stop there, ID card dikhao!'); }
     }
     if (chaser) {
       chaser.t += dt;
       const d = P().inside ? 999 : dist(P().pos, chaser.npc.pos);
       chaser.away = d > 70 ? chaser.away + dt : 0;
-      if (chaser.t > 4 && d < 1.5) return busted('Security Chettan caught you. Back to the hostel.');
+      if (chaser.t > 4 && d < 1.5) return busted('Security Bhaiya caught you. Back to the hostel.');
       if (chaser.away > 10) { endChase(); if (G.state) G.state.warnings = 3; G.ui?.toast('You lost the guard. He lost interest and two notices.', 'good'); }
     }
   }
@@ -487,7 +487,7 @@ export function createMissions(G) {
     },
     () => {
       const was = !!G.state?.night;
-      G.setNight?.(true); G.ui?.toast('Power cut! Generator will come after the exam.', 'bad'); speak('roomie', 'Machane, current poyi. No studying today, universe decided.');
+      G.setNight?.(true); G.ui?.toast('Power cut! Generator will come after the exam.', 'bad'); speak('roomie', 'Bhai, bijli gayi. No studying today, universe decided.');
       ev = { left: 30, tick(dt) { if ((this.left -= dt) <= 0) endEvent(); }, end: () => G.setNight?.(was) };
     },
     () => {
@@ -503,9 +503,9 @@ export function createMissions(G) {
       G.ui?.toast(`A macaque stole your snack and ₹${loss}. It did not say sorry.`, 'bad');
     },
     () => {
-      speak('guard', 'ID card kaanikku!');
+      speak('guard', 'ID card dikhao!');
       const token = ev = { tick() {} };
-      G.ui?.choice('Security Chettan: "ID card kaanikku."', ['Show ID (the photo from a better time)', 'Say "Chetta, I am from here only"', 'Offer him chai']).then(i => {
+      G.ui?.choice('Security Bhaiya: "ID card dikhao."', ['Show ID (the photo from a better time)', 'Say "Bhaiya, I am from here only"', 'Offer him chai']).then(i => {
         if (i === 0) { G.ui?.toast('He compares photo and face for one full minute. Passed.', 'good'); }
         else if (i === 1) { bump('warnings', 1); G.ui?.toast('"Everybody is from here only." Notice issued.', 'bad'); }
         else if ((G.state?.money || 0) >= 10) { bump('money', -10); bump('warnings', -1); G.ui?.toast('Chai accepted. One notice mysteriously disappears.', 'good'); }

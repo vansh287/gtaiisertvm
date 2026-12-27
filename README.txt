@@ -8,8 +8,8 @@ PLAY.bat does the same through a small local server. Use it if you add your own 
 
 CONTROLS
 WASD walk / ride   Hold Shift to run   Space jump / brake   Mouse look (click the game first)
-Click or G punch (4 in a row: jab, cross, hook, uppercut)   X full screen   E use, enter, talk   F get on / off cycle   H bell   R change music   C camera
-M map   P phone   Esc pause   N day / night   L rain
+Click or G punch (4 in a row: jab, cross, hook, uppercut)   Right click or Q block   X full screen   E use, enter, talk   F get on / off cycle   H bell   R change music   C camera
+M map   P phone   Esc pause   N day / golden hour / night   L rain
 Phone: left thumb walks (push far to run), right thumb looks, PUNCH and JUMP on the right, gold button for doors, people and cycles
 
 SMOOTHER / PRETTIER
@@ -30,7 +30,7 @@ After editing js, css or data:  python tools\build.py
 After changing pictures or models in assets\src:  python tools\pack.py
 
 CREDITS
-Map data (c) OpenStreetMap contributors, ODbL 1.0. Terrain: Mapzen terrain tiles, SRTM courtesy of USGS. Three.js (MIT).
+Map data (c) OpenStreetMap contributors, ODbL 1.0. Terrain: Mapzen terrain tiles, SRTM courtesy of USGS. Three.js (MIT). Online play: Trystero (MIT).
 People and motion capture: Microsoft Rocketbox Avatar Library (MIT, (c) Microsoft Corporation), recoloured and reduced.
 Ground, wall, bark, leaf and sky photos: Poly Haven (CC0).
 Not affiliated with IISER Thiruvananthapuram.
