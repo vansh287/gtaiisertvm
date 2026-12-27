@@ -91,7 +91,7 @@ export function createGuide(G) {
         return Math.hypot(P.pos.x - goal.x, P.pos.z - goal.z) < 5;
       } },
     { in() { mark(null); G.ui.setWaypoint(null); }, run() { say(touch ? 'Tap GET OFF' : 'Press F to get off', '', '.tb-ride'); return !P.vehicle; } },
-    { in() { hits = 0; fallT = -1; wob = 0; dropDummy(); const [x, z, h] = ahead(2, P.heading); dummy = makeDummy(); dummy.position.set(x, G.heightAt(x, z), z); dummy.rotation.y = h + Math.PI; G.scene.add(dummy); mark(x, z); },
+    { in() { hits = 0; fallT = -1; wob = 0; dropDummy(); mark(null); const [x, z, h] = ahead(2, P.heading + .5); dummy = makeDummy(); dummy.position.set(x, G.heightAt(x, z), z); dummy.rotation.y = h + Math.PI; G.scene.add(dummy); },
       run() { say(touch ? 'Punch the dummy twice' : 'Punch the dummy twice: click or G', '', '.tb-punch'); return fallT > 1.1; } },
     { in() { mark(null); G.state.money += 50; G.audio.pickup(); G.ui.toast('Nicely done. Pocket money: ₹50.', 'good'); }, run() {
         say('Nicely done!'); if (t < 1.4) return false;
@@ -119,7 +119,7 @@ export function createGuide(G) {
 
   return {
     due, get active() { return active; }, get step() { return step; }, get goal() { return goal; }, get dummy() { return dummy; }, get bike() { return bike; }, end,
-    replay() { if (G.missions.current) return G.ui.toast('Finish the mission first.'); if (room()) return G.ui.toast('The guide is for playing alone.'); end(); dropDummy(); if (G.ui.playing) { start(); G.ui.toast('The guide begins when you resume.'); } else mem(state = 'on'); },
+    replay() { if (G.missions.current) return G.ui.toast('Finish the mission first.'); if (room()) return G.ui.toast('The guide is for playing alone.'); end(); dropDummy(); G.leaveVehicle?.(); if (G.ui.playing) { start(); G.ui.toast('The guide begins when you resume.'); } else mem(state = 'on'); },
     update(dt) {
       if (!G.ui.playing) return;
       if (dummy) {
