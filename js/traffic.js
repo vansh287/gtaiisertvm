@@ -29,6 +29,9 @@ export function createTraffic(G) {
     for (const m of lines) { if (m === l) continue; let k = -1, d = 2.5; m.P.forEach((q, i) => { const x = Math.hypot(q[0] - e[0], q[1] - e[1]); if (x < d) { d = x; k = i; } }); if (k < 0) continue; for (const dir of [1, -1]) if ((dir > 0 ? m.len - m.c[k] : m.c[k]) > 12 && Math.abs(wrap(headAt(m, m.c[k] + 3 * dir, dir, 2) - h)) < 2) l.next[end].push({ l: m, s: m.c[k], dir }); }
   }
 
+  // the bus stays off roads where something crowds its lane
+  for (const l of lines) { l.tight = false; const off = clamp(Math.min(l.hw * .5, l.hw - 1.35), 0, 1.6); for (let s = 0; s < l.len && !l.tight; s += 2) { const h = headAt(l, s, 1, 4); sample(l, s, C); for (const o of [off, -off]) if (G.physics.blocked(C.x + Math.cos(h) * o, C.z - Math.sin(h) * o, 1.3)) l.tight = true; } }
+
   const kinds = G.lite ? ['auto', 'jeep', 'bus'] : ['auto', 'bus', 'jeep', 'auto', 'jeep'];
   const list = kinds.map((kind, i) => {
     const D = DIM[kind], m = vehicleModel(kind, kind === 'jeep' ? (i > 2 ? '#3a5578' : '#8a6a2a') : undefined), body = m.userData.body;
@@ -98,7 +101,7 @@ export function createTraffic(G) {
   function relocate(a, first) {
     const p = G.player.pos;
     for (let tries = 0; tries < 80; tries++) {
-      const l = lines[R() * lines.length | 0]; if (l.len < a.D.L + 25) continue;
+      const l = lines[R() * lines.length | 0]; if (l.len < a.D.L + 25 || (a.kind === 'bus' && l.tight)) continue;
       const s = a.D.L / 2 + 2 + R() * (l.len - a.D.L - 4), dir = R() < .5 ? 1 : -1; sample(l, s, C); const d = Math.hypot(C.x - p.x, C.z - p.z);
       if (first ? d < 25 || d > (tries < 60 ? 160 : 400) : d < 90 || d > (tries < 60 ? 220 : 500) || visible(C.x, C.z)) continue;
       a.l = l; a.s = s; a.dir = dir; a.o = a.to = lane(a); a.off = false; place(a, l, s, dir, a.o);
@@ -145,7 +148,7 @@ export function createTraffic(G) {
     const os = a.s, oo = a.o, oh = a.h, was = overlap(a, a.x, a.z, a.h);
     a.s += ds * a.dir; a.o += clamp(a.to - a.o, -ds * .45, ds * .45); a.o = clamp(a.o, -limit(a), limit(a)); place(a, a.l, a.s, a.dir, a.o);
     if (overlap(a, a.x, a.z, a.h) > Math.max(0, was)) { a.s = os; a.o = oo; a.h = oh; a.x = px; a.z = pz; a.speed = 0; return 0; }
-    const end = a.dir > 0 ? 1 : 0, left = a.dir > 0 ? a.l.len - a.s : a.s, next = a.l.next[end];
+    const end = a.dir > 0 ? 1 : 0, left = a.dir > 0 ? a.l.len - a.s : a.s, all = a.l.next[end], next = a.kind === 'bus' ? all.filter(q => !q.l.tight) : all;
     if (next.length ? left < 1 : left < L / 2 + 1) {
       if (next.length) { const q = next[R() * next.length | 0], x = a.x, z = a.z, was2 = a.h; a.l = q.l; a.s = q.s; a.dir = q.dir; a.o = a.to = clamp(a.o, -limit(a), limit(a)); place(a, a.l, a.s, a.dir, a.o); a.ex += x - a.x; a.ez += z - a.z; a.eh = wrap(a.eh + was2 - a.h); }
       else { const p = G.player.pos; if (!(Math.hypot(a.x - p.x, a.z - p.z) > 140 && !visible(a.x, a.z) && relocate(a))) uturn(a); }
