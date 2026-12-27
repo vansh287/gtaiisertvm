@@ -175,27 +175,32 @@ export function createAudio(G) {
     else { noise(t, 0.07, 'lowpass', 1300 * j, 0.13, 0.8); tone(95 * j, t, 0.06, 'sine', 0.09); }
   }
 
-  function horn(k) {
+  function horn(k, vol = 1, at) {
+    G.emit?.('honk', at);
     if (!ctx) return;
+    let out = sfx; if (vol < 1) { out = ctx.createGain(); out.gain.value = vol; out.connect(sfx); }
     const t = ctx.currentTime;
     const kind = k || engKind || (G.player && G.player.vehicle && G.player.vehicle.kind) || 'scooter';
-    if (kind === 'cycle') { for (const d of [0, .11, .34, .45]) { tone(2350, t + d, .35, 'sine', .12, sfx, .001); tone(3890, t + d, .22, 'sine', .05, sfx, .001); } return; }
+    if (kind === 'cycle') { for (const d of [0, .11, .34, .45]) { tone(2350, t + d, .35, 'sine', .12, out, .001); tone(3890, t + d, .22, 'sine', .05, out, .001); } return; }
     if (kind === 'auto') {
       // rubber bulb horn: pom pom
       for (const d of [0, 0.27]) {
-        tone(262, t + d, 0.2, 'sawtooth', 0.25, sfx, 0.03, 225, 1300);
-        tone(393, t + d, 0.18, 'square', 0.08, sfx, 0.03, 340, 1100);
+        tone(262, t + d, 0.2, 'sawtooth', 0.25, out, 0.03, 225, 1300);
+        tone(393, t + d, 0.18, 'square', 0.08, out, 0.03, 340, 1100);
       }
     } else if (kind === 'jeep') {
-      tone(311, t, 0.55, 'sawtooth', 0.17, sfx, 0.02, 0, 2200);
-      tone(392, t, 0.55, 'sawtooth', 0.15, sfx, 0.02, 0, 2200);
+      tone(311, t, 0.55, 'sawtooth', 0.17, out, 0.02, 0, 2200);
+      tone(392, t, 0.55, 'sawtooth', 0.15, out, 0.02, 0, 2200);
     } else {
       for (const d of [0, 0.17]) {
-        tone(880, t + d, 0.12, 'square', 0.1, sfx, 0.008, 0, 3500);
-        tone(1108, t + d, 0.12, 'square', 0.06, sfx, 0.008, 0, 3500);
+        tone(880, t + d, 0.12, 'square', 0.1, out, 0.008, 0, 3500);
+        tone(1108, t + d, 0.12, 'square', 0.06, out, 0.008, 0, 3500);
       }
     }
   }
+
+  // a dog's yelp
+  function yelp(vol = 1) { if (!ctx) return; const t = ctx.currentTime; for (const d of [0, .17]) tone(980, t + d, .13, 'triangle', .16 * vol, sfx, .01, 520, 2600); }
 
   function crash() {
     if (!ctx) return;
@@ -449,7 +454,7 @@ export function createAudio(G) {
   }
 
   const api = {
-    unlock, update, engine, step, horn, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder,
+    unlock, update, engine, step, horn, yelp, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder,
     say, stopSay, radio,
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
     muted: false,
