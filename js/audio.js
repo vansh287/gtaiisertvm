@@ -22,7 +22,7 @@ export function createAudio(G) {
   let noiseBuf = null;
   let muted = false;
   let eng = null, engKind = null;
-  let rainGain = null, insectGain = null;
+  let rainGain = null, insectGain = null, windGain = null, windWas = 0, lastPick = 0, pickRun = 0;
   let station = 0, nextStep = 0, stepNo = 0;
   let birdT = 2, cricketT = 0.5;
   let manifest = {};
@@ -59,6 +59,7 @@ export function createAudio(G) {
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         rainGain = loopNoise('lowpass', 2600, 0.5);
         insectGain = loopNoise('bandpass', 6200, 14);
+        windGain = loopNoise('bandpass', 400, 0.7);
         if (window.speechSynthesis) {
           loadVoices();
           window.speechSynthesis.onvoiceschanged = loadVoices;
@@ -75,6 +76,7 @@ export function createAudio(G) {
     const g = ctx.createGain(); g.gain.value = 0;
     src.connect(f); f.connect(g); g.connect(ambBus);
     src.start(0, Math.random());
+    g.f = f;
     return g;
   }
 
@@ -208,10 +210,19 @@ export function createAudio(G) {
   function pickup() {
     if (!ctx) return;
     const t = ctx.currentTime;
-    [76, 81, 85, 88].forEach((n, i) => {
+    pickRun = t - lastPick < 4 ? Math.min(6, pickRun + 1) : 0; lastPick = t; // quick pickups climb
+    [76, 81, 85, 88].map(n => n + pickRun * 2).forEach((n, i) => {
       tone(hz(n), t + i * 0.055, 0.18, 'triangle', 0.16);
       tone(hz(n + 12), t + i * 0.055, 0.1, 'sine', 0.05);
     });
+  }
+
+  // rushing air, louder and brighter with speed
+  function wind(s) {
+    if (!ctx || Math.abs(s - windWas) < 0.01 && (s || !windWas)) return;
+    windWas = s;
+    windGain.gain.setTargetAtTime(s * s * 0.5, ctx.currentTime, 0.2);
+    windGain.f.frequency.setTargetAtTime(350 + s * 1100, ctx.currentTime, 0.2);
   }
 
   function ui() {
@@ -449,7 +460,7 @@ export function createAudio(G) {
   }
 
   const api = {
-    unlock, update, engine, step, horn, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder,
+    unlock, update, engine, step, horn, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder, wind,
     say, stopSay, radio,
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
     muted: false,

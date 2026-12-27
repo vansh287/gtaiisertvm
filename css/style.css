@@ -123,3 +123,5 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .titlebox{position:relative;z-index:1}@keyframes slam{from{transform:translateX(9%);opacity:0}}
 @media (orientation:portrait){.poster{width:100%;opacity:.42}.poster img{object-position:35% 0}.title .tagline{text-shadow:0 1px 4px #000}}@media (prefers-reduced-motion:reduce){.poster{animation:none}}
 @media (orientation:landscape){.title .logo{font-size:clamp(38px,9.2vmin,92px)}}@media (orientation:portrait) and (pointer:coarse){.foe{top:calc(172px + var(--sat));width:60vw}}
+.fly{position:absolute;z-index:4;font-weight:900;font-size:16px;color:#9fe08a;text-shadow:0 1px 3px #000,0 0 2px #000;animation:fly 1.3s ease-out forwards}.fly.bad{color:#ff7a6b}
+@keyframes fly{0%{opacity:0;translate:0 8px}15%{opacity:1}70%{opacity:1}100%{opacity:0;translate:-6px 34px}}

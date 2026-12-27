@@ -1,6 +1,9 @@
 // GTA IISER TVM UI: HUD, title, maps, phone, quiz/choice modals, pause, touch.
 const PI = Math.PI;
 
+import { createReward } from './reward.js';
+import { prefRows } from './feel.js';
+
 export function createUI(G) {
   const root = document.getElementById('ui') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ui' }));
   const el = (tag, cls, parent, text) => {
@@ -45,6 +48,7 @@ export function createUI(G) {
     return { r, fill, val, last: null };
   };
   const mCgpa = meter('CGPA', 'cgpa'), mAtt = meter('ATT', 'att'), mCaf = meter('CAFFEINE', 'caf');
+  const rewards = createReward(G, hud, moneyEl, mCgpa.val);
   const mHp = meter('HEALTH', 'hp'); show(mHp.r, false);
   const foeEl = el('div', 'foe hidden', hud), foeName = el('b', '', foeEl), foeBar = el('i', '', el('div', 'track', foeEl));
   function fightBars(hp, foe) { show(mHp.r, hp < 99.5 || !!foe); setMeter(mHp, hp, 100, String(Math.ceil(hp)), hp < 30); show(foeEl, !!foe); if (foe) { setText(foeName, foe.name + (foe.more > 0 ? '  +' + foe.more : '')); foeBar.style.width = foe.hp + '%'; } }
@@ -381,7 +385,7 @@ export function createUI(G) {
   btn(menu, 'Play', () => {
     G.audio?.unlock?.();
     show(titleEl, false); show(hud, true); playing = true;
-    showHint(G.isTouch ? 'Left thumb to walk, push far to run · right thumb to look · tap PUNCH 4 times' : 'WASD move · mouse to look · click to punch · right click to block · E interact · X full screen · M map · P phone · Esc pause', 8);
+    if (!G.guide?.due()) showHint(G.isTouch ? 'Left thumb to walk, push far to run · right thumb to look · tap PUNCH 4 times' : 'WASD move · mouse to look · click to punch · right click to block · E interact · X full screen · M map · P phone · Esc pause', 8);
     onPlayCb?.(); G.emit?.('play');
   }, 'btn big');
   fsButton(menu, 'btn'); fsLabel();
@@ -433,6 +437,7 @@ export function createUI(G) {
       const sb = btn(el('span', '', s), G.audio?.muted ? 'Off' : 'On', () => {
         const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
       }, 'chip', 'Toggle sound');
+      prefRows(G, pbody, el, btn);
     } else {
       for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT), browser to browser', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
     }
@@ -585,8 +590,9 @@ export function createUI(G) {
     const s = G.state || {};
     const mins = ((Math.floor(s.clock || 0) % 1440) + 1440) % 1440;
     setText(clockEl, `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`);
-    setText(moneyEl, '₹' + Math.round(s.money || 0));
-    const cg = s.cgpa ?? 0, at = s.attendance ?? 0, caf = s.caffeine ?? 0;
+    const [money, cg] = rewards(s.money || 0, s.cgpa ?? 0, dt);
+    setText(moneyEl, '₹' + Math.round(money));
+    const at = s.attendance ?? 0, caf = s.caffeine ?? 0;
     setMeter(mCgpa, cg, 10, cg.toFixed(2), cg < 5);
     setMeter(mAtt, at, 100, Math.round(at) + '%', at < 75);
     setMeter(mCaf, caf, 100, String(Math.round(caf)), false);
@@ -609,7 +615,7 @@ export function createUI(G) {
 
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
-    lookSpeed: savedLook || 1, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    lookSpeed: savedLook || 1, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading,
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
     get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl); },
