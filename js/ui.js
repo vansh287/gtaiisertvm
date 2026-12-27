@@ -372,6 +372,7 @@ export function createUI(G) {
 
   /* ---------- title, pause, panels ---------- */
   const titleEl = el('div', 'screen title hidden');
+  const poster = p => { const d = el('div', 'poster', p), im = el('img', '', d); im.alt = ''; im.decoding = 'async'; im.onerror = () => d.remove(); im.src = 'assets/home.webp'; }; poster(titleEl);
   const tbox = el('div', 'titlebox', titleEl);
   el('h1', 'logo', tbox, 'GTA IISER TVM');
   el('p', 'tagline', tbox, 'An unofficial, fan-made campus game');
@@ -393,7 +394,7 @@ export function createUI(G) {
   const pbox = el('div', 'card', panelEl);
   const ptitle = el('h2', '', pbox), pbody = el('div', '', pbox);
   btn(pbox, 'Back', () => show(panelEl, false));
-  let quality = G.quality || 'med';
+  let quality = G.picked || 'med';
   // ---- online room: name, look, code, invite link, who is here
   const mem = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } }, invite = () => (location.hash.match(/room=([A-Za-z0-9]{4,8})/) || [])[1]?.toUpperCase() || '';
   let sayBtn = null;

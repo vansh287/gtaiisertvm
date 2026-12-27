@@ -119,3 +119,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .roomcode{font:800 40px/1.1 ui-monospace,Consolas,monospace;letter-spacing:.16em;color:var(--gold);text-align:center;user-select:text;-webkit-user-select:text}.says{display:flex;flex-wrap:wrap;gap:5px}.card small{opacity:.75;font-size:12px;line-height:1.45}
 .tb-block{right:98px;bottom:86px;width:64px;height:64px;font-size:12px}.tb-block:active{background:var(--gold);color:var(--ink)}.tb-use{right:0;bottom:98px}
 @media (pointer:coarse){.foe{top:calc(58px + var(--sat))}}.card small{display:block}.meter.hp{order:9}
+.poster{position:absolute;inset:0 0 0 auto;width:min(65vw,116vh);overflow:hidden;pointer-events:none;animation:slam .55s cubic-bezier(.2,.9,.25,1) both}.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 0;display:block}
+.titlebox{position:relative;z-index:1}@keyframes slam{from{transform:translateX(9%);opacity:0}}
+@media (orientation:portrait){.poster{width:100%;opacity:.42}.poster img{object-position:35% 0}.title .tagline{text-shadow:0 1px 4px #000}}@media (prefers-reduced-motion:reduce){.poster{animation:none}}
+@media (orientation:landscape){.title .logo{font-size:clamp(38px,9.2vmin,92px)}}@media (orientation:portrait) and (pointer:coarse){.foe{top:calc(172px + var(--sat));width:60vw}}

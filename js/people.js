@@ -764,7 +764,7 @@ export function createPeople(G) {
   }
 
   function populate() {
-    const total = G.quality === 'low' ? 24 : G.quality === 'high' ? 52 : 38;
+    const total = G.lite ? 24 : G.quality === 'high' ? 52 : 38;
     atPlace('guard', 'gate', 'idle');
     atPlace('warden', 'anamudi', 'idle');
     atPlace('chechi', 'icafe', 'idle');
@@ -828,15 +828,16 @@ export function createPeople(G) {
     const vspeed = Math.hypot(velX, velZ);
     const inVehicle = !!player.vehicle;
 
+    const cam = G.camera, ce = cam.matrixWorld.elements, fl = Math.hypot(ce[8], ce[10]) || 1, fx = -ce[8] / fl, fz = -ce[10] / fl, wide = Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 1.35;
     for (let i = 0; i < list.length; i++) {
       const n = list[i];
       const pos = n.pos;
       let dx = p.x - pos.x, dz = p.z - pos.z;
       let d = Math.sqrt(dx * dx + dz * dz);
-      const vis = d < 130;
+      const vis = d < (G.lite ? 95 : 130) * (G.cull?.detail ?? 1);
       n.human.group.visible = vis; if (d > 12) n.nerve = undefined;
       if (n.behaviour !== 'chase' && !vis) continue;
-      const cd = Math.hypot(G.camera.position.x - pos.x, G.camera.position.z - pos.z); if (cd < .75) n.human.group.visible = false; n.lod = (n.lod || 0) + 1; const every = d < 22 ? 1 : d < 45 ? 2 : 4, animate = d < 95 && (n.lod + i) % every === 0;
+      const cd = Math.hypot(G.camera.position.x - pos.x, G.camera.position.z - pos.z); if (cd < .75) n.human.group.visible = false; if (G.lite) n.human.far?.(d > 24); let away = false; if (d > 13 && !n.human.down && !n.foe) { const ox = pos.x - cam.position.x, oz = pos.z - cam.position.z, al = ox * fx + oz * fz; if (al < -1 || Math.abs(ox * fz - oz * fx) > al * wide + 3) { away = true; n.human.group.visible = false; } } n.lod = (n.lod || 0) + 1; const every = G.lite ? d < 9 ? 1 : d < 22 ? 2 : d < 45 ? 3 : 5 : d < 22 ? 1 : d < 45 ? 2 : 4, animate = !away && d < 95 && (n.lod + i) % every === 0;
       let mode = n.behaviour === 'sit' ? 'sit' : n.idleMode;
       let speed = 0, face = null, moved = false;
       if (n.human.down) { n.human.setPose('idle', 0, dt); continue; }
