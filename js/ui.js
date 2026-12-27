@@ -466,6 +466,8 @@ export function createUI(G) {
   btn(pz, 'Resume', () => pause(false), 'btn big');
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
   fsButton(pz, 'btn'); fsLabel();
+  btn(pz, "Today's trial", () => { pause(false); G.share.daily(); });
+  btn(pz, 'Photo mode', () => { pause(false); G.share.photo(); });
   btn(pz, 'Online', () => panel('online'));
   btn(pz, 'Faculty', () => panel('guide'));
   btn(pz, 'Controls', () => panel('controls'));

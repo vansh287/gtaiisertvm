@@ -60,7 +60,7 @@ export function createTrials(G) {
     const total = len[len.length - 1], head = i => { let a = i, b = i; while (a > 0 && len[i] - len[a] < 4) a--; while (b < R.length - 1 && len[b] - len[i] < 4) b++; return Math.atan2(R[b][0] - R[a][0], R[b][1] - R[a][1]); };
     const gates = [], n = Math.max(2, Math.round(total / d.gap));
     for (let k = 1, i = 0; k <= n; k++) { while (i < R.length - 1 && len[i] < total * k / n - .1) i++; let j = i; while (j > 0 && G.physics.blocked(R[j][0], R[j][1], r + .3)) j--; gates.push({ x: R[j][0], z: R[j][1], h: head(j), s: len[j] }); }
-    let s = 0; while (s < R.length - 1 && G.physics.blocked(R[s][0], R[s][1], r + .3)) s++;
+    let s = 0; while (s < R.length - 1 && (G.physics.blocked(R[s][0], R[s][1], r + .3) || (d.id === 'class' && len[s] < 24))) s++;
     const o = { ...d, route: R, gates, len: total, x: R[s][0], z: R[s][1], h: head(s), times: [d.par * 1.55 + 6, d.par * 1.28 + 3, d.par * 1.1 + 1].map(Math.round), save: null };
     try { const v = JSON.parse(localStorage.getItem('mm-trial-' + d.id)); if (v?.t > 0) o.save = v; } catch { }
     return o;
@@ -160,7 +160,7 @@ export function createTrials(G) {
     if (rings.visible) {
       for (let i = 0; i < trials.length; i++) {
         const q = trials[i], d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z);
-        if (d < 3 && !P.vehicle && !G.missions.current) offer = q;
+        if (d < 3 && !P.vehicle && !G.missions.current && !G.guide?.active) offer = q;
         put(rings, i, q.x, G.heightAt(q.x, q.z), q.z, tick * 1.6, d < 220 ? 1 : 0);
       }
       rings.instanceMatrix.needsUpdate = true;
