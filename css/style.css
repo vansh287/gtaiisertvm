@@ -142,3 +142,14 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 @media (pointer:coarse){.guide{font-size:13px}.nextgoal{top:calc(52px + var(--sat) + min(120px,28vh));max-width:200px}}
 @media (pointer:coarse) and (orientation:landscape){.guide{left:calc(50% + 32px);max-width:min(300px,36vw)}}
 @media (pointer:coarse) and (orientation:portrait){.guide{top:calc(176px + var(--sat))}}
+/* time trials and ID cards */
+.trialhud,.trialhud>div{position:absolute}.trialhud{inset:0;pointer-events:none;z-index:4}.trialhud .off{display:none}
+.tr-top{top:calc(8px + var(--sat));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;width:max-content;max-width:min(520px,52vw);background:rgba(14,27,34,.82);border-bottom:3px solid #ff4fd0;border-radius:8px;padding:4px 10px;font-size:13px}
+.tr-top b{font-size:15px;font-variant-numeric:tabular-nums}.tr-top span.fast{color:#6fe08f}.tr-top span.slow{color:#ff6a55}
+.tr-nav{display:flex;align-items:center;gap:5px}.tr-nav i{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:20px solid #ff4fd0}.tr-nav em{font-style:normal;min-width:44px}
+.tr-btn{pointer-events:auto;min-height:44px;min-width:76px;border:2px solid var(--cream);background:var(--ink);color:var(--cream);border-radius:8px;font:700 14px system-ui,sans-serif;padding:4px 14px;cursor:pointer}
+.tr-count{top:30%;left:0;right:0;text-align:center;font:900 clamp(60px,18vmin,130px)/1 Impact,'Arial Black',sans-serif;color:var(--cream);text-shadow:4px 4px 0 var(--ink)}.tr-count[data-go="1"]{color:var(--gold)}
+.tr-end{top:calc(70px + var(--sat));left:50%;transform:translateX(-50%);width:min(340px,44vw);min-width:250px;text-align:center;background:rgba(14,27,34,.94);border:2px solid #ff4fd0;border-radius:10px;padding:8px 14px}
+.tr-end h2{color:#ff4fd0;font-size:24px;margin:0}.tr-end[data-medal=gold] h2{color:#ffd23f}.tr-end[data-medal=silver] h2{color:#dfe6ee}.tr-end[data-medal=bronze] h2{color:#d98e55}
+.tr-end p{margin:3px 0;font-size:12px}.tr-end .tr-time{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.tr-row{display:flex;gap:10px;justify-content:center;margin-top:6px}.tr-row .tr-btn{flex:1}
+.cardpop{position:absolute;left:50%;top:calc(96px + var(--sat));transform:translateX(-50%);background:rgba(14,27,34,.85);border:2px solid var(--gold);border-radius:20px;padding:5px 16px;font-weight:800;color:var(--gold);white-space:nowrap;z-index:4}.cardpop.off{display:none}

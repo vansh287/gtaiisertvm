@@ -1,6 +1,7 @@
 // Walls (line segments) and posts (circles) in a hash grid. Fast enough for hundreds of queries per frame.
 export function createPhysics() {
-  const C = 8, W = new Map(), P = new Map(), key = (i, j) => i * 73856 + j, ci = v => Math.floor(v / C);
+  // two layers, because the rooms sit at the same coordinates as the land outside
+  const C = 8, LW = [new Map(), new Map()], LP = [new Map(), new Map()]; let W = LW[0], P = LP[0]; const layer = n => { W = LW[n]; P = LP[n]; }; const key = (i, j) => i * 73856 + j, ci = v => Math.floor(v / C);
   const push = (m, k, v) => { const a = m.get(k); a ? a.push(v) : m.set(k, [v]); };
   function wall(ax, az, bx, bz) { const s = [ax, az, bx, bz, 0], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / (C / 2))), seen = new Set(); for (let i = 0; i <= n; i++) { const k = key(ci(ax + (bx - ax) * i / n), ci(az + (bz - az) * i / n)); if (!seen.has(k)) { seen.add(k); push(W, k, s); } } }
   const circle = (x, z, r) => push(P, key(ci(x), ci(z)), [x, z, r]);
@@ -9,5 +10,5 @@ export function createPhysics() {
       const u0 = ci(x - r - 1), u1 = ci(x + r + 1), v0 = ci(z - r - 1), v1 = ci(z + r + 1); for (let i = u0; i <= u1; i++) for (let j = v0; j <= v1; j++) { const a = P.get(key(i, j)); if (a) for (const c of a) { const px = x - c[0], pz = z - c[1], d = Math.hypot(px, pz), R = r + c[2]; if (d < R && d > 1e-5) { x += px / d * (R - d); z += pz / d * (R - d); moved = out.hit = true; } } } if (!moved) break; } out.x = x; out.z = z; return out; }
   const blocked = (x, z, r = .4) => { const i0 = ci(x - r - 1), i1 = ci(x + r + 1), j0 = ci(z - r - 1), j1 = ci(z + r + 1); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j), a = W.get(k); if (a) for (const s of a) { const dx = s[2] - s[0], dz = s[3] - s[1], l = dx * dx + dz * dz; let t = l ? ((x - s[0]) * dx + (z - s[1]) * dz) / l : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < r) return true; } const b = P.get(k); if (b) for (const c of b) if (Math.hypot(x - c[0], z - c[1]) < r + c[2]) return true; } return false; };
   function ray(ax, az, bx, bz) { let best = 1; stamp++; const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 3)); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = W.get(key(ci(x) + i, ci(z) + j)); if (a) for (const s of a) { if (s[4] === stamp) continue; s[4] = stamp; const rx = bx - ax, rz = bz - az, sx = s[2] - s[0], sz = s[3] - s[1], d = rx * sz - rz * sx; if (Math.abs(d) < 1e-9) continue; const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / d, u = ((s[0] - ax) * rz - (s[1] - az) * rx) / d; if (t > 0 && t < best && u >= 0 && u <= 1) best = t; } } } return best; }
-  return { wall, circle, resolve, blocked, ray };
+  return { wall, circle, resolve, blocked, ray, layer };
 }
