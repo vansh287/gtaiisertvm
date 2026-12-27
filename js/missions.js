@@ -163,7 +163,7 @@ export function createMissions(G) {
   let run = null, lastId = null, autoT = -1, saveT = 0, eventT = 90, warnT = 0, prevWarn = 0, ev = null, chaser = null, armed = {}, markersOn = false, targetKey = '';
   const done = new Set();
   const stats = { metres: 0, quizzes: 0, score: 0, fails: 0, busted: 0, pickups: 0, crashes: 0, events: 0 };
-  let lastPos = null, lastHit = 0;
+  let lastPos = null, lastHit = 0, scene = null;
 
   const P = () => G.player;
   const place = ref => {
@@ -548,6 +548,7 @@ export function createMissions(G) {
       else if (s?.chase?.pos) list = [{ x: s.chase.pos.x, z: s.chase.pos.z, color: '#ff4a3a', letter: '!' }];
     } else list = MISSIONS.filter(m => !done.has(m.id)).map(m => { const p = ring(m); return { x: p.x, z: p.z, color: m.color, letter: m.letter }; });
     if (chaser?.npc.pos) list.push({ x: chaser.npc.pos.x, z: chaser.npc.pos.z, color: '#ff4a3a', letter: '!' });
+    scene = list;
     const key = list.map(t => `${t.letter}${t.x | 0},${t.z | 0}`).join(';');
     if (key !== targetKey) { targetKey = key; G.ui?.setTargets?.(list); }
   }
@@ -594,6 +595,7 @@ export function createMissions(G) {
     update, start, save, load,
     get offer() { return run ? null : offer; },
     get current() { return run?.m || null; },
+    get scene() { return run ? scene : null; },
     list: MISSIONS.map(m => ({ id: m.id, title: m.title, at: m.at, get done() { return done.has(m.id); }, get ring() { return ring(m); } }))
   };
 }

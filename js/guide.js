@@ -111,7 +111,7 @@ export function createGuide(G) {
 
   function nextGoal() {
     near = null; let best = 1e9;
-    if (!active && !G.missions.current && !P.inside && !P.human.down && !G.fight.brawl.foes.length && !document.querySelector('#ui .foe:not(.hidden)'))
+    if (!active && !G.trials?.active && !G.missions.current && !P.inside && !P.human.down && !G.fight.brawl.foes.length && !document.querySelector('#ui .foe:not(.hidden)'))
       for (const m of G.missions.list) { if (m.done) continue; const r = m.ring, d = Math.hypot(r.x - P.pos.x, r.z - P.pos.z); if (d < best) { best = d; near = { x: r.x, z: r.z, title: m.title }; } }
     line.classList.toggle('hidden', !near || best < 8);
     if (near) { const s = `Next: ${near.title} · ${Math.round(best / 5) * 5} m`; if (line.textContent !== s) line.textContent = s; }
