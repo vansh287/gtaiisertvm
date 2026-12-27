@@ -125,3 +125,11 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 @media (orientation:landscape){.title .logo{font-size:clamp(38px,9.2vmin,92px)}}@media (orientation:portrait) and (pointer:coarse){.foe{top:calc(172px + var(--sat));width:60vw}}
 .fly{position:absolute;z-index:4;font-weight:900;font-size:16px;color:#9fe08a;text-shadow:0 1px 3px #000,0 0 2px #000;animation:fly 1.3s ease-out forwards}.fly.bad{color:#ff7a6b}
 @keyframes fly{0%{opacity:0;translate:0 8px}15%{opacity:1}70%{opacity:1}100%{opacity:0;translate:-6px 34px}}
+.guide{position:absolute;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(440px,calc(100vw - 16px));padding:4px 5px 4px 14px;background:rgba(14,27,34,.92);border:2px solid var(--gold);border-radius:24px;font-size:14px;font-weight:700;pointer-events:auto}
+.guide .chip{flex-shrink:0}.gkeys{display:flex;gap:3px}.gkeys:empty{display:none}
+.gkeys kbd{font:800 12px ui-monospace,Consolas,monospace;border:1px solid var(--cream);border-bottom-width:3px;border-radius:4px;padding:2px 6px}
+.pulse{animation:pulse 1s ease-in-out infinite;opacity:1!important;outline:3px solid var(--gold)}@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(242,169,59,.35)}}
+.nextgoal{position:absolute;top:calc(48px + var(--sat));left:calc(10px + var(--sal));background:rgba(14,27,34,.72);border:0;border-left:3px solid var(--gold);border-radius:3px;padding:4px 9px;font-size:12px;text-align:left;max-width:min(300px,60vw);min-height:28px}
+@media (pointer:coarse){.guide{font-size:13px}.nextgoal{top:calc(52px + var(--sat) + min(120px,28vh));max-width:200px}}
+@media (pointer:coarse) and (orientation:landscape){.guide{left:calc(50% + 32px);max-width:min(300px,36vw)}}
+@media (pointer:coarse) and (orientation:portrait){.guide{top:calc(176px + var(--sat))}}
