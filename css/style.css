@@ -131,3 +131,4 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 @media (pointer:coarse) and (orientation:portrait){.district{bottom:calc(320px + var(--sab))}}
 @media (orientation:portrait) and (pointer:coarse){.subtitle{bottom:calc(225px + var(--sab));max-width:88vw}}
 @media (orientation:portrait) and (pointer:coarse){.stats{top:calc(48px + var(--sat))}.toasts{top:calc(158px + var(--sat));right:calc(10px + var(--sar))}.foe{top:calc(250px + var(--sat))}.prompt{top:auto;bottom:calc(284px + var(--sab))}}
+@media (pointer:coarse) and (orientation:portrait){.district{bottom:calc(352px + var(--sab))}}
