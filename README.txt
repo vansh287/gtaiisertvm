@@ -1,4 +1,4 @@
-MARUTHAMALA - an unofficial IISER TVM campus game (parody, fan-made)
+GTA IISER TVM - an unofficial campus game (parody, fan-made)
 
 HOW TO PLAY
 Double-click index.html, wait for the title screen, then click Play. Keep the assets folder next to it.

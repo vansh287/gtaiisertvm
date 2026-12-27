@@ -1,4 +1,4 @@
-// MARUTHAMALA UI: HUD, title, maps, phone, quiz/choice modals, pause, touch.
+// GTA IISER TVM UI: HUD, title, maps, phone, quiz/choice modals, pause, touch.
 const PI = Math.PI;
 
 export function createUI(G) {
@@ -27,7 +27,7 @@ export function createUI(G) {
 
   /* ---------- loading ---------- */
   const loading = el('div', 'screen loading hidden');
-  el('h1', 'logo', loading, 'MARUTHAMALA');
+  el('h1', 'logo', loading, 'GTA IISER TVM');
   const loadBar = el('i', '', el('div', 'bar', loading));
   const loadText = el('p', '', loading, 'Loading...');
 
@@ -373,8 +373,8 @@ export function createUI(G) {
   /* ---------- title, pause, panels ---------- */
   const titleEl = el('div', 'screen title hidden');
   const tbox = el('div', 'titlebox', titleEl);
-  el('h1', 'logo', tbox, 'MARUTHAMALA');
-  el('p', 'tagline', tbox, 'An unofficial IISER TVM campus game');
+  el('h1', 'logo', tbox, 'GTA IISER TVM');
+  el('p', 'tagline', tbox, 'An unofficial, fan-made campus game');
   const menu = el('div', 'menu', tbox);
   let onPlayCb = null;
   btn(menu, 'Play', () => {

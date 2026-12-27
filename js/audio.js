@@ -4,7 +4,7 @@ import { LINES, caption, REACT } from './lines.js';
 // lets say() recover the spoken entry if it is only handed the caption text
 const BY_CAPTION = new Map();
 for (const list of [...Object.values(LINES), ...Object.values(REACT)]) for (const e of list) if (typeof e !== 'string') BY_CAPTION.set(caption(e), e);
-const STATIONS = ['Thattukada Tamasha', 'Radio Maruthamala', 'Chenda FM', 'Quantum Beats', 'Radio Off'];
+const STATIONS = ['Thattukada Tamasha', 'Radio IISER TVM', 'Chenda FM', 'Quantum Beats', 'Radio Off'];
 
 // per character: [pitch, rate, female]
 const VOICES = {

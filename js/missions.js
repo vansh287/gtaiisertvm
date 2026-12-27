@@ -1,4 +1,4 @@
-// MARUTHAMALA missions: data-driven steps, random events, show-cause chase, autosave.
+// GTA IISER TVM missions: data-driven steps, random events, show-cause chase, autosave.
 const SAVE_KEY = 'maruthamala.save.v1';
 const NAMES = { prof_deadline: 'Prof. Deadlineswamy', prof_quiz: 'Dr. Surprise Kutty', prof_attendance: 'Dr. Proxy Varghese', prof_curve: 'Prof. Relative Grading',
   warden: 'Warden Ji', guard: 'Security Bhaiya', chechi: 'Canteen Didi', senior: 'Eighth-Year Bhaiya', phd: 'PhD Didi', topper: 'Topper Ji', roomie: 'Roommate Appu', auto: 'Auto Bhaiya', monkey: 'Macaque', you: 'You' };
