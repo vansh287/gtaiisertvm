@@ -124,3 +124,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 @media (orientation:portrait){.poster{width:100%;opacity:.42}.poster img{object-position:35% 0}.title .tagline{text-shadow:0 1px 4px #000}}@media (prefers-reduced-motion:reduce){.poster{animation:none}}
 @media (orientation:landscape){.title .logo{font-size:clamp(38px,9.2vmin,92px)}}@media (orientation:portrait) and (pointer:coarse){.foe{top:calc(172px + var(--sat));width:60vw}}
 .fac{max-height:46vh;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.fac .kv span{text-align:right;opacity:.9;font-size:14px}.fac .kv b{flex:0 0 42%}
+/* district name, lower left: above the minimap, or above the stick on touch */
+.district{position:absolute;left:calc(14px + var(--sal));bottom:calc(min(180px,32vh) + 30px + var(--sab));font-family:var(--head);font-size:22px;letter-spacing:3px;text-transform:uppercase;color:var(--cream);border-bottom:2px solid var(--gold);padding:0 6px 2px 0;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap;animation:district 3s both}
+@keyframes district{0%{opacity:0;transform:translateX(-14px)}12%,82%{opacity:1;transform:none}100%{opacity:0}}
+@media (pointer:coarse){.district{font-size:16px;bottom:calc(158px + var(--sab))}}
+@media (pointer:coarse) and (orientation:portrait){.district{bottom:calc(320px + var(--sab))}}
+@media (orientation:portrait) and (pointer:coarse){.subtitle{bottom:calc(225px + var(--sab));max-width:88vw}}
+@media (orientation:portrait) and (pointer:coarse){.stats{top:calc(48px + var(--sat))}.toasts{top:calc(158px + var(--sat));right:calc(10px + var(--sar))}.foe{top:calc(250px + var(--sat))}.prompt{top:auto;bottom:calc(284px + var(--sab))}}
