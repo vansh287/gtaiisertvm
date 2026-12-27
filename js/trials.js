@@ -9,9 +9,9 @@ const MEDALS = ['', 'bronze', 'silver', 'gold'];
 const DEFS = [
   { id: 'class', name: 'Hostel to 8:30 Class', vehicle: 'cycle', par: 97, gap: 60, via: [[113, 300], [-156, -329]] },
   { id: 'reservoir', name: 'Reservoir Loop', vehicle: 'cycle', par: 150, gap: 60, via: [[-110, 191], [-212, 190], [-161, 98], [-153, 40], [-60, 85], [0, 126], [60, 155], [110, 115], [50, 72], [0, 0], [-75, -32], [-205, -100], [-300, -125], [-250, -20], [-200, 32], [-170, 90], [-212, 190], [-110, 191]] },
-  { id: 'library', name: 'Gate to Library', vehicle: 'auto', par: 29, gap: 50, via: [[-225, 223], [-218, -103]] },
+  { id: 'library', name: 'Gate to Library', vehicle: 'auto', par: 39, gap: 50, via: [[-214, 205], [-218, -103]] },
   { id: 'tour', name: 'Campus Grand Tour', vehicle: 'jeep', par: 150, gap: 85, via: [[-10, 375], [-90, 300], [-110, 191], [-212, 190], [-200, 32], [-60, 85], [110, 115], [0, 0], [-100, -105], [-15, -97], [130, -55], [165, -180], [130, -55], [25, -90], [-95, -115], [-175, -135], [-240, -200], [-180, -330], [-380, -395], [-400, -300], [-300, -125], [-218, -103], [-250, -20], [-225, 223]] },
-  { id: 'bus', name: 'Late for the Bus', vehicle: null, par: 38, gap: 35, via: [[-212, 192], [-262, 398]] },
+  { id: 'bus', name: 'Late for the Bus', vehicle: null, par: 47, gap: 35, via: [[-212, 192], [-262, 398]] },
 ];
 
 // shortest way along the mapped roads
@@ -54,7 +54,8 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')
 
 export function createTrials(G) {
   const P = G.player, T = G.terrain, route = roadGraph(T.lines);
-  const trials = DEFS.map(d => {
+  // class, reservoir and tour cross the hidden indoor walls near (0, 0): left out until re-routed
+  const trials = DEFS.filter(d => d.id === 'library' || d.id === 'bus').map(d => {
     const R = route(d.via), r = d.vehicle ? SPEC[d.vehicle].r : .4, len = [0];
     for (let i = 1; i < R.length; i++) len.push(len[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
     const total = len[len.length - 1], head = i => { let a = i, b = i; while (a > 0 && len[i] - len[a] < 4) a--; while (b < R.length - 1 && len[b] - len[i] < 4) b++; return Math.atan2(R[b][0] - R[a][0], R[b][1] - R[a][1]); };

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const SPOTS = [];
+// found by a flood fill from the main gate, so each one can be walked to
+const SPOTS = [[-119,153],[-60,232],[47,215],[165,-184],[-386,-470],[-300,398],[-115,215],[-104,-73],[-98,281],[-160,198],[-188,262],[-139,300],[-31,293],[74,35],[-104,-132],[-26,-118],[109,-130],[227,-10],[104,-193],[-33,35],[59,110],[21,104],[-63,113],[1,357],[-227,-59],[-177,424],[27,312],[-179,-216],[-383,-256],[-421,-286]];
 const LINES = ['Photo from first year. Unrecognisable.', 'Expired in 2019. Still gets mess food.', 'Someone has been marked absent all semester.', 'Smells faintly of sambar.', 'The owner has since graduated. Twice.', 'Used as a bookmark in a book nobody finished.', 'The hostel gate has been asking about this one.', 'Laminated with cello tape. Engineering.', 'Signature looks like a lab reading.', 'Lost during a quiz. So was the hope.'];
 const REWARDS = { 5: 'Lost and found tip: ₹100.', 10: 'Chai on the house. Caffeine full.', 20: 'A golden cycle is now yours.', 30: 'New title: Lost and Found Department. ₹1000 honorarium, paid on time for once.' };
 
