@@ -1,4 +1,5 @@
 // GTA IISER TVM UI: HUD, title, maps, phone, quiz/choice modals, pause, touch.
+import { paintMap } from './mapart.js';
 const PI = Math.PI;
 
 export function createUI(G) {
@@ -156,31 +157,10 @@ export function createUI(G) {
       for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       Object.assign(bounds, { x0: x0 - 80, z0: z0 - 80, x1: x1 + 80, z1: z1 + 80 });
     }
-    bounds.s = Math.min(2.5, 3072 / Math.max(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0));
-    base = document.createElement('canvas');
-    base.width = Math.ceil((bounds.x1 - bounds.x0) * bounds.s);
-    base.height = Math.ceil((bounds.z1 - bounds.z0) * bounds.s);
-    const c = base.getContext('2d');
-    c.fillStyle = '#17352a'; c.fillRect(0, 0, base.width, base.height);
-    c.scale(bounds.s, bounds.s); c.translate(-bounds.x0, -bounds.z0);
-    const path = (p, close) => {
-      c.beginPath();
-      p.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z));
-      if (close) c.closePath();
-    };
-    if (d.campus?.length) { path(d.campus, true); c.fillStyle = '#1F4D3A'; c.fill(); }
-    for (const p of d.pitches || []) if (p.p?.length) { path(p.p, true); c.fillStyle = '#3f7a4d'; c.fill(); }
-    for (const w of d.water || []) if (w.p?.length) { path(w.p, true); c.fillStyle = '#2b6a8a'; c.fill(); }
-    c.lineCap = c.lineJoin = 'round';
-    for (const r of d.roads || []) {
-      if (!r.p?.length) continue;
-      const small = /foot|path|steps|track|pedestrian/.test(r.k || '');
-      path(r.p); c.strokeStyle = small ? '#8d9b84' : '#d8cdb0'; c.lineWidth = small ? 1.6 : 5; c.stroke();
-    }
-    for (const b of d.buildings || []) if (b.p?.length) { path(b.p, true); c.fillStyle = '#C4512D'; c.fill(); c.strokeStyle = '#F6E7C8'; c.lineWidth = .8; c.stroke(); }
-    if (d.campus?.length) { path(d.campus, true); c.strokeStyle = '#F2A93B'; c.lineWidth = 3; c.setLineDash([10, 6]); c.stroke(); c.setLineDash([]); }
+    bounds.s = Math.min(2.5, (G.lite ? 2048 : 3072) / Math.max(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0));
+    const t0 = performance.now(); base = paintMap(G, bounds); G.mapMs = Math.round(performance.now() - t0);
   }
-  const icon = kind => ({ hostel: 'H', mess: 'M', food: 'F', cafe: 'F', academic: 'A', lab: 'S', sport: 'P', sports: 'P', health: '+', shop: '$', gate: 'G' })[kind] || '•';
+  const icon = kind => ({ hostel: 'H', mess: 'M', food: 'F', cafe: 'F', study: 'A', academic: 'A', lab: 'S', sport: 'P', sports: 'P', health: '+', shop: '$', gate: 'G' })[kind] || '•';
   function dot(c, x, y, r, fill, label, ink = '#0E1B22') {
     c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fillStyle = fill; c.fill();
     c.lineWidth = 2; c.strokeStyle = '#0E1B22'; c.stroke();
@@ -211,14 +191,24 @@ export function createUI(G) {
       return [H + sx, H + sy];
     };
     for (const p of Object.values(G.places || {})) { const q = proj(p.x, p.z); if (q) dot(mmx, q[0], q[1], 8, '#F6E7C8', icon(p.kind)); }
-    if (waypoint) {
-      const q = proj(waypoint.x, waypoint.z, true);
-      mmx.beginPath(); mmx.moveTo(H, H); mmx.lineTo(q[0], q[1]); mmx.strokeStyle = '#d96bff'; mmx.lineWidth = 5; mmx.stroke();
-      dot(mmx, q[0], q[1], 9, '#d96bff');
-    }
+    const R = !G.player.inside && G.route?.count > 1 ? G.route : null;
+    if (R) { mmx.save(); mmx.translate(H, H); mmx.rotate(rot); mmx.scale(ppm, ppm); routeLine(mmx, R, P.x, P.z, 0, 0, 1, 10 / ppm, 6 / ppm); mmx.restore(); }
+    if (waypoint) { const q = proj(waypoint.x, waypoint.z, true); dot(mmx, q[0], q[1], 9, '#d96bff'); }
     for (const t of targets.concat(G.net?.markers() || [])) { const q = proj(t.x, t.z, true); dot(mmx, q[0], q[1], 12, t.color || '#F2A93B', t.letter); }
     arrow(mmx, H, H, 0, 15);
     const n = proj(P.x, P.z - 1e5, true); dot(mmx, n[0], n[1], 11, '#0E1B22', 'N', '#F6E7C8');
+    if (R) {
+      const m = Math.round(R.left / 5) * 5, s = m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km';
+      mmx.font = 'bold 28px system-ui,sans-serif'; const w = mmx.measureText(s).width + 28;
+      mmx.fillStyle = 'rgba(14,27,34,.88)'; mmx.fillRect(H - w / 2, W - 58, w, 36); mmx.fillStyle = R.color; mmx.textAlign = 'center'; mmx.textBaseline = 'middle'; mmx.fillText(s, H, W - 39);
+    }
+  }
+  // the route from where the player is now, drawn relative to (ox, oz)
+  function routeLine(c, R, ox, oz, x0, y0, k, rim, width) {
+    const Q = R.path, P = G.player.pos;
+    c.beginPath(); c.moveTo(x0 + (P.x - ox) * k, y0 + (P.z - oz) * k);
+    for (let i = R.from + 1; i < R.count; i++) c.lineTo(x0 + (Q[i * 2] - ox) * k, y0 + (Q[i * 2 + 1] - oz) * k);
+    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgba(14,27,34,.85)'; c.lineWidth = rim; c.stroke(); c.strokeStyle = R.color; c.lineWidth = width; c.stroke();
   }
 
   /* ---------- big map ---------- */
@@ -256,29 +246,47 @@ export function createUI(G) {
     const [ox, oy] = toScreen(bounds.x0, bounds.z0), k = view.z0 / bounds.s;
     bmx.drawImage(base, ox, oy, base.width * k, base.height * k);
     bmx.textAlign = 'center'; bmx.textBaseline = 'middle';
-    const text = (s, x, y, size, color) => {
-      bmx.font = `bold ${size}px system-ui,sans-serif`; bmx.lineWidth = 3; bmx.strokeStyle = '#0E1B22';
-      bmx.strokeText(s, x, y); bmx.fillStyle = color; bmx.fillText(s, x, y);
+    // labels go down in order of importance; one that would cover another tries below, above, right, left, else is left out
+    const used = [];
+    const hits = (x, y, w, h) => used.some(u => x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1]);
+    const label = (s, x, y, size, color, gap = 0) => {
+      bmx.font = `bold ${size}px system-ui,sans-serif`;
+      const w = bmx.measureText(s).width + 6, h = size + 4;
+      for (const [dx, dy] of gap ? [[0, gap + h / 2], [0, -gap - h / 2], [gap + w / 2, 0], [-gap - w / 2, 0]] : [[0, 0]]) {
+        const a = x + dx - w / 2, b = y + dy - h / 2;
+        if (hits(a, b, w, h)) continue;
+        used.push([a, b, w, h]);
+        bmx.lineWidth = 3; bmx.strokeStyle = '#0E1B22'; bmx.lineJoin = 'round';
+        bmx.strokeText(s, x + dx, y + dy); bmx.fillStyle = color; bmx.fillText(s, x + dx, y + dy);
+        return;
+      }
     };
+    const P = G.player?.pos, places = Object.values(G.places || {}), marks = targets.concat(G.net?.markers() || []);
+    G.route?.sync();
+    const R = P && !G.player.inside && G.route?.count > 1 ? G.route : null;
+    if (R) routeLine(bmx, R, view.x, view.z, bm.width / 2, bm.height / 2, view.z0, 9, 5);
+    const spot = (x, y, r) => used.push([x - r, y - r, r * 2, r * 2]);
+    for (const p of places) { const [x, y] = toScreen(p.x, p.z); dot(bmx, x, y, 9, '#F6E7C8', icon(p.kind)); spot(x, y, 8); }
+    for (const t of marks) { const [x, y] = toScreen(t.x, t.z); dot(bmx, x, y, 12, t.color || '#F2A93B', t.letter); spot(x, y, 10); }
+    if (P) { const [x, y] = toScreen(P.x, P.z); arrow(bmx, x, y, PI - (G.player.heading || 0), 13); spot(x, y, 10); }
+    if (waypoint) { const [x, y] = toScreen(waypoint.x, waypoint.z); dot(bmx, x, y, 8, '#d96bff'); spot(x, y, 8); label(waypoint.label || 'Waypoint', x, y, 13, '#f0c2ff', 10); }
+    if (view.z0 > .55) for (const p of places.sort((a, b) => rank(a) - rank(b))) {
+      if (view.z0 < .9 && rank(p) > 1) continue;
+      const [x, y] = toScreen(p.x, p.z); if (p.name !== waypoint?.label) label(p.name, x, y, 12, '#F6E7C8', 10);
+    }
     if (view.z0 > 1.8) for (const b of G.data?.buildings || []) {
       if (!b.n || !b.p?.length) continue;
       const cx = b.p.reduce((a, p) => a + p[0], 0) / b.p.length, cz = b.p.reduce((a, p) => a + p[1], 0) / b.p.length;
-      const [x, y] = toScreen(cx, cz); text(b.n, x, y, 10, '#ffd9c9');
+      if (places.some(p => p.door && Math.hypot(p.x - cx, p.z - cz) < 45)) continue;
+      const [x, y] = toScreen(cx, cz); label(b.n, x, y, 11, '#ffd9c9');
     }
-    for (const p of Object.values(G.places || {})) {
-      const [x, y] = toScreen(p.x, p.z);
-      dot(bmx, x, y, 9, '#F6E7C8', icon(p.kind));
-      if (view.z0 > .7) text(p.name, x, y + 18, 12, '#F6E7C8');
-    }
-    const P = G.player?.pos;
-    if (waypoint && P) {
-      const a = toScreen(P.x, P.z), b = toScreen(waypoint.x, waypoint.z);
-      bmx.beginPath(); bmx.moveTo(...a); bmx.lineTo(...b); bmx.strokeStyle = '#d96bff'; bmx.lineWidth = 3; bmx.stroke();
-      dot(bmx, b[0], b[1], 8, '#d96bff'); text(waypoint.label || 'Waypoint', b[0], b[1] - 17, 12, '#f0c2ff');
-    }
-    for (const t of targets.concat(G.net?.markers() || [])) { const [x, y] = toScreen(t.x, t.z); dot(bmx, x, y, 12, t.color || '#F2A93B', t.letter); }
-    if (P) { const [x, y] = toScreen(P.x, P.z); arrow(bmx, x, y, PI - (G.player.heading || 0), 13); }
+    // north mark
+    const nx = bm.width - 34, ny = bm.height - 40;
+    dot(bmx, nx, ny, 22, 'rgba(14,27,34,.85)');
+    bmx.beginPath(); bmx.moveTo(nx, ny - 17); bmx.lineTo(nx + 7, ny - 2); bmx.lineTo(nx - 7, ny - 2); bmx.closePath(); bmx.fillStyle = '#ff6a4a'; bmx.fill();
+    bmx.font = 'bold 14px system-ui,sans-serif'; bmx.fillStyle = '#F6E7C8'; bmx.fillText('N', nx, ny + 9);
   }
+  const rank = p => ({ gate: 0, library: 0, lhc: 0, cdh1: 0, anamudi: 0, shopping: 0, dam: 0, stadium: 1, football: 1, ponmudi: 1, agasthya: 1, sispara: 1, physics: 1, chemistry: 1, biology: 1, math: 1 })[p.id] ?? 2;
   function zoomAt(f, sx = bm.width / 2, sy = bm.height / 2) {
     const wx = view.x + (sx - bm.width / 2) / view.z0, wz = view.z + (sy - bm.height / 2) / view.z0;
     view.z0 = Math.max(.25, Math.min(8, view.z0 * f));
@@ -600,6 +608,9 @@ export function createUI(G) {
     if (mmClock > .05) { mmClock = 0; drawMini(); }
   }
 
+  const districtEl = el('div', 'district hidden', hud); let districtT;
+  function district(name) { districtEl.textContent = name; show(districtEl, false); void districtEl.offsetWidth; show(districtEl, true); clearTimeout(districtT); districtT = setTimeout(() => show(districtEl, false), 3000); }
+
   // comic word that jumps out of a hit
   function pop(text, at, big) {
     const v = at.clone().project(G.camera); if (v.z > 1) return;
@@ -610,7 +621,8 @@ export function createUI(G) {
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
     lookSpeed: savedLook || 1, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
-    setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading,
+    setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading, district,
+    get waypoint() { return waypoint; }, get targets() { return targets; },
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
     get busy() { return !!modal || isOpen(mapEl) || isOpen(pauseEl); },
     get playing() { return playing; }
