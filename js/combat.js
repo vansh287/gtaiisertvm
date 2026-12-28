@@ -58,10 +58,11 @@ export function createCombat(G, { room, onDown, fx, props }) {
   // people nearby stop to watch, film or laugh
   function cheer(t) {
     if (player.inside) { for (const h of room()?.humans || []) if (h !== t.h && !h.down) h.talking = Math.max(h.talking || 0, 2.5); return; }
-    const q = t.h.group.position; let said = false;
+    const q = t.h.group.position; let said = false, yay = false;
     for (const n of G.people.list) {
       if (n === t.npc || !n.human.knock || n.human.down || n.behaviour === 'sit' || n.behaviour === 'chase' || n.stunT > 0 || n.fleeT > 0 || n.foe || Math.hypot(n.pos.x - q.x, n.pos.z - q.z) > 11) continue;
-      n.reactT = 3.5 + Math.random() * 2; n.reactMode = deck('watch', ['phone', 'laugh', 'talk', 'phone', 'laugh']); n.reactAt = t.h;
+      n.reactT = 3.5 + Math.random() * 2; n.reactMode = deck('watch', ['phone', 'cheer', 'laugh', 'talk', 'cheer', 'phone', 'laugh']); n.reactAt = t.h;
+      if (n.reactMode === 'cheer') { n.human.emote?.('surprise', 1); if (!yay) { yay = true; G.audio.crowd?.(n.pos); } }
       if (!said) { said = true; later.push([time + 2.1 + Math.random(), () => { if (!n.human.down) speak({ npc: n, h: n.human }, 'crowd', .9); }]); }
     }
   }

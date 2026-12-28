@@ -573,7 +573,7 @@ export function createMissions(G) {
   }
 
   G.on?.('play', () => {
-    autoT = -1; eventT = 240; if (G.guide?.due()) return; if (!done.has('m1')) G.ui?.toast('Free roam. Go anywhere. Stand on a gold ring and press ' + (G.isTouch ? 'the gold button' : 'E') + ' if you want a mission.');
+    autoT = -1; eventT = 240; if (G.guide?.due()) return; if (!done.has('m1') && G.hello) G.ui?.toast(G.hello()); else if (!done.has('m1')) G.ui?.toast('Free roam. Go anywhere. Stand on a gold ring and press ' + (G.isTouch ? 'the gold button' : 'E') + ' if you want a mission.');
     else G.ui?.toast('Welcome back. Your backlogs missed you.');
   });
   G.on?.('restartMission', () => {

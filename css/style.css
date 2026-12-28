@@ -180,3 +180,5 @@ body.bout .foe{top:calc(46px + var(--sat))}
 @media (orientation:portrait) and (pointer:coarse){.rg-top{top:calc(196px + var(--sat));width:86vw}body.bout .foe{top:calc(238px + var(--sat))}.rg-acts{top:auto;bottom:45%;left:12px;flex-direction:column}}
 body.bout .guide,body.boutover .guide,body.bout .minimap,body.bout .district,body.bout .objective,body.bout .foe b,body.bout .toasts,body.boutover .minimap,body.boutover .foe{display:none!important}
 @media (prefers-reduced-motion:reduce){.rg-combo.bump{animation:none}}
+
+.quickrow{display:flex;flex-wrap:wrap;gap:6px}.quickrow .btn{flex:1 1 45%;font-size:14px;padding:4px 8px;min-height:36px;text-align:center}.loading .joke{opacity:.75;font-style:italic;font-size:15px;max-width:80vw;text-align:center}

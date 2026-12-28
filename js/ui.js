@@ -34,7 +34,9 @@ export function createUI(G) {
   const loading = el('div', 'screen loading hidden');
   el('h1', 'logo', loading, 'GTA IISER TVM');
   const loadBar = el('i', '', el('div', 'bar', loading));
-  const loadText = el('p', '', loading, 'Loading...');
+  const loadText = el('p', '', loading, 'Loading...'), joke = el('p', 'joke', loading);
+  const JOKES = ['Attendance is 74.9%. Please adjust your expectations.', 'The monkey has already read your tiffin box.', 'Assignment due yesterday. Extension requested tomorrow.', 'Professor said "it is trivial". Three students vanished.', 'CDH sambar: today with possible vegetable.', 'Wi-Fi is fine. It is you who is not connected.', 'One chai equals two hours of fake productivity.', 'Lab starts at 2. Lab ends when the graph agrees.'];
+  let jokeNo = Math.random() * JOKES.length | 0; const nextJoke = () => joke.textContent = JOKES[jokeNo++ % JOKES.length];
 
   /* ---------- HUD ---------- */
   const hud = el('div', 'hud hidden');
@@ -393,7 +395,7 @@ export function createUI(G) {
   el('p', 'tagline', tbox, 'An unofficial, fan-made campus game');
   const menu = el('div', 'menu', tbox);
   let onPlayCb = null;
-  btn(menu, 'Play', () => {
+  const playBtn = btn(menu, 'Play', () => {
     G.audio?.unlock?.();
     show(titleEl, false); show(hud, true); playing = true;
     if (!G.guide?.due()) showHint(G.isTouch ? 'Left thumb to walk, push far to run · right thumb to look · tap PUNCH 4 times' : 'WASD move · mouse to look · click to punch · right click to block · E interact · X full screen · M map · P phone · Esc pause', 8);
@@ -603,11 +605,11 @@ export function createUI(G) {
     const v = p > 1 ? p / 100 : p;
     show(loading, v < 1);
     loadBar.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';
-    if (text) loadText.textContent = text;
+    if (text) loadText.textContent = text, nextJoke();
   }
   function title(onPlay) {
     onPlayCb = onPlay; playing = false;
-    show(loading, false); show(hud, false); show(titleEl, true);
+    show(loading, false); show(hud, false); show(titleEl, true); G.emit?.('title', { play: playBtn });
   }
   function update(dt = 0) {
     if (!playing) return;
