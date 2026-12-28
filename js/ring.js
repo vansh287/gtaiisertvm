@@ -259,7 +259,7 @@ export function createRing(G) {
       const a = A[L.turn], o = A[1 - L.turn]; if (Math.hypot(a.group.position.x - o.group.position.x, a.group.position.z - o.group.position.z) > 1.4 && L.next > -.6) return;
       // turns alternate, so the winner gets blow WIN_N at about 28 s; only the winner can finish
       const mine = L.turn === L.winner; L.n += mine; L.by = L.turn; L.clean = mine || Math.random() < .75; L.dmg = mine ? (L.n >= WIN_N ? 100 : 80 / (WIN_N - 1)) : 9 + Math.random() * 3;
-      a.punch(mine && L.n >= WIN_N ? 'uppercut' : deck('ring-punch', ['jab', 'cross', 'hook', 'jab', 'cross']), o.head.getWorldPosition(new THREE.Vector3())); L.hit = .3; L.turn = 1 - L.turn; L.next = 1.45 + Math.random() * .3;
+      a.punch(mine && L.n >= WIN_N ? 'uppercut' : deck('ring-punch', ['jab', 'cross', 'hook', 'jab', 'cross']), o.head.getWorldPosition(new THREE.Vector3())); L.hit = .3; L.turn = 1 - L.turn; L.next = 1.2 + Math.random() * .25;
       if (++L.talk % 4 === 0 || !L.talk) say(L.ids[L.by]);
     }
   }
