@@ -15,8 +15,8 @@ function wheel(r, w, hub = M.chrome) { const g = new THREE.Group(), s = new THRE
 function plate(p, t, z, y, ry = 0) { const c = canvas(256, 64, g => { g.fillStyle = '#f3f1e6'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#111'; g.font = '700 38px Arial'; g.textAlign = 'center'; g.fillText(t, 128, 46); }); add(p, new THREE.PlaneGeometry(.42, .105), new THREE.MeshStandardMaterial({ map: tex(c, { repeat: false }) }), 0, y, z, 0, ry); }
 export const SPEC = { cycle: { max: 9.5, acc: 3.4, r: .5, turn: 2.5, len: 1.2, seat: [0, 0, -.24], name: 'Cycle' }, scooter: { max: 16, acc: 5.2, r: .55, turn: 2.3, len: 1.3, seat: [0, .16, -.30], name: 'Hostel Scooter' }, auto: { max: 14, acc: 4, r: .85, turn: 1.75, len: 1.9, seat: [0, -.05, .24], name: 'Auto-rickshaw' }, jeep: { max: 24, acc: 7, r: 1.15, turn: 1.5, len: 2.5, seat: [-.36, .2, -.14], name: 'Ponmudi Jeep' } };
 // four-wheelers: driven by js/drive.js
-SPEC.hatch = { max: 22, acc: 6.2, r: .95, turn: 1.75, len: 2.4, seat: [-.34, .05, -.28], name: 'Chhotu Hatchback', car: true };
-SPEC.saloon = { max: 20, acc: 5.2, r: 1.0, turn: 1.6, len: 2.9, seat: [-.34, .08, -.3], name: 'Campus Taxi', car: true };
+SPEC.hatch = { max: 22, acc: 6.2, r: .95, turn: 1.75, len: 2.4, seat: [-.34, .12, -.28], name: 'Chhotu Hatchback', car: true };
+SPEC.saloon = { max: 20, acc: 5.2, r: 1.0, turn: 1.6, len: 2.9, seat: [-.34, .15, -.3], name: 'Campus Taxi', car: true };
 SPEC.auto.car = SPEC.jeep.car = true;
 export function vehicleModel(kind, color) {
   if (SPEC[kind]?.seat && (kind === 'hatch' || kind === 'saloon')) return carModel(kind, color);

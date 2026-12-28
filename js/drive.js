@@ -113,8 +113,8 @@ export function createDrive(G, ctx) {
         v.lat += (ay - u * v.w) * h; v.w += (Ff - Fr) / a * h; u += (v.w * v.lat - Math.abs(Ff * Math.sin(delta)) * Math.sign(u) * .25) * h;
         // forgiving: the car wants to go where the wheel points, unless the hand brake is on
         const lim = G0 * .9 / au, want = clamp(u * Math.tan(delta) / L, -lim, lim);
-        if (br) v.w = damp(v.w, st * 2.3 * Math.min(1, au / 8), 3.5, h); else { v.w = damp(v.w, want, 5, h); v.lat *= Math.exp(-1.6 * h); }
-        const max = au * 1.1; v.lat = clamp(v.lat, -max, max); v.w = clamp(v.w, -2.8, 2.8);
+        if (br) v.w = damp(v.w, st * 2.1 * Math.min(1, au / 8), 3.2, h); else { v.w = damp(v.w, want, 5, h); v.lat *= Math.exp(-1.6 * h); }
+        const max = au * (mu < .75 ? 1.05 : .85); v.lat = clamp(v.lat, -max, max); v.w = clamp(v.w, -2.8, 2.8);
       }
       v.speed = u; v.h += v.w * h; travel += u * h;
       const sx = Math.sin(v.h), cz = Math.cos(v.h); let x = v.x + (sx * u + cz * v.lat) * h, z = v.z + (cz * u - sx * v.lat) * h, cx = 0, cy = 0, at = 0;
