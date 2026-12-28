@@ -125,8 +125,7 @@ export function createMSB(G, Tr, b, { Mesher, col, hipRoof, plain, roof, uNight,
     G.physics.wall(...E.pt(a, 3.6), ...E.pt(c, 3.6)); G.physics.wall(...E.pt(a, 2.3), ...E.pt(c, 2.3)); }
 
   // ---- forecourt of the maths wing: paving, striped kerb, planters, the black name stone, lamps
-  { const y = base + .045, p = (u, o) => { const [x, z] = F.pt(u, o); return [x, y, z]; }, s = lite ? 3 : 1.5;
-    for (let u = um - 7.5, i = 0; u < um + 7.4; u += s, i++) for (let o = 2, j = 0; o < 9.4; o += s, j++) D.quad(p(u, o), p(u, o + s), p(u + s, o + s), p(u + s, o), (i + j) % 2 ? C.pave : (i * 3 + j) % 5 ? C.pave : C.pave2);
+  { // the ground itself is painted as paving (YARD)
     for (let u = um - 7.5, i = 0; u < um + 7.4; u += 1, i++) if (!lite && Math.abs(u + .5 - um) > 3) F.block(u, u + 1, base - .2, base + .18, 9.4, 9.65, i % 2 ? C.yellow : C.green, D); }
   for (const [u, o] of [[um - 6.4, 1.3], [um + 11.4, 1.3], [um + 7, 6.5]]) { F.block(u - .7, u + .7, base - .2, base + .6, o - .5, o + .5, C.maroon, D); F.block(u - .75, u + .75, base + .6, base + .68, o - .55, o + .55, C.cream, D); F.block(u - .5, u + .5, base + .68, base + 1.15, o - .35, o + .35, C.leaf, D); F.block(u - .25, u + .3, base + 1.15, base + 1.5, o - .2, o + .2, C.leaf, D); G.physics.circle(...F.pt(u, o), .7); }
   { const u = um - 7.6, o = 7.2; F.block(u - 2.5, u + 2.5, base - .3, base + .55, o - .35, o + .35, C.maroon); F.block(u - 2.3, u + 2.3, base + .55, base + 3, o - .15, o + .15, C.dark); F.pic('granite', u - 2.2, u + 2.2, base + .7, base + 1.8 + 1.1, o + .16); G.physics.wall(...F.pt(u - 2.5, o), ...F.pt(u + 2.5, o)); }
