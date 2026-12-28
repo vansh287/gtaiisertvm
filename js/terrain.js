@@ -1,4 +1,5 @@
 // Real ground: heights from Mapzen/SRTM tiles, levelled under the real building outlines and roads from OpenStreetMap.
+import { YARD } from './msb.js';
 import * as THREE from 'three';
 import { pic } from './actors.js';
 import { erode } from './erosion.js';
@@ -48,10 +49,10 @@ export function createTerrain(G) {
   const order = ['path', 'track', 'footway', 'steps', 'residential', 'service', 'unclassified', 'tertiary'];
   const mask = canvas(SZ, SZ, g => { g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); g.lineCap = g.lineJoin = 'round';
     for (const l of lines) if (HARD(l.r.k)) stroke(g, l.P, l.hw * 2 + 2.6, '#0000a0');
-    for (const b of pads) if (b.p && b.s !== 'parking' && b.n !== 'FootBall Field') fill(g, b.p, '#00c000', b.n ? 2.6 : 1.2);
+    for (const b of [...pads, YARD]) if (b.p && b.s !== 'parking' && b.n !== 'FootBall Field') fill(g, b.p, '#00c000', b.n ? 2.6 : 1.2);
     for (const k of order) for (const l of lines) if (l.r.k === k) stroke(g, l.P, l.hw * 2, HARD(k) ? '#f00' : k === 'path' || k === 'track' ? '#0000ff' : '#0f0');
     for (const b of pads) if (b.s === 'parking') fill(g, b.p, '#f00', 1); });
-  const occ = canvas(640, 640, g => { g.scale(640 / SZ, 640 / SZ); g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); g.lineCap = g.lineJoin = 'round'; for (const l of lines) stroke(g, l.P, l.hw * 2 + (HARD(l.r.k) ? 5 : 3), '#f00'); for (const b of pads) fill(g, b.p, '#f00', 5); fill(g, dam, '#f00', 6); }).getContext('2d').getImageData(0, 0, 640, 640).data;
+  const occ = canvas(640, 640, g => { g.scale(640 / SZ, 640 / SZ); g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); g.lineCap = g.lineJoin = 'round'; for (const l of lines) stroke(g, l.P, l.hw * 2 + (HARD(l.r.k) ? 5 : 3), '#f00'); for (const b of [...pads, YARD]) fill(g, b.p, '#f00', b === YARD ? 3 : 5); fill(g, dam, '#f00', 6); }).getContext('2d').getImageData(0, 0, 640, 640).data;
   const free = (x, z) => { if (!inArea(x, z, 2)) return true; return occ[((((z - A.z0) / 2) | 0) * 640 + (((x - A.x0) / 2) | 0)) * 4] < 60; };
   const m2 = 1024, sm = canvas(m2, m2, g => { g.drawImage(mask, 0, 0, m2, m2); }).getContext('2d').getImageData(0, 0, m2, m2).data;
   const surface = (x, z) => { if (!inArea(x, z, 2)) return 'grass'; const k = (((z - A.z0) / 1280 * m2 | 0) * m2 + ((x - A.x0) / 1280 * m2 | 0)) * 4; return sm[k] > 100 ? 'road' : sm[k + 1] > 80 ? 'paving' : sm[k + 2] > 110 ? 'dirt' : 'grass'; };
