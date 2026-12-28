@@ -142,7 +142,7 @@ export function createQuick(G) {
     if (phase !== 'play') return;
     const g = cur, old = best(g.id); if (score > old) try { localStorage.setItem('mm-quick-' + g.id, score); } catch { }
     clean(); phase = 'end'; show(top, false);
-    cardTitle.textContent = score > old && old ? 'NEW BEST!' : g.name; cardBig.textContent = `${score} ${g.unit}`;
+    cardTitle.textContent = score > old && old ? 'NEW BEST!' : g.name; cardBig.textContent = `${score} ${score === 1 ? g.unit.replace(/ies$/, 'y').replace(/s$/, '') : g.unit}`;
     cardText.textContent = `Best ${Math.max(score, old)}. ${g.jokes[score < g.tiers[0] ? 0 : score < g.tiers[1] ? 1 : 2]}`;
     show(row, true); show(card, true); unlock(); G.audio?.missionPass();
     G.emit('quick-finish', { id: g.id, score });
