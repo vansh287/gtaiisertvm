@@ -118,6 +118,7 @@ export function createGuide(G) {
   }
 
   return {
+    skip() { if (active) end(); },
     due, get active() { return active; }, get step() { return step; }, get goal() { return goal; }, get dummy() { return dummy; }, get bike() { return bike; }, end,
     replay() { if (G.missions.current) return G.ui.toast('Finish the mission first.'); if (room()) return G.ui.toast('The guide is for playing alone.'); end(); dropDummy(); G.leaveVehicle?.(); if (G.ui.playing) { start(); G.ui.toast('The guide begins when you resume.'); } else mem(state = 'on'); },
     update(dt) {
