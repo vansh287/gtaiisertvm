@@ -20,7 +20,7 @@ function atlas(uNight) {
     words(g, 'School of Mathematics', T.som, '#dcb65a', 104, 'Trebuchet MS', '#4a3a14');
     const [x, y, w, h] = T.granite; box(g, '#141517', x, y, w, h); const R = rng(9); for (let i = 0; i < 900; i++) box(g, `rgba(200,200,205,${R() * .16})`, x + R() * w, y + R() * h, 3, 3);
     words(g, 'School of', [x, y + 20, 620, 100], '#e0ba60', 92, 'Trebuchet MS', '#3d2f0e'); words(g, 'Mathematics', [x, y + 130, 900, 110], '#e0ba60', 112, 'Trebuchet MS', '#3d2f0e'); words(g, '−  ×  ÷  +', [x + 660, y + 20, 340, 90], '#e0ba60', 70);
-    words(g, 'Administrative Complex', T.admin, '#1d3f86', 96); words(g, 'प्रशासनिक परिसर', T.hindi, '#1d3f86', 92, 'Nirmala UI');
+    words(g, 'Administrative Complex', T.admin, '#0c2260', 100); words(g, 'प्रशासनिक परिसर', T.hindi, '#0c2260', 96, 'Nirmala UI');
     pane(g, T.door, '#7fa0a8', '#27424b'); bars(g, T.door, '#2b2624', 2, 12); for (const d of [-22, 16]) box(g, '#d9dde0', 128 + d, 946, 7, 44);
   });
   const em = draw(g => { box(g, '#000', 0, 0, 1024, 1024); box(g, '#ffcf87', 0, 0, 256, 256); bars(g, T.lit, '#000', 3); box(g, '#3b3326', ...T.curtain); bars(g, T.curtain, '#000', 2, 6); box(g, '#ffdc9c', ...T.lamp); g.globalAlpha = .35; words(g, 'School of Mathematics', T.som, '#dcb65a', 104); g.globalAlpha = 1; box(g, '#5a4a30', ...T.door); });
