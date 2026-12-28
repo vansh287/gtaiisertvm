@@ -51,10 +51,10 @@ function rockMat(T) {
   const m = T.groundMat(false), was = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => { was(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rock; varying float vRock;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=rock.x;')
       // the summits stand out of the haze, fading in gradually so there is no seam
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogW=cameraPosition+(vFogW-cameraPosition)*(1.-.55*rock.y);\n#endif');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRock;').replace('#include <roughnessmap_fragment>', `{ vec3 a=texture2D(uNoise,vec2((vW.x+vW.z)*.0061,vW.y*.0019)).rgb, b=texture2D(uNoise,vec2(vW.z,vW.y)*.017).rgb; float k=smoothstep(.18,.62,vRock+(b.g-.5)*.55);
- vec3 rc=mix(vec3(.022,.018,.016),vec3(.23,.17,.125),smoothstep(.34,.66,a.g*.7+b.r*.3)); rc=mix(rc,vec3(.03,.045,.018),smoothstep(.6,.72,b.r)*.7); float tr=texture2D(uNoise,vec2(vW.x+vW.z,vW.z+vW.y*1.6)*.0125).b; diffuseColor.rgb=mix(diffuseColor.rgb*mix(.55,1.15,smoothstep(.3,.7,b.g))*mix(.7,1.2,smoothstep(.3,.7,tr)),rc,k); }
-#include <roughnessmap_fragment>`); };
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogW=cameraPosition+(vFogW-cameraPosition)*(1.-.7*rock.y);\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRock;\nfloat rn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }').replace('float roughnessFactor=gRough;', `{ vec3 a=texture2D(uNoise,vec2((vW.x+vW.z)*.0061,vW.y*.0019)).rgb, b=texture2D(uNoise,vec2(vW.z,vW.y)*.017).rgb; float k=smoothstep(.18,.62,vRock+(b.g-.5)*.55);
+ float st=rn(vec2((vW.x+vW.z*1.3)/21.,vW.y/85.))*.65+rn(vec2(vW.z/9.,vW.y/13.))*.35; vec3 rc=mix(vec3(.018,.015,.015),vec3(.125,.098,.082),smoothstep(.3,.68,st)); rc=mix(rc,vec3(.025,.042,.016),smoothstep(.62,.8,rn(vec2(vW.z/33.,vW.y/21.)))*.85); float tr=texture2D(uNoise,vec2(vW.x+vW.z,vW.z+vW.y*1.6)*.0125).b; diffuseColor.rgb=mix(diffuseColor.rgb*mix(.55,1.15,smoothstep(.3,.7,b.g))*mix(.7,1.2,smoothstep(.3,.7,tr)),rc,k); }
+float roughnessFactor=gRough;`); };
   m.customProgramCacheKey = () => 'peak'; return m;
 }
 
@@ -86,7 +86,7 @@ export function createSkyline(G, T, B) {
     // a roof with two slopes across the road and closed ends
     const gable = (s, hs, hf, y0, h, k) => { const q = (u, v, yy) => { const [x, z] = at(s + u, v); return [x, yy, z]; }, L = hs * 1.1, S = Math.hypot(hf, h) * .55; for (const e of [-1, 1]) { const A = q(-hs * e, hf * e, y0), Bb = q(hs * e, hf * e, y0), Cc = q(hs * e * .86, 0, y0 + h), D = q(-hs * e * .86, 0, y0 + h); roof.tri(A, Bb, Cc, [0, 0], [L, 0], [L, S], k); roof.tri(A, Cc, D, [0, 0], [L, S], [0, S], k); plain.tri(q(hs * e, -hf * e, y0), q(hs * e * .86, 0, y0 + h), q(hs * e, hf * e, y0), [0, 0], [.5, 1], [1, 0], C.white); plain.tri(A, q(-hs * e, hf * e, y0), Bb, [0, 0], [0, 0], [1, 0], C.white); } box(plain, s, 0, hs, hf, y0 - .22, y0 + .02, C.white); };
     for (const s of [-1, 1]) { for (const f of [-1.5, 1.5]) box(plain, s * 5.6, f, .45, .45, y - 1, y + 6.2, C.white); box(plain, s * 5.6, 0, .55, 2.2, y - 1, y + .7, C.grey); G.physics.circle(...at(s * 5.6, 0), .65); G.physics.circle(...at(s * 5.6, 1.5), .5); G.physics.circle(...at(s * 5.6, -1.5), .5); }
-    box(plain, 0, 0, 6.9, 2.3, y + 6.2, y + 7.5, C.white); gable(0, 9, 3.6, y + 7.5, 2.4, C.tile); box(glow, 0, 0, 5.4, 1.7, y + 6.08, y + 6.2, C.strip);
+    box(plain, 0, 0, 6.9, 2.3, y + 6.2, y + 7.5, C.white); gable(0, 9, 3.6, y + 7.5, 2.4, C.tile); box(glow, 0, 0, 5.4, 1.7, y + 6.08, y + 6.2, C.strip); for (const f of [-2.32, 2.32]) box(glow, 0, f, 5.3, .03, y + 6.2, y + 6.34, C.strip);
     for (const u of HOUSES) { box(plain, u, 0, 3.4, 2.6, foot(...at(u, 0)), y + 3.3, C.white); gable(u, 4.3, 3.5, y + 3.3, 1.7, C.tile); for (const e of [-1, 1]) for (const w of [-1.7, 1.7]) { box(plain, u + w, e * 2.6, .75, .04, y + 1.05, y + 2.45, C.dark); box(glow, u + w, e * 2.66, .55, .02, y + 1.2, y + 2.3, C.pane); }
       const P = [[-3.4, -2.6], [3.4, -2.6], [3.4, 2.6], [-3.4, 2.6]].map(([v, f]) => at(u + v, f)); for (let k = 0; k < 4; k++) G.physics.wall(...P[k], ...P[(k + 1) % 4]); }
     // palms and lamps follow the approach road on both sides of the gate
@@ -115,7 +115,7 @@ void main(){ vec2 q=v*vec2(3.2,1.7)+vS*30.+vec2(uT*.012,0.); float w=n(q)*.6+n(q
     const s = G.state, inside = !!G.player.inside, h = s.clock / 60, mode = G.sky.mode;
     t += dt; wide.visible = !inside;
     gm.color.setScalar(s.night ? 1.5 : 1.1); lit.visible = mode !== 'day';
-    const want = inside ? 0 : mode === 'eve' ? (h < 9 || h > 17 ? .78 : 0) : mode === 'night' ? .45 : 0;
+    const want = inside ? 0 : mode === 'eve' ? (h < 9 || h > 17 ? .58 : 0) : mode === 'night' ? .45 : 0;
     mU.uA.value += (want - mU.uA.value) * Math.min(1, dt * .8); mist.visible = !inside && mU.uA.value > .02; if (mist.visible) { mU.uT.value = t; mU.uCol.value.copy(G.scene.fog.color).multiplyScalar(mode === 'night' ? 1.5 : 1.05); }
     if (wet && !s.rain && h > 6.5 && h < 18) shown = 60; wet = s.rain; shown = s.rain ? 0 : Math.max(0, shown - dt);
     bow.visible = shown > 0 && !inside;
