@@ -6,6 +6,7 @@ const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), V = () => new
 const MODEL = {}, CLIP = {}, IMG = {}; let posing = false, BN = [], phased = false, ground = null;
 export const setGround = f => { ground = f; };
 export const pic = n => IMG[n];
+export const ACTORS = new Set(); // everyone alive, for faces and voices (face.js)
 export async function loadPack(onStep) {
   const P = window.MM_PACK; if (!P) throw new Error('assets/pack.js is missing. Keep the assets folder next to index.html');
   const names = Object.keys(P.img); let k = 0;
@@ -93,6 +94,9 @@ export function createActor(o = {}) {
       limb(...(s > 0 ? [L.shL, L.elL, L.haL] : [L.shR, L.elR, L.haR]), H, side === s ? p(s * pm.pole[0], pm.pole[1], pm.pole[2]) : p(s * .7, -.9, -.1), guard); }
     if (pm && pt >= pm.d) pm = null;
   }
+  const gs = { t: 0, d: 1, at: p(0, 0, 0) }, gp = p(0, 0, 0), gv = p(0, 0, 0); let cheer = Math.random() * 6;
+  function gesture(dt) { gs.t -= dt; const u = 1 - Math.max(0, gs.t) / gs.d, w = smooth(clamp(Math.min(u, 1 - u) * 3.2, 0, 1)); if (w < .02) return; group.updateMatrixWorld(true); group.worldToLocal(gp.copy(gs.at)); gp.z -= Math.max(0, .5 - u) * .3; limb(L.shR, L.elR, L.haR, gp, gv.set(-1, -.6, -.2), w); }
+  function cheering(dt) { cheer += dt * 9; group.updateMatrixWorld(true); for (const s of [1, -1]) { const b = Math.sin(cheer + (s > 0 ? 0 : .5)); limb(...(s > 0 ? [L.shL, L.elL, L.haL] : [L.shR, L.elR, L.haR]), gp.set(s * (.28 + .03 * b), (1.75 + .12 * b) * HS, .12), gv.set(s, -.5, -.2)); } }
   let sq = 0, sqV = 0; // knees give after a landing
   function absorb(dt) { if (sq < .002 && sqV <= 0) { sq = 0; return; } sqV += (-160 * sq - 17 * sqV) * dt; sq = clamp(sq + sqV * dt, 0, .3); if (sq > .004) crouch(sq, sq * 1.1); }
   const rv = p(0, 0, 0), rw = p(0, 0, 0), axis = p(0, 0, 0); // sprung torso and head
@@ -109,15 +113,18 @@ export function createActor(o = {}) {
       if (cy) { L.sp.getWorldQuaternion(q2); q1.setFromAxisAngle(a1.set(1, 0, 0).transformDirection(group.matrixWorld), .42); setWorldQ(L.sp, q1.clone().multiply(q2)); }
       for (const [s, h, k, a] of [[1, L.hipL, L.knL, L.anL], [-1, L.hipR, L.knR, L.anR]]) { const ph = pedal + (s > 0 ? 0 : Math.PI); limb(h, k, a, cy ? p(s * .11, .40 + Math.cos(ph) * .17, .30 + Math.sin(ph) * .17) : mode === 'ride' ? p(s * .17, .16, .44) : p(s * .13, .09, .46), p(s * .12, .5, 1)); }
       if (mode !== 'sit') for (const [s, u, l, h] of [[1, L.shL, L.elL, L.haL], [-1, L.shR, L.elR, L.haR]]) limb(u, l, h, cy ? p(s * .25, 1.06, .74) : p(s * .24, .93, .56), p(s * .8, -.8, -.2)); }
-    if (rag.state === 2) { rag.rise(dt); return; } if (!seated) { absorb(dt); fight(dt); } flinch(dt);
+    if (rag.state === 2) { rag.rise(dt); return; } if (!seated) { absorb(dt); fight(dt); } if (mode === 'cheer') cheering(dt); if (gs.t > 0) gesture(dt); flinch(dt);
     if (Math.abs(lookC) > .02 && neck) { group.updateMatrixWorld(true); q1.setFromAxisAngle(up, lookC * .75); neck.getWorldQuaternion(q2); setWorldQ(neck, q1.clone().multiply(q2)); }
   }
   setPose('idle', 0, .016);
+  // face.js: expression (surprise, angry), a raised-hand gesture for high fives, cheering arms
+  const feel = { mood: '', t: 0 }, emote = (m, secs) => { if (m === 'angry' || feel.t <= 0 || feel.mood !== 'angry') { feel.mood = m; feel.t = Math.max(secs, m === feel.mood ? feel.t : 0); } };
   if (o.glasses) { group.updateMatrixWorld(true); const eye = nodes.filter(n => /L_?Eye$|LEye$|R_?Eye$|REye$/i.test(n.name)).map(n => n.getWorldPosition(new THREE.Vector3())); if (eye.length > 1) { const m0 = eye[0].clone().add(eye[1]).multiplyScalar(.5), hw = Math.abs(eye[0].x - eye[1].x) / 2, gg = new THREE.Group(), fm = GLASS(), sq = o.glasses === 2; for (const s of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.0225, .0013, 6, sq ? 4 : 22), fm[0]); if (sq) { ring.rotation.z = Math.PI / 4; ring.scale.set(1.1, 1.1, 1); } ring.position.x = s * hw; gg.add(ring); const len = new THREE.Mesh(new THREE.CircleGeometry(.022, 18), fm[1]); len.position.x = s * hw; gg.add(len); const arm = new THREE.Mesh(new THREE.BoxGeometry(.003, .003, .1), fm[0]); arm.position.set(s * (hw + .029), .004, -.052); arm.rotation.y = s * .1; gg.add(arm); } const br = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 - .044, .003, .003), fm[0]); br.position.y = .005; gg.add(br); gg.position.copy(m0).add(new THREE.Vector3(0, -.002, .021)); fuse([gg]); specs = gg; group.add(gg); group.updateMatrixWorld(true); head.attach(gg); } }
-  return { group, setPose, head, actor: true, far(b) { if (specs) specs.visible = !b; }, look(y) { lookY = y; }, punch(kind = 'jab', at = null) { if (rag.state || (pm && pt < pm.d * .62)) return null; pm = MOVES[kind]; pt = 0; tgt = at; from.copy(hand[pm.s]); guardT = 1.5; return pm; }, squat(k) { sqV = Math.min(3.2, k); }, get punching() { return !!pm && pt < pm.d * .62; }, onGuard(s = 1) { guardT = Math.max(guardT, s); }, cover(s = .3) { covT = Math.max(covT, s); guardT = Math.max(guardT, s + .15); },
+  const api = { nodes, feel, emote, wake() { held = false; dirty = true; }, reach(at, secs = 1) { gs.at.copy(at); gs.d = gs.t = secs; }, group, setPose, head, actor: true, far(b) { if (specs) specs.visible = !b; }, look(y) { lookY = y; }, punch(kind = 'jab', at = null) { if (rag.state || (pm && pt < pm.d * .62)) return null; emote('angry', 2.5); pm = MOVES[kind]; pt = 0; tgt = at; from.copy(hand[pm.s]); guardT = 1.5; return pm; }, squat(k) { sqV = Math.min(3.2, k); }, get punching() { return !!pm && pt < pm.d * .62; }, onGuard(s = 1) { guardT = Math.max(guardT, s); }, cover(s = .3) { covT = Math.max(covT, s); guardT = Math.max(guardT, s + .15); },
     // (dx, dz) is the way the blow travels, `spin` twists the head sideways
-    flinch(dx, dz, power = 1, spin = 0) { const r = group.rotation.y, x = dx * Math.cos(r) - dz * Math.sin(r), z = dx * Math.sin(r) + dz * Math.cos(r); rw.x += z * power * 11; rw.z -= x * power * 11; rw.y += spin * 11; },
-    knock(vx, vy, vz, carry, secs, more) { this.lastKnock = [vx, vy, vz]; pm = null; guard = guardT = 0; fists(0); rv.set(0, 0, 0); rw.set(0, 0, 0); rag.start(vx, vy, vz, carry, secs, more); }, fall() { const r = group.rotation.y; rag.start(-Math.sin(r) * 2.6, 1, -Math.cos(r) * 2.6); }, reset() { rag.reset(); shade.position.set(0, .03, 0); }, shove: rag.shove, rag, get down() { return rag.state > 0; }, pace: G0.speed * S, dispose() { mesh.skeleton.dispose(); } };
+    flinch(dx, dz, power = 1, spin = 0) { emote('surprise', .7); const r = group.rotation.y, x = dx * Math.cos(r) - dz * Math.sin(r), z = dx * Math.sin(r) + dz * Math.cos(r); rw.x += z * power * 11; rw.z -= x * power * 11; rw.y += spin * 11; },
+    knock(vx, vy, vz, carry, secs, more) { emote('surprise', 1.2); this.lastKnock = [vx, vy, vz]; pm = null; guard = guardT = 0; fists(0); rv.set(0, 0, 0); rw.set(0, 0, 0); rag.start(vx, vy, vz, carry, secs, more); }, fall() { const r = group.rotation.y; rag.start(-Math.sin(r) * 2.6, 1, -Math.cos(r) * 2.6); }, reset() { rag.reset(); shade.position.set(0, .03, 0); }, shove: rag.shove, rag, get down() { return rag.state > 0; }, pace: G0.speed * S, dispose() { mesh.skeleton.dispose(); ACTORS.delete(api); } };
+  api.headQ0 = head.quaternion.clone(); for (let o = head.parent; o && o !== group; o = o.parent) api.headQ0.premultiply(o.quaternion); ACTORS.add(api); return api;
 }
 // which model plays which part (all fictional characters)
 const STU_M = ['Male_Adult_01', 'Male_Adult_09', 'Male_Adult_16'], STU_F = ['Female_Adult_05', 'Female_Adult_06', 'Female_Adult_08'], TINT = ['#ffffff', '#ffd9c8', '#c8dcff', '#d6f0cf', '#ffe9ad', '#e3cdf5', '#b9c4d0', '#f4b8a8'], TONE = ['#ffffff', '#e6d9cf', '#cdb9ab', '#b9a294', '#f2e6dc'];
@@ -127,4 +134,4 @@ const ROLE = { guard: ['Security_Male_01', 0, 'walk'], warden: ['Male_Adult_14',
 const FACE = { Male_Adult_16: ['', 'f_stu1', 'f_auto'], Male_Adult_01: ['', 'f_stu2'], Male_Adult_09: ['', 'f_stu3'] };
 export function castActor(id, seed = 1) { let s = seed * 9301 + 49297; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, pick = a => a[r() * a.length | 0]; r(); r();
   const R = ROLE[id], model = R ? R[0] : id === 'student_f' ? pick(STU_F) : id === 'student_m' ? pick(STU_M) : pick([...STU_M, ...STU_F]), fem = /^Female/.test(model);
-  return createActor({ model, face: R ? R[1] : pick(FACE[model] || ['']), gait: R ? R[2] : pick(fem ? ['walkf', 'walkf', 'strollf'] : ['walk', 'walk', 'cool', 'stroll', 'brisk']), glasses: R ? R[3] : r() < .22 ? 1 + (r() * 2 | 0) : 0, tint: R ? R[4] || '#ffffff' : pick(TINT), tone: R ? '#ffffff' : pick(TONE), near: id === 'player', scale: (fem ? .93 : .95) * (R ? 1 : .96 + r() * .08) }); }
+  const a = createActor({ model, face: R ? R[1] : pick(FACE[model] || ['']), gait: R ? R[2] : pick(fem ? ['walkf', 'walkf', 'strollf'] : ['walk', 'walk', 'cool', 'stroll', 'brisk']), glasses: R ? R[3] : r() < .22 ? 1 + (r() * 2 | 0) : 0, tint: R ? R[4] || '#ffffff' : pick(TINT), tone: R ? '#ffffff' : pick(TONE), near: id === 'player', scale: (fem ? .93 : .95) * (R ? 1 : .96 + r() * .08) }); a.cast = id; a.fem = fem; return a; }

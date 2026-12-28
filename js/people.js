@@ -907,9 +907,9 @@ export function createPeople(G) {
       }
       if (animate) {
         let yaw = 0;
-        if (d < 3.5 && !moved) {
+        if (d < (moved ? 3.5 : 6) && !inVehicle) {
           yaw = wrapAngle(Math.atan2(dx, dz) - n.human.group.rotation.y);
-          yaw = Math.abs(yaw) > 1.9 ? 0 : Math.max(-1.1, Math.min(1.1, yaw));
+          yaw = Math.abs(yaw) > (moved ? 1.3 : 1.9) ? 0 : Math.max(-1.1, Math.min(1.1, yaw)) * (moved ? .6 : 1);
         }
         n.human.look(yaw);
         n.human.group.userData.near = d < 16; n.human.setPose(mode, speed, dt * every);
@@ -932,7 +932,7 @@ export function createPeople(G) {
     if (!npc) return null;
     const lines = LINES[npc.id] || LINES.student_m;
     const line = deck('talk-' + npc.id, lines);
-    npc.talkT = 3.5;
+    npc.talkT = 3.5; npc.human.spoke = performance.now();
     return { id: npc.id, name: npc.name, text: caption(line), raw: line, npc };
   }
 

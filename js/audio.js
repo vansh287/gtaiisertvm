@@ -28,6 +28,8 @@ export function createAudio(G) {
   let manifest = {};
   let clip = null;
   let voiceList = [];
+  let revIn = null, revOn = false, pending = null;
+  const jitter = id => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
 
   try {
     if (typeof fetch === 'function') {
@@ -52,6 +54,10 @@ export function createAudio(G) {
         comp.connect(ctx.destination);
         master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(comp);
         sfx = ctx.createGain(); sfx.connect(master);
+        if (!G.lite) { // one small room, heard only indoors
+          const n = Math.floor(ctx.sampleRate * .7), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+          const conv = ctx.createConvolver(); conv.buffer = ir; revIn = ctx.createGain(); revIn.gain.value = .22; revIn.connect(conv); conv.connect(master);
+        }
         radioBus = ctx.createGain(); radioBus.gain.value = 0; radioBus.connect(master);
         ambBus = ctx.createGain(); ambBus.connect(master);
         noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -177,10 +183,26 @@ export function createAudio(G) {
     else { noise(t, 0.07, 'lowpass', 1300 * j, 0.13, 0.8); tone(95 * j, t, 0.06, 'sine', 0.09); }
   }
 
+  // a sound from somewhere else: quieter, duller and to one side
+  function place(at, vol = 1) {
+    if (!at || at.x === undefined) { if (vol >= 1) return sfx; const g = ctx.createGain(); g.gain.value = vol; g.connect(sfx); return g; }
+    const p = G.player.pos, e = G.camera.matrixWorld.elements, dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz);
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(); g.gain.value = vol * Math.max(.05, 1 / (1 + d / 14)); f.type = 'lowpass'; f.frequency.value = 14000 / (1 + d / 9); g.connect(f);
+    if (ctx.createStereoPanner) { const s = ctx.createStereoPanner(); s.pan.value = d < 1 ? 0 : Math.max(-.85, Math.min(.85, (dx * e[0] + dz * e[2]) / d)); f.connect(s); s.connect(sfx); } else f.connect(sfx);
+    return g;
+  }
+
+  function clap(at) { if (!ctx) return; const t = ctx.currentTime, out = place(at); noise(t, .05, 'bandpass', 1500, .7, .8, out, .001); noise(t + .008, .11, 'bandpass', 2600, .35, 1.4, out, .002); }
+  function crowd(at) { // a few people going "ohhh!" and clapping
+    if (!ctx) return; const t = ctx.currentTime, out = place(at);
+    for (let i = 0; i < 5; i++) { const f = 210 + Math.random() * 260, d = i * .06; tone(f, t + d, .7 + Math.random() * .3, 'sawtooth', .035, out, .12, f * (1.25 + Math.random() * .2), 1300); }
+    for (let i = 0; i < 9; i++) noise(t + .15 + Math.random() * .9, .05, 'bandpass', 1300 + Math.random() * 1500, .14, 1, out, .001);
+  }
+
   function horn(k, vol = 1, at) {
     G.emit?.('honk', at);
     if (!ctx) return;
-    let out = sfx; if (vol < 1) { out = ctx.createGain(); out.gain.value = vol; out.connect(sfx); }
+    const out = place(at, at ? Math.min(1, vol * 1.3) : vol);
     const t = ctx.currentTime;
     const kind = k || engKind || (G.player && G.player.vehicle && G.player.vehicle.kind) || 'scooter';
     if (kind === 'cycle') { for (const d of [0, .11, .34, .45]) { tone(2350, t + d, .35, 'sine', .12, out, .001); tone(3890, t + d, .22, 'sine', .05, out, .001); } return; }
@@ -202,7 +224,7 @@ export function createAudio(G) {
   }
 
   // a dog's yelp
-  function yelp(vol = 1) { if (!ctx) return; const t = ctx.currentTime; for (const d of [0, .17]) tone(980, t + d, .13, 'triangle', .16 * vol, sfx, .01, 520, 2600); }
+  function yelp(vol = 1, at) { if (!ctx) return; const t = ctx.currentTime, out = place(at, vol); for (const d of [0, .17]) tone(980, t + d, .13, 'triangle', .16, out, .01, 520, 2600); }
 
   function crash() {
     if (!ctx) return;
@@ -373,7 +395,11 @@ export function createAudio(G) {
     const rain = !!st.rain, night = !!st.night;
     rainGain.gain.setTargetAtTime(rain ? (inside ? 0.07 : 0.22) : 0, t, 0.6);
     insectGain.gain.setTargetAtTime(rain || inside ? 0 : (night ? 0.035 : 0.018) * (0.7 + Math.sin(t * 0.7) * 0.3), t, 0.5);
-    ambBus.gain.setTargetAtTime(riding ? 0.5 : 1, t, 0.3);
+    ambBus.gain.setTargetAtTime((riding ? 0.5 : 1) * (clip || speaking() ? 0.45 : 1), t, 0.25);
+    if (revIn && !!inside !== revOn) { revOn = !!inside; if (revOn) sfx.connect(revIn); else sfx.disconnect(revIn); }
+    // whose mouth should move (face.js)
+    if (pending && window.speechSynthesis?.speaking) { api.talker = pending; pending = null; }
+    if (api.talker?.u && !speaking() && !window.speechSynthesis.pending) api.talker = null;
 
     if (!night && !rain && !inside) {
       birdT -= dt;
@@ -401,6 +427,7 @@ export function createAudio(G) {
 
   function stopSay() {
     try {
+      pending = api.talker = null;
       if (clip) { clip.pause(); clip = null; }
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch (e) { /* ignore */ }
@@ -411,15 +438,20 @@ export function createAudio(G) {
     if (!voiceList.length) loadVoices();
     const tag = v => String(v.lang).replace('_', '-').toLowerCase();
     const pool = voiceList.filter(v => tag(v).startsWith(lang.toLowerCase()));
-    const re = female ? /female|heera|neerja|veena|zira|samantha|swara|sobhana|kalpana/i : /\bmale|ravi|prabhat|rishi|david|mark|george|midhun|madhur|hemant/i;
-    return pool.find(v => re.test(v.name)) || pool[0] || null;
+    const re = female ? /female|heera|neerja|veena|zira|samantha|swara|sobhana|kalpana|lekha|ananya|google हिन्दी/i : /\bmale|ravi|prabhat|rishi|david|mark|george|midhun|madhur|hemant/i;
+    // the right sex first, then the most natural sounding
+    const rank = v => (re.test(v.name) ? 8 : 0) + (/natural|neural|online/i.test(v.name) ? 4 : /google|premium|enhanced/i.test(v.name) ? 2 : 0) + (tag(v) === 'hi-in' ? 1 : 0);
+    return pool.sort((a, b) => rank(b) - rank(a))[0] || null;
   }
 
   function speak(castId, entry) {
     try {
       const synthApi = window.speechSynthesis;
       if (!synthApi || !window.SpeechSynthesisUtterance) return;
-      const [pitch, rate, female] = VOICES[castId] || [1, 1, false];
+      const who = G.face?.find(castId), [p0, r0, female] = VOICES[castId] || [1, 1, !!who?.fem];
+      // students differ from each other; nobody sounds like a cartoon
+      const own = who ? (who.voiceNo ??= (Math.random() * 9973) | 0) : jitter(castId), many = /^student/.test(castId);
+      let pitch = castId === 'monkey' ? p0 : 1 + (p0 - 1) * .8 + (many ? (own % 9 - 4) * .035 : 0); const rate = r0 + (many ? (own % 5 - 2) * .035 : 0);
       let text, voice, lang;
       if (typeof entry === 'string') {
         // drop stage directions such as *unzips your backpack*
@@ -438,7 +470,16 @@ export function createAudio(G) {
       if (!text) return;
       const u = new window.SpeechSynthesisUtterance(text);
       if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang;
-      u.pitch = pitch; u.rate = rate; u.volume = 0.95;
+      if (voice && castId !== 'monkey') { // only one sex installed: shift the pitch to suit
+        const v = voice.name, isF = /female|heera|neerja|veena|zira|samantha|swara|sobhana|kalpana|lekha/i.test(v), isM = !isF && /male|ravi|prabhat|rishi|david|mark|george|midhun|madhur|hemant/i.test(v);
+        if (female && isM) pitch *= 1.25; else if (!female && isF) pitch *= .78;
+      }
+      const far = who && who !== G.player.human ? who.group.position.distanceTo(G.player.pos) : 0;
+      u.pitch = Math.max(.5, Math.min(1.8, pitch)); u.rate = rate; u.volume = far > 40 ? .95 : Math.max(.35, Math.min(.95, 1.15 - far / 22));
+      const me = { id: castId, u };
+      u.onstart = () => { if (pending === me) { api.talker = me; pending = null; } };
+      u.onend = u.onerror = () => { if (pending === me) pending = null; if (api.talker === me) api.talker = null; };
+      pending = me;
       synthApi.speak(u);
     } catch (e) { /* speech unavailable */ }
   }
@@ -455,7 +496,8 @@ export function createAudio(G) {
       try {
         const a = new window.Audio('voices/' + files[Math.floor(Math.random() * files.length)]);
         clip = a;
-        a.onended = () => { if (clip === a) clip = null; };
+        const me = { id: castId }; a.onplaying = () => { if (clip === a) api.talker = me; };
+        a.onended = a.onpause = () => { if (clip === a) clip = null; if (api.talker === me) api.talker = null; };
         const pr = a.play();
         if (pr && pr.catch) pr.catch(() => { if (clip === a) { clip = null; speak(castId, entry); } });
         return;
@@ -466,7 +508,7 @@ export function createAudio(G) {
 
   const api = {
     unlock, update, engine, step, horn, yelp, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder, wind,
-    say, stopSay, radio,
+    say, stopSay, radio, clap, crowd, talker: null,
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
     chime(k = 0) { if (ctx) { const t = ctx.currentTime, n = 79 + Math.min(k, 8) * 2; tone(hz(n), t, .16, 'triangle', .18); tone(hz(n + 7), t + .07, .3, 'sine', .14); } },
     muted: false,

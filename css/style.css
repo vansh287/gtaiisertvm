@@ -156,3 +156,5 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 @media (pointer:coarse) and (orientation:landscape){.tr-top{left:calc(50% + 40px);max-width:min(300px,36vw)}}
 @media (pointer:coarse) and (orientation:portrait){.tr-top{top:calc(176px + var(--sat));max-width:92vw}}
 .photo{position:fixed;inset:0;z-index:30;touch-action:none;cursor:grab}.photobar{position:absolute;left:50%;bottom:calc(12px + var(--sab,0px));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw}.photobar .tr-btn{min-width:48px}
+
+.quickrow{display:flex;flex-wrap:wrap;gap:6px}.quickrow .btn{flex:1 1 45%;font-size:14px;padding:4px 8px;min-height:36px;text-align:center}.loading .joke{opacity:.75;font-style:italic;font-size:15px;max-width:80vw;text-align:center}

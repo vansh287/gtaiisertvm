@@ -28,7 +28,7 @@ function dogs(G, R, group) {
   const list = ['anamudi', 'cdh1', 'lhc', 'ponmudi'].slice(0, n).map((id, i) => { const p = G.places[id], home = spot(id) || { x: p.x + 4, z: p.z + 3, h: R() * 6 }; return { x: home.x, z: home.z, h: home.h, home, state: 'rest', t: 0, cool: 8 + i * 7, run: 0, phase: 0, lie: 1, sit: 0, speed: 0 }; });
   function scare(d, p) {
     if (d.state === 'flee') { d.t = Math.max(d.t, 1); return; } d.state = 'flee'; d.t = 3 + R() * 2; d.cool = 40; d.run = Math.atan2(d.x - p.x, d.z - p.z) + (R() - .5) * .8;
-    const q = G.player.pos, dist = Math.hypot(d.x - q.x, d.z - q.z); if (dist < 45) G.audio.yelp?.(1 - dist / 45);
+    const q = G.player.pos, dist = Math.hypot(d.x - q.x, d.z - q.z); if (dist < 45) G.audio.yelp?.(1, d);
   }
   G.on('honk', at => { const p = at || G.player.pos; for (const d of list) if (Math.hypot(d.x - p.x, d.z - p.z) < 18) scare(d, p); });
   function go(d, x, z, speed, dt) {
