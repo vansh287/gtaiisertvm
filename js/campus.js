@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { canvas, tex, lerp, clamp, smooth, rng, inside, polyDist, area } from './tex.js';
 import { YARD } from './msb.js';
+// planted by js/nature.js with the campus trees: x, z, size
+export const GARDEN_TREES = [[-27, -30.5, .40], [-40.5, -41.5, .36], [-47, -40.5, .8], [-51, -37.5, .95], [-42.5, -28.5, .72], [-55, -35, .66], [-36, -27.5, .62], [-66, -44, .8], [-63, -37, .6]];
 
 // garden: the wedge between two roads south-east of the courts; bank: the slope from the west road up to the Mathematics and Administrative forecourt
 const GARDEN = [[-18, -20], [-45, -26], [-60, -31.5], [-73, -38], [-73, -74], [-60, -66], [-45, -56], [-30, -46], [-19, -35]];
@@ -20,7 +22,7 @@ export function levelSite(H, A, lines, pads) {
 }
 
 const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-const CREAM = col('#d9cfb4'), DARK = col('#181a1c'), WHITE = col('#e8e6df'), RUST = col('#74332a'), BARK = col('#4a3a2c'), LEAF = col('#3f6a26'), LAWN = col('#4a762a');
+const CREAM = col('#d9cfb4'), DARK = col('#181a1c'), WHITE = col('#e8e6df'), RUST = col('#74332a'), BARK = col('#4a3a2c'), LEAF = col('#3f6a26'), LAWN = col('#415f27');
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 class Mesher { constructor() { this.p = []; this.c = []; this.k = []; }
   tri(a, b, c, col, k = 0) { this.p.push(...a, ...b, ...c); this.c.push(...col, ...col, ...col); this.k.push(k, k, k); }
@@ -82,13 +84,7 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
   // eight sided seat
   for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 6.2832, x = OCT[0] + Math.cos(a) * 1.85, z = OCT[1] + Math.sin(a) * 1.85, y = H(x, z); M.box(x, z, a + Math.PI / 2, .8, .34, y - .4, y + .46, CREAM); M.box(OCT[0] + Math.cos(a) * 2.22, OCT[1] + Math.sin(a) * 2.22, a + Math.PI / 2, .94, .09, y - .4, y + .7, WHITE); if (i % 2) seats.push({ x: OCT[0] + Math.cos(a) * 1.95, z: OCT[1] + Math.sin(a) * 1.95, h: Math.atan2(Math.cos(a), Math.sin(a)) }); }
   P.circle(...OCT, 2.1);
-  // trees: a trunk, a few limbs and a loose crown of leaf cards
-  const tree = (x, z, h, r, n, lift = 0) => { const y = H(x, z) + lift, top = [x + (R() - .5), y + h, z + (R() - .5)]; M.beam([x, y - .3, z], top, h * .035, h * .018, BARK, 6); P.circle(x, z, h * .04 + .1);
-    for (let k = 0; k < 6; k++) { const a = k * 1.05 + R(), t = .55 + R() * .4, from = [lerp(x, top[0], t), y + h * t, lerp(z, top[2], t)], to = [x + Math.cos(a) * r * .7, y + h * (.85 + R() * .3), z + Math.sin(a) * r * .7]; M.beam(from, to, h * .014, .02, BARK, 3);
-      for (let i = 0; i < n / 6; i++) { const c = [to[0] + (R() - .5) * r * 1.1, to[1] + (R() - .5) * r * .7, to[2] + (R() - .5) * r * 1.1], s = .16 + R() * .2, q = R() * 6.3, u = [Math.cos(q) * s, (R() - .5) * s, Math.sin(q) * s], v = [-Math.sin(q) * s * .6, (R() - .5) * s * 1.6, Math.cos(q) * s * .6], k2 = .7 + R() * .7; M.quad(add(c, u, -1), add(c, v), add(c, u), add(c, v, -1), LEAF.map(e => e * k2)); } } };
   const few = G.lite ? .55 : 1;
-  tree(C[0][0], C[0][1], 3.4, 1.9, 420 * few); tree(ax, az, 3, 1.5, 300 * few, .04);
-  for (const [x, z, h] of [[-47, -40.5, 10], [-51, -37.5, 11.5], [-42.5, -28.5, 9], [-55, -35, 8], [-36, -27.5, 7.5], [-66, -44, 9.5], [-63, -37, 7]]) tree(x, z, h, h * .34, 380 * few);
   // black posts with warm globes
   const globe = (x, y, z, r) => { const p = (i, j) => { const a = i / 8 * 6.2832, e = (j / 4 - .5) * 3.1416, c = Math.cos(e) * r; return [x + Math.cos(a) * c, y + Math.sin(e) * r, z + Math.sin(a) * c]; }; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) glow.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), [1, 1, 1]); };
   for (const [x, z] of [[-21, -23], [-20.5, -30], [-24, -38], [-32.5, -27], [-33, -36], [-33, -47.5], [-41, -51.5], [-49.5, -48], [-48.5, -37], [-44.5, -26.5], [-55.5, -30], [-62, -41], [-52.5, -45.5], [-21, -34.5]]) { const y = H(x, z); M.beam([x, y - .2, z], [x, y + 3.1, z], .08, .05, DARK); M.box(x, z, 0, .14, .14, y - .1, y + .25, DARK); globe(x, y + 3.3, z, .2); M.box(x, z, 0, .12, .12, y + 3.5, y + 3.6, DARK); P.circle(x, z, .12); lamps.push([x, z, .75]); }

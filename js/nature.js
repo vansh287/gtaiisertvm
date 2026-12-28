@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Water } from 'three/addons/objects/Water.js';
 import { canvas, tex, normalFrom, rng, lerp, clamp, fbmField, polyDist, offset } from './tex.js';
+import { GARDEN_TREES } from './campus.js';
 import { AREA, isRoad, surf } from './terrain.js';
 import { pic } from './actors.js';
 const O = new THREE.Object3D(), Cc = new THREE.Color();
@@ -37,6 +38,7 @@ export function createNature(G, T) {
   const core = (x, z) => x > -290 && x < 250 && z > -350 && z < 400; const wet = offset(T.dam, 3);
   for (let z = -756; z < 516; z += step) for (let x = -756; x < 516; x += step) { const X = x + (R() - .5) * step * .9, Z = z + (R() - .5) * step * .9; if (!T.free(X, Z) || polyDist(wet, X, Z) < 1) continue; const d = dens(X, Z), c = core(X, Z), p = c ? .20 + d * .72 : .70 + d * .5; if (R() > p) { if (R() < (c ? .3 : .16)) put(X, Z, R() < (c ? .55 : .12) ? 4 : 3, .7 + R() * .9); continue; } const r = R(); put(X, Z, c ? (r < .5 ? 0 : r < .62 ? 1 : r < .84 ? 2 : r < .92 ? 4 : 3) : X < -330 && Z > -120 ? (r < .75 ? 1 : r < .9 ? 0 : 2) : (r < .62 ? 0 : r < .82 ? 1 : r < .92 ? 2 : 3), .72 + R() * .62); }
   for (const l of T.lines) if (isRoad(l.r.k)) for (let i = 3; i < l.P.length; i += 5) for (const s of [-1, 1]) { const a = l.P[i - 1], b = l.P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = b[0] + (b[1] - a[1]) / L * s * (l.hw + 3.2), z = b[1] - (b[0] - a[0]) / L * s * (l.hw + 3.2); if (core(x, z) && T.free(x, z) && R() < .5) put(x, z, R() < .6 ? 4 : 3, .75 + R() * .5); }
+  for (const [x, z, k] of GARDEN_TREES) put(x, z, 0, k);
   const inst = (g, m, L, cast) => { const n = new THREE.InstancedMesh(g, m, L.length); L.forEach((t, i) => { O.position.set(t[0], t[1] - .1, t[2]); O.rotation.set(0, t[4], 0); O.scale.setScalar(t[3]); O.updateMatrix(); n.setMatrixAt(i, O.matrix); n.setColorAt(i, Cc.setRGB(t[5] * (1 + t[6] * .22), t[5], t[5] * (.92 - t[6] * .2))); }); n.castShadow = cast; n.receiveShadow = true; n.computeBoundingSphere(); n.visible = false; if (!G.lite) group.add(n); return n; };
   const low = L => { const g = imp.clone(), n = new THREE.InstancedMesh(g, mImp, L.length); g.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(L.map(t => t[7] > 2 ? 0 : t[7])), 1)); L.forEach((t, i) => { const [w, h] = SIZE[t[7]]; O.position.set(t[0], t[1] - .15, t[2]); O.rotation.set(0, t[4], 0); O.scale.set(w * t[3], h * t[3], w * t[3]); O.updateMatrix(); n.setMatrixAt(i, O.matrix); n.setColorAt(i, Cc.setRGB(t[5] * (1 + t[6] * .22), t[5], t[5] * (.92 - t[6] * .2)).multiplyScalar(t[7] > 2 ? .8 : 1)); }); n.computeBoundingSphere(); n.receiveShadow = true; group.add(n); return n; };
   { // far trees are drawn in big batches; a chunk that turns into full trees is squeezed to nothing inside its batch
