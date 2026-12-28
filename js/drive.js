@@ -6,7 +6,7 @@ import { fuse } from './lean.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // wheelbase, gear tops as a share of top speed, pull in each gear
-const CAR = { auto: { L: 1.7, g: [.3, .58, 1], mul: [1.7, 1.4, 1.1], bonnet: [0, 1.34, 1.12], high: .24 }, jeep: { L: 2.25, g: [.2, .38, .6, 1], mul: [1.7, 1.45, 1.2, 1.05], bonnet: [0, 1.5, .62] }, hatch: { L: 2.29, g: [.22, .42, .66, 1], mul: [1.75, 1.45, 1.2, 1], bonnet: [0, 1.22, .92] }, saloon: { L: 2.68, g: [.24, .45, .68, 1], mul: [1.75, 1.45, 1.2, 1.05], bonnet: [0, 1.33, 1.02] } };
+const CAR = { auto: { L: 1.7, g: [.3, .58, 1], mul: [1.7, 1.4, 1.1], bonnet: [0, 1.34, 1.12], high: .24, cy: .17, cz: -.2 }, jeep: { L: 2.25, g: [.2, .38, .6, 1], mul: [1.7, 1.45, 1.2, 1.05], bonnet: [0, 1.5, .62] }, hatch: { L: 2.29, g: [.22, .42, .66, 1], mul: [1.75, 1.45, 1.2, 1], bonnet: [0, 1.22, .92] }, saloon: { L: 2.68, g: [.24, .45, .68, 1], mul: [1.75, 1.45, 1.2, 1.05], bonnet: [0, 1.33, 1.02] } };
 const VIEWS = ['Chase camera', 'Far camera', 'Bonnet camera', "Driver's seat"];
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 const CSS = `.touch.car .zone,.touch.car .stick{display:none}.touch.car.stk .zone,.touch.car.stk .stick{display:block}.touch.car .pad{display:none}
@@ -201,7 +201,7 @@ export function createDrive(G, ctx) {
   const ng = new THREE.BoxGeometry(.007, .068, .004).translate(0, .026, 0), nm = new THREE.MeshBasicMaterial({ color: '#ff5533' });
   for (const s of [-1, 1]) needles.push(part(gauges, ng, nm, s * .085, 0, .008));
   function fit(v) {
-    const s = SPEC[v.kind].seat; v.m.userData.body.add(cockpit); column.position.set(s[0], s[1] + .9, s[2] + .5); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02 + (CAR[v.kind].high || 0) * .8, s[2] + .62); dash.scale.x = v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08;
+    const s = SPEC[v.kind].seat, { cy = 0, cz = 0 } = CAR[v.kind]; v.m.userData.body.add(cockpit); column.position.set(s[0], s[1] + .9 + cy, s[2] + .5 + cz); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02 + cy, s[2] + .62 + cz); dash.scale.x = v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08;
   }
 
   /* ---------- camera ---------- */
@@ -214,7 +214,7 @@ export function createDrive(G, ctx) {
     if (!mine() || view < 2) return;
     const v = ride, P = CAR[v.kind], s = SPEC[v.kind].seat, body = v.m.userData.body; body.updateWorldMatrix(true, false);
     if (view === 2) eye.set(...P.bonnet); else eye.set(s[0], s[1] + 1.27 + (P.high || 0), s[2] - .02);
-    const look = wrap(yaw - v.h), y = view === 2 ? eye.y - .9 : eye.y - 2.2 - (pitch - .16) * 8;
+    const look = wrap(yaw - v.h), y = view === 2 ? eye.y - .9 : eye.y - 2.2 - (P.high || 0) * 7 - (pitch - .16) * 8;
     aim.set(eye.x + Math.sin(look) * 9, y, eye.z + Math.cos(look) * 9);
     body.localToWorld(eye); body.localToWorld(aim); camera.position.copy(eye); camera.lookAt(aim);
   }
@@ -251,7 +251,7 @@ export function createDrive(G, ctx) {
     rim.rotation.z = -turn;
     needles[0].rotation.z = 2.36 - clamp(sp * 3.6 / 80) * 4.71; needles[1].rotation.z = 2.36 - (.12 + .78 * v.rev) * 4.71;
     const seat = s.seat, H = G.player.human;
-    if (H.hands) { const t = clamp(turn, -.95, .95); for (let i = 0; i < 2; i++) { const a = (i ? Math.PI : 0) - t; hands[i].set(Math.cos(a) * .17, .9 + Math.sin(a) * .155, .47 - Math.sin(a) * .045); } H.hands(hands[0], hands[1]); }
+    if (H.hands) { const t = clamp(turn, -.95, .95); for (let i = 0; i < 2; i++) { const a = (i ? Math.PI : 0) - t; hands[i].set(Math.cos(a) * .17, .9 + (CAR[v.kind].cy || 0) + Math.sin(a) * .155, .47 + (CAR[v.kind].cz || 0) - Math.sin(a) * .045); } H.hands(hands[0], hands[1]); }
     // sound
     const rev = .12 + .88 * v.rev;
     G.audio.engine(v.kind, clamp(sp / s.max), v.thr, rev); G.audio.squeal?.(sliding && v.surf !== 'grass' && v.surf !== 'dirt' ? clamp((Math.abs(v.slip) - .08) * 2.5 + (v.br ? .35 : 0)) * (rain ? .4 : 1) : 0);
