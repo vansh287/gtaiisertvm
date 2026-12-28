@@ -37,6 +37,8 @@ class Mesher { constructor() { this.p = []; this.c = []; this.k = []; }
 export function createCampus(G) {
   const T = G.terrain, P = G.physics, H = (x, z) => T.heightAt(x, z), R = rng(77), uN = { value: 0 }, uT = { value: 0 };
   const sites = [{ x: -45, z: -45, g: new THREE.Group() }, { x: 80, z: -75, g: new THREE.Group() }]; for (const s of sites) G.scene.add(s.g);
+  // the ground and everything solid on both sites are one mesh each, so from a distance they cost two draws; small things show only near by
+  const still = { g: new THREE.Group() }; G.scene.add(still.g);
   const [garden, green] = sites, mesh = (site, geo, mat, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !!cast; m.receiveShadow = true; site.g.add(m); return m; };
   // lamp light is painted into the vertices, so the game needs no new lights
   const lamplit = m => { m.onBeforeCompile = s => { s.uniforms.uN = uN; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lit; varying float vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lit;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uN; varying float vL;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.5)*vL*uN;'); }; return m; };
@@ -63,7 +65,7 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
   ground.customProgramCacheKey = () => 'campus-ground';
 
   // ---------- garden
-  const GG = new Mesher(), M = new Mesher(), glow = new Mesher(), lamps = [], seats = [];
+  const GG = new Mesher(), M = new Mesher(), BG = GG, K = M, glow = new Mesher(), lamps = [], seats = [];
   const edge = (x, z) => { if (inside(GARDEN, x, z)) return [x, z]; let best, d = 1e9; GARDEN.forEach((a, i) => { const b = GARDEN[(i + 1) % GARDEN.length], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v), 0, 1), p = [a[0] + u * t, a[1] + v * t], e = Math.hypot(x - p[0], z - p[1]); if (e < d) { d = e; best = p; } }); return best; };
   for (let x = -74; x < -17; x++) for (let z = -75; z < -19; z++) { const c = [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]]; if (c.some(p => inside(GARDEN, ...p))) { const q = c.map(p => { const [a, b] = edge(...p); return [a, H(a, b) + .05, b]; }); GG.quad(...q, LAWN, 0); } }
   // the stepped ring: rises outwards from the middle, then slopes back to the lawn
@@ -115,12 +117,11 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
         for (const e of [-w - .1, 0, w + .1]) M.quad(o(s + e - (e ? .1 : .03), .2, .22), o(s + e - (e ? .1 : .03), e ? 2.3 : 2.3 + w, .22), o(s + e + (e ? .1 : .03), e ? 2.3 : 2.3 + w, .22), o(s + e + (e ? .1 : .03), .2, .22), e ? WHITE : DARK);
         const p = o(s, 0, 1.6); lamps.push([p[0], p[2], .5]); } });
     for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) M.tri(...[i, k, j].map(q => [Q[q][0], y + 4.0, Q[q][1]]), col('#2b2e2c')); }
-  mesh(garden, GG.geo(lamps), ground); mesh(garden, M.geo(lamps), solid, true);
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); mesh(garden, glow.geo(), glowMat);
 
   // ---------- green block: the grass bank, its stone wall, the pavement below and the trimmings on Biology
   const bio = G.data.buildings.find(b => /Biology/.test(b.n || '')), base = bio.base, TOPY = base + 4 * 3.35 + .5;
-  const BG = new Mesher(), K = new Mesher(), dry = [], bulbs = [], bulb = (p, k = 0) => { if (!G.lite || k || R() < .55) bulbs.push(...p, R()); };
+  const dry = lamps, bulbs = [], bulb = (p, k = 0) => { if (!G.lite || k || R() < .55) bulbs.push(...p, R()); };
   const foot = s => H(...road(s, WO)), wallTop = s => clamp(foot(s) + 2.5, foot(s) + .8, Math.max(foot(s) + .8, base - .4));
   const bankY = (s, o) => { const t = clamp((o - WO) / (TOP - WO), 0, 1); return Math.max(lerp(wallTop(s), base + .15, t), H(...road(s, o)) + .25); };
   const bp = (s, o, lift = 0) => { const [x, z] = road(s, o); return [x, bankY(s, o) + lift, z]; };
@@ -164,7 +165,7 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
     K.box(...c, ang, 7, 3.6, y - 7, y + .4, col('#8fa89a')); K.box(...c, ang, 6.8, 3.4, y + .4, y + 3.4, col('#d99a72')); K.box(...c, ang, 7.6, 4.2, y + 3.4, y + 3.8, col('#cfe0c8')); K.box(...c, ang, 7.6, 4.2, y + 3.8, y + 4.2, RUST);
     for (let s = -6.6; s <= 6.7; s += 1.65) { const [x, z] = o(s, 3.45); K.box(x, z, ang, .07, .08, y + .4, y + 3.4, WHITE); if (s < 6) { const q = (ds, h) => { const [px, pz] = o(s + ds, 3.43); return [px, y + h, pz]; }; K.quad(q(.1, .9), q(.1, 2.7), q(1.55, 2.7), q(1.55, .9), col('#16323a')); } }
     for (const [i, j] of [[[-7, -3.6], [7, -3.6]], [[7, -3.6], [7, 3.6]], [[7, 3.6], [-7, 3.6]], [[-7, 3.6], [-7, -3.6]]]) P.wall(...o(i[0], -i[1]), ...o(j[0], -j[1])); }
-  mesh(green, BG.geo(dry), ground); mesh(green, K.geo(dry), solid, true);
+  mesh(still, GG.geo(lamps), ground); const hard = mesh(still, M.geo(lamps), solid, true);
   // festival only: a green wash with slow blue and violet patterns, and every bulb in one call
   const washGeo = new THREE.BufferGeometry(); washGeo.setAttribute('position', new THREE.Float32BufferAttribute(wash.p, 3)); washGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wash.u, 2));
   const washMat = new THREE.ShaderMaterial({ uniforms: { uT }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -191,13 +192,13 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
 
   // ---------- festival nights: the first one you see, then every third
   let nights = 0, told = false, was = false, fest = false; try { nights = +localStorage.getItem('mm-nights') || 0; told = !!localStorage.getItem('mm-fest'); } catch { }
-  const api = { get offer() { return offer; }, get seated() { return !!seat; }, get festival() { return fest; }, set festival(v) { fest = v; }, seats, sitters, stand,
+  const api = { sites: [...sites, still], get offer() { return offer; }, get seated() { return !!seat; }, get festival() { return fest; }, set festival(v) { fest = v; }, seats, sitters, stand,
     floor(x, z) { if (x < -74 || x > 106 || z < -100 || z > 2) return null; if (Math.abs(x - ax) < ar && Math.abs(z - az) < ar) return floorAt(x, z); const dx = x - 30.9, dz = z + 79.4, s = dx * RD[0] + dz * RD[1], o = dx * RN[0] + dz * RN[1]; return s > S0 && s < S1 && o > WO && o < TOP ? bankY(s, o) : null; },
     update(dt) {
       time += dt; uT.value = time % 3600; const S = G.state, p = G.player, night = !!S.night;
       if (night && !was) { nights++; fest = nights % 3 === 1; try { localStorage.setItem('mm-nights', nights); } catch { } } if (!night) fest = false; was = night;
       uN.value = night ? 1 : 0; glowMat.color.set(night ? '#ffd596' : '#8d918c');
-      const cam = G.camera.position; for (const s of sites) s.g.visible = !p.inside && Math.hypot(cam.x - s.x, cam.z - s.z) < (s === green ? 260 : 230);
+      const cam = G.camera.position, dg = Math.hypot(cam.x - garden.x, cam.z - garden.z), db = Math.hypot(cam.x - green.x, cam.z - green.z); garden.g.visible = !p.inside && dg < 100; green.g.visible = !p.inside && db < 150; still.g.visible = !p.inside && Math.min(dg, db) < 480; hard.castShadow = Math.min(dg, db) < 90;
       lights.visible = washMesh.visible = fest && night; uH.value = G.renderer.domElement.height;
       if (fest && night && !told && G.ui.playing && !p.inside) { told = true; G.ui.subtitle('Campus', "Festival lights by the Biology block. Electricity bill: next semester's problem.", 6); try { localStorage.setItem('mm-fest', '1'); } catch { } }
       offer = null;
