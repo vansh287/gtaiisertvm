@@ -6,7 +6,7 @@ import { fuse } from './lean.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // wheelbase, gear tops as a share of top speed, pull in each gear
-const CAR = { auto: { L: 1.7, g: [.3, .58, 1], mul: [1.7, 1.4, 1.1], bonnet: [0, 1.34, 1.12], wx: 0 }, jeep: { L: 2.25, g: [.2, .38, .6, 1], mul: [1.7, 1.45, 1.2, 1.05], bonnet: [0, 1.5, .62], wx: -.36 }, hatch: { L: 2.29, g: [.22, .42, .66, 1], mul: [1.75, 1.45, 1.2, 1], bonnet: [0, 1.22, .92], wx: -.34 }, saloon: { L: 2.68, g: [.24, .45, .68, 1], mul: [1.75, 1.45, 1.2, 1.05], bonnet: [0, 1.33, 1.02], wx: -.34 } };
+const CAR = { auto: { L: 1.7, g: [.3, .58, 1], mul: [1.7, 1.4, 1.1], bonnet: [0, 1.34, 1.12], high: .24 }, jeep: { L: 2.25, g: [.2, .38, .6, 1], mul: [1.7, 1.45, 1.2, 1.05], bonnet: [0, 1.5, .62] }, hatch: { L: 2.29, g: [.22, .42, .66, 1], mul: [1.75, 1.45, 1.2, 1], bonnet: [0, 1.22, .92] }, saloon: { L: 2.68, g: [.24, .45, .68, 1], mul: [1.75, 1.45, 1.2, 1.05], bonnet: [0, 1.33, 1.02] } };
 const VIEWS = ['Chase camera', 'Far camera', 'Bonnet camera', "Driver's seat"];
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 const CSS = `.touch.car .zone,.touch.car .stick{display:none}.touch.car.stk .zone,.touch.car.stk .stick{display:block}.touch.car .pad{display:none}
@@ -176,7 +176,7 @@ export function createDrive(G, ctx) {
   const glows = new THREE.Points(gg, new THREE.PointsMaterial({ size: .55, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); glows.frustumCulled = false; glows.visible = false; G.scene.add(glows);
   const LAMP = { auto: [[.27, .72, 1.08], [.52, .74, -1.23]], jeep: [[.48, .83, 1.79], [.6, .86, -1.83]], hatch: [[.48, .67, 1.76], [.57, .86, -1.8]], saloon: [[.5, .76, 2.08], [.5, .72, -2.11]] };
   const BX = 6, BZ = 9, beamG = new THREE.PlaneGeometry(1, 1, BX, BZ), bp = beamG.attributes.position, buv = beamG.attributes.uv;
-  const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, side: THREE.DoubleSide, map: tex(canvas(64, 128, g => { for (let y = 0; y < 128; y++) { const k = y / 127, a = Math.min(1, (1 - k) * 5) * k ** .7, q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, y, 64, 1); } }), { repeat: false }) })); beam.frustumCulled = false; beam.visible = false; G.scene.add(beam);
+  const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, side: THREE.DoubleSide, map: tex(canvas(64, 128, g => { for (let y = 0; y < 128; y++) { const k = y / 127, a = Math.min(1, (1 - k) * 5) * k ** .7, q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, y, 64, 1); } }), { repeat: false }) })); beam.frustumCulled = false; beam.visible = false; G.scene.add(beam);
   const lit = () => lightsOn ?? !!(G.state.night || G.state.rain);
   function lights() { lightsOn = !lit(); G.ui.toast('Headlights ' + (lightsOn ? 'on' : 'off')); }
   function lamps(v) {
@@ -201,7 +201,7 @@ export function createDrive(G, ctx) {
   const ng = new THREE.BoxGeometry(.007, .068, .004).translate(0, .026, 0), nm = new THREE.MeshBasicMaterial({ color: '#ff5533' });
   for (const s of [-1, 1]) needles.push(part(gauges, ng, nm, s * .085, 0, .008));
   function fit(v) {
-    const s = SPEC[v.kind].seat; v.m.userData.body.add(cockpit); column.position.set(s[0], s[1] + .9, s[2] + .5); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02, s[2] + .62); dash.scale.x = v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08;
+    const s = SPEC[v.kind].seat; v.m.userData.body.add(cockpit); column.position.set(s[0], s[1] + .9, s[2] + .5); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02 + (CAR[v.kind].high || 0) * .8, s[2] + .62); dash.scale.x = v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08;
   }
 
   /* ---------- camera ---------- */
@@ -213,7 +213,7 @@ export function createDrive(G, ctx) {
   function cam(camera, yaw, pitch) {
     if (!mine() || view < 2) return;
     const v = ride, P = CAR[v.kind], s = SPEC[v.kind].seat, body = v.m.userData.body; body.updateWorldMatrix(true, false);
-    if (view === 2) eye.set(...P.bonnet); else eye.set(s[0], s[1] + 1.27, s[2] - .02);
+    if (view === 2) eye.set(...P.bonnet); else eye.set(s[0], s[1] + 1.27 + (P.high || 0), s[2] - .02);
     const look = wrap(yaw - v.h), y = view === 2 ? eye.y - .9 : eye.y - 2.2 - (pitch - .16) * 8;
     aim.set(eye.x + Math.sin(look) * 9, y, eye.z + Math.cos(look) * 9);
     body.localToWorld(eye); body.localToWorld(aim); camera.position.copy(eye); camera.lookAt(aim);
