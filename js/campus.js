@@ -1,14 +1,15 @@
-// The round garden beside the cafe and the green science block with its festival lights, both laid out from photos. Where they stand is a best guess.
+// The round garden beside the cafe, and the festival bank below the Administrative Complex, laid out from photos. Where they stand is a best guess.
 import * as THREE from 'three';
-import { canvas, tex, lerp, clamp, smooth, rng, inside, polyDist, segDist, offset, area } from './tex.js';
+import { canvas, tex, lerp, clamp, smooth, rng, inside, polyDist, area } from './tex.js';
+import { YARD } from './msb.js';
 
-// garden: the wedge between two roads south-east of the courts; bank: the slope between the Biology block and the road below it
+// garden: the wedge between two roads south-east of the courts; bank: the slope from the west road up to the Mathematics and Administrative forecourt
 const GARDEN = [[-18, -20], [-45, -26], [-60, -31.5], [-73, -38], [-73, -74], [-60, -66], [-45, -56], [-30, -46], [-19, -35]];
-const RD = [.758, .652], RN = [.652, -.758], road = (s, o) => [30.9 + RD[0] * s + RN[0] * o, -79.4 + RD[1] * s + RN[1] * o]; // s along the road, o metres towards the block
-const S0 = 17, S1 = 80, WO = 5.6, TOP = 21.5;
-const BANK = [road(S0, 3), road(S1, 3), road(S1, TOP), road(S0, TOP)];
+const RD = [-.49, .872], RN = [.872, .49], road = (s, o) => [-229.1 + RD[0] * s + RN[0] * o, -230 + RD[1] * s + RN[1] * o]; // s along the west road, o metres towards the building
+const S0 = 1, S1 = 32, WO = 5.6;
+const BANK = [road(S0, 3), road(S1, 3), road(S1, 28), road(12, 28), road(3, 17), road(S0, 14)];
 export const SITES = [GARDEN, BANK];
-export const onSite = (x, z) => x > -74 && x < 106 && z > -76 && z < 2 && SITES.some(P => inside(P, x, z));
+export const onSite = (x, z) => x > -255 && x < -17 && z > -245 && z < -18 && SITES.some(P => inside(P, x, z));
 // the garden is graded to one gentle plane, like a building pad, fading out before the roads
 export function levelSite(H, A, lines, pads) {
   const cake = pads.find(b => b.n === 'Cake World'); if (!cake) return; const b = cake.base, near = [];
@@ -36,10 +37,10 @@ class Mesher { constructor() { this.p = []; this.c = []; this.k = []; }
 
 export function createCampus(G) {
   const T = G.terrain, P = G.physics, H = (x, z) => T.heightAt(x, z), R = rng(77), uN = { value: 0 }, uT = { value: 0 };
-  const sites = [{ x: -45, z: -45, g: new THREE.Group() }, { x: 80, z: -75, g: new THREE.Group() }]; for (const s of sites) G.scene.add(s.g);
+  const sites = [{ x: -45, z: -45, g: new THREE.Group() }, { x: -228, z: -212, g: new THREE.Group() }]; for (const s of sites) G.scene.add(s.g);
   // the ground and everything solid on both sites are one mesh each, so from a distance they cost two draws; small things show only near by
   const still = { g: new THREE.Group() }; G.scene.add(still.g);
-  const [garden, green] = sites, mesh = (site, geo, mat, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !!cast; m.receiveShadow = true; site.g.add(m); return m; };
+  const [garden, fete] = sites, mesh = (site, geo, mat, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !!cast; m.receiveShadow = true; site.g.add(m); return m; };
   // lamp light is painted into the vertices, so the game needs no new lights
   const lamplit = m => { m.onBeforeCompile = s => { s.uniforms.uN = uN; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lit; varying float vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lit;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uN; varying float vL;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.5)*vL*uN;'); }; return m; };
   const solid = lamplit(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 })); solid.customProgramCacheKey = () => 'campus-solid';
@@ -94,8 +95,9 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
   // the dry joke
   const signAt = [-23.5, -23.6], signY = H(...signAt);
   { const [x, z] = signAt; for (const s of [-.6, .6]) { const px = x + s * .5 - .07, pz = z - s * .86 - .04; M.beam([px, signY - .2, pz], [px, signY + 1.2, pz], .04, .04, DARK); }
+    M.box(x - .02, z - .012, 1.05 + Math.PI, .76, .008, signY + .87, signY + 1.63, col('#2f4a2c'));
     const c = canvas(512, 256, g => { g.fillStyle = '#e9e0c4'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#2f4a2c'; g.lineWidth = 12; g.strokeRect(8, 8, 496, 240); g.fillStyle = '#2f4a2c'; g.textAlign = 'center'; g.font = '700 46px Georgia,serif'; g.fillText('AMPHITHEATRE', 256, 70); g.font = '32px Georgia,serif'; g.fillText('Capacity: 200.', 256, 128); g.fillText('Audience so far: one monkey,', 256, 172); g.fillText('and it left early.', 256, 214); });
-    const m = mesh(garden, new THREE.PlaneGeometry(1.5, .75), new THREE.MeshStandardMaterial({ map: tex(c, { repeat: false }), side: THREE.DoubleSide, roughness: .6 })); m.position.set(x, signY + 1.25, z); m.rotation.y = 1.05; P.circle(x, z, .35); }
+    const m = mesh(garden, new THREE.PlaneGeometry(1.5, .75), new THREE.MeshStandardMaterial({ map: tex(c, { repeat: false }), roughness: .6 })); m.position.set(x, signY + 1.25, z); m.rotation.y = 1.05; P.circle(x, z, .35); }
   // the road on the upper side: brick pavement and a white post-and-rail fence, open in front of the cafe door
   const lineAt = (l, x0, x1) => { const out = []; for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 1.25); for (let k = 0; k < n; k++) { const x = lerp(a[0], b[0], k / n), z = lerp(a[1], b[1], k / n); if (x >= x0 && x <= x1) out.push([x, z]); } } return out; };
   const upper = [[-87.4, -90.8], [-30.2, -52.7], [-13, -37.5]], nrm = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
@@ -119,14 +121,16 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
     for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) M.tri(...[i, k, j].map(q => [Q[q][0], y + 4.0, Q[q][1]]), col('#2b2e2c')); }
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); mesh(garden, glow.geo(), glowMat);
 
-  // ---------- green block: the grass bank, its stone wall, the pavement below and the trimmings on Biology
-  const bio = G.data.buildings.find(b => /Biology/.test(b.n || '')), base = bio.base, TOPY = base + 4 * 3.35 + .5;
-  const dry = lamps, bulbs = [], bulb = (p, k = 0) => { if (!G.lite || k || R() < .55) bulbs.push(...p, R()); };
+  // ---------- below the Administrative Complex: the grass bank, its stone wall and the pavement along the west road
+  const msb = G.data.buildings.find(b => /Mathematics/.test(b.n || '')), base = msb.base;
+  const BG = GG, K = M, dry = lamps, bulbs = [], bulb = (p, k = 0) => { if (!G.lite || k || R() < .55) bulbs.push(...p, R()); };
+  const tops = []; for (let s = S0; s <= S1; s++) { let o = 9; while (o < 27 && !inside(msb.p, ...road(s, o + .5)) && !inside(YARD.p, ...road(s, o + .5))) o += .5; tops.push(o); }
+  const TOP = s => { const q = clamp(s - S0, 0, tops.length - 1.001), i = q | 0; return lerp(tops[i], tops[i + 1], q - i); };
   const foot = s => H(...road(s, WO)), wallTop = s => clamp(foot(s) + 2.5, foot(s) + .8, Math.max(foot(s) + .8, base - .4));
-  const bankY = (s, o) => { const t = clamp((o - WO) / (TOP - WO), 0, 1); return Math.max(lerp(wallTop(s), base + .15, t), H(...road(s, o)) + .25); };
+  const bankY = (s, o) => { const t = clamp((o - WO) / (TOP(s) - WO), 0, 1); return Math.max(lerp(wallTop(s), base - .04, t), H(...road(s, o)) + .25 * (1 - smooth(.8, 1, t))); };
   const bp = (s, o, lift = 0) => { const [x, z] = road(s, o); return [x, bankY(s, o) + lift, z]; };
-  for (let s = S0; s < S1; s += 1.5) { const e = Math.min(S1, s + 1.5);
-    for (let k = 0; k < 10; k++) { const o0 = lerp(WO, TOP, k / 10), o1 = lerp(WO, TOP, (k + 1) / 10); BG.quad(bp(s, o0), bp(e, o0), bp(e, o1), bp(s, o1), col('#2c5a1c'), 3); }
+  for (let s = S0; s < S1; s += 1) { const e = Math.min(S1, s + 1);
+    for (let k = 0; k < 12; k++) { const o = (t, f) => bp(t, lerp(WO, TOP(t), f / 12)); BG.quad(o(s, k), o(e, k), o(e, k + 1), o(s, k + 1), col('#2c5a1c'), 3); }
     // split stone wall: courses of uneven grey blocks and a red coping
     const g = (t, y, o = WO) => { const [x, z] = road(t, o); return [x, y, z]; }, h0 = wallTop(s) - foot(s), h1 = wallTop(e) - foot(e);
     for (let j = 0; j < 12; j++) { let t = s; while (t < e - .02) { const u = Math.min(e, t + .3 + R() * .7), v = R(), f = q => (q - s) / (e - s), y = (q, r) => lerp(foot(s), foot(e), f(q)) + lerp(h0, h1, f(q)) * r; const c = [.085, .08, .072].map(x => x * (.55 + v * 2.1));
@@ -134,50 +138,32 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
     K.quad(g(s, foot(s) - .4, WO + .02), g(s, wallTop(s), WO + .02), g(e, wallTop(e), WO + .02), g(e, foot(e) - .4, WO + .02), DARK);
     K.quad(g(s, wallTop(s) + .14, WO - .2), g(s, wallTop(s) + .14, WO + .3), g(e, wallTop(e) + .14, WO + .3), g(e, wallTop(e) + .14, WO - .2), RUST); K.quad(g(s, wallTop(s) - .06, WO - .2), g(s, wallTop(s) + .14, WO - .2), g(e, wallTop(e) + .14, WO - .2), g(e, wallTop(e) - .06, WO - .2), RUST);
     P.wall(...road(s, WO), ...road(e, WO)); }
-  for (const s of [S0, S1]) { for (let k = 0; k < 10; k++) { const o0 = lerp(WO, TOP, k / 10), o1 = lerp(WO, TOP, (k + 1) / 10), [x, z] = road(s, o0), [x1, z1] = road(s, o1); K.quad([x, H(x, z) - .3, z], bp(s, o0), bp(s, o1), [x1, H(x1, z1) - .3, z1], col('#6c6c66')); } P.wall(...road(s, WO), ...road(s, TOP - 1)); }
+  for (const s of [S0, S1]) { for (let k = 0; k < 10; k++) { const o0 = lerp(WO, TOP(s), k / 10), o1 = lerp(WO, TOP(s), (k + 1) / 10), [x, z] = road(s, o0), [x1, z1] = road(s, o1); K.quad([x, H(x, z) - .3, z], bp(s, o0), bp(s, o1), [x1, H(x1, z1) - .3, z1], col('#6c6c66')); } P.wall(...road(s, WO), ...road(s, TOP(s) - 1.5)); }
   // chequered pavement, a grass strip and green and yellow kerb stones along the road
-  for (let s = 10; s < 80; s += 1.25) { const q = (t, o) => { const [x, z] = road(t, o); return [x, H(x, z) + .08, z]; }, e = Math.min(80, s + 1.25);
+  for (let s = -2; s < S1; s += 1.25) { const q = (t, o) => { const [x, z] = road(t, o); return [x, H(x, z) + .08, z]; }, e = Math.min(S1, s + 1.25);
     BG.quad(q(s, 3.05), q(e, 3.05), q(e, 4.55), q(s, 4.55), col('#999'), 1); BG.quad(q(s, 4.55), q(e, 4.55), q(e, WO), q(s, WO), col('#2c5a1c'), 3);
-    const [x, z] = road((s + e) / 2, 2.93), y = H(x, z); K.box(x, z, Math.atan2(RD[1], RD[0]), (e - s) / 2 - .02, .15, y - .2, y + .2, col(Math.round((s - 10) / 1.25) % 2 ? '#e8bd22' : '#1f7a4a')); }
+    const [x, z] = road((s + e) / 2, 2.93), y = H(x, z); K.box(x, z, Math.atan2(RD[1], RD[0]), (e - s) / 2 - .02, .15, y - .2, y + .2, col(Math.round((s + 2) / 1.25) % 2 ? '#e8bd22' : '#1f7a4a')); }
   // young palms in the grass strip, spiralled with lights
-  for (let s = 22; s < 79; s += 11) { const [x, z] = road(s, 5), y = H(x, z), h = 4.6 + R() * 1.4, top = [x, y + h, z]; K.beam([x, y - .2, z], top, .13, .08, col('#5d5340'), 6); P.circle(x, z, .2);
+  for (let s = 4; s < S1; s += 8.5) { const [x, z] = road(s, 5), y = H(x, z), h = 4.6 + R() * 1.4, top = [x, y + h, z]; K.beam([x, y - .2, z], top, .13, .08, col('#5d5340'), 6); P.circle(x, z, .2);
     for (let k = 0; k < 9; k++) { const a = k * .7 + R(), L = 1.7 + R() * .8; let p = top; for (let i = 1; i <= 5; i++) { const t = i / 5, q = [x + Math.cos(a) * L * t, y + h + Math.sin(t * 2.5) * .9 - t * t * .5, z + Math.sin(a) * L * t], w = (1 - t * .75) * .34, sx = -Math.sin(a) * w, sz = Math.cos(a) * w; K.tri(p, [(p[0] + q[0]) / 2 + sx, (p[1] + q[1]) / 2 - .18, (p[2] + q[2]) / 2 + sz], q, LEAF); K.tri(p, q, [(p[0] + q[0]) / 2 - sx, (p[1] + q[1]) / 2 - .18, (p[2] + q[2]) / 2 - sz], LEAF.map(e => e * 1.3)); p = q; if (k % 2 === 0) bulb(q, 1); } }
     for (let i = 0; i < 56; i++) { const t = i / 56, a = i * .55, r = .3 + .2 * Math.sin(i * .3); bulb([x + Math.cos(a) * r, y + .3 + t * (h - .4), z + Math.sin(a) * r], 1); } }
   // bollard lamps on the bank
-  for (const s of [30, 52, 72]) { const p = bp(s, WO + 2.2); K.beam(p, add(p, [0, .9, 0]), .09, .09, DARK); K.box(p[0], p[2], 0, .13, .13, p[1] + .9, p[1] + 1.15, col('#e9d9a8')); dry.push([p[0], p[2], .9]); }
+  for (const s of [8, 17, 27]) { const p = bp(s, WO + 2.2); K.beam(p, add(p, [0, .9, 0]), .09, .09, DARK); K.box(p[0], p[2], 0, .13, .13, p[1] + .9, p[1] + 1.15, col('#e9d9a8')); dry.push([p[0], p[2], .9]); }
   // rows of bulbs running down the grass
-  for (let s = S0 + 1; s < S1 + 6; s += 1.3) for (let k = 0; k < 48; k++) { const t = k / 47, q = s - t * 8, o = lerp(WO + .5, TOP - 2.5, t); if (q > S0 + .3 && q < S1 - .3) bulb(bp(q, o, .12)); }
-  // on the block itself: brackets and a wider tiled eave, the tall dark window, the red grille wall and the low glass wing
-  const Q = area(bio.p) < 0 ? [...bio.p].reverse() : bio.p.map(p => [...p]);
-  for (let i = 0; i < Q.length && Q.length > 4; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 9) { Q[i] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; Q.splice((i + 1) % Q.length, 1); i--; } }
-  const E0 = offset(Q, 1.3), E1 = offset(Q, 2.5), wash = { p: [], u: [] };
-  Q.forEach((a, i) => { const j = (i + 1) % Q.length, b = Q[j], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) return; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [u[1], -u[0]], o = (s, y, d) => [a[0] + u[0] * s + n[0] * d, y, a[1] + u[1] * s + n[1] * d];
-    const y0 = TOPY - .45; K.quad([E0[i][0], y0 + .06, E0[i][1]], [E1[i][0], y0 - .4, E1[i][1]], [E1[j][0], y0 - .4, E1[j][1]], [E0[j][0], y0 + .06, E0[j][1]], col('#8c3f2c')); K.quad([E1[i][0], y0 - .4, E1[i][1]], [E1[i][0], y0 - .56, E1[i][1]], [E1[j][0], y0 - .56, E1[j][1]], [E1[j][0], y0 - .4, E1[j][1]], col('#c9d8c4'));
-    for (let s = 2; s < L - 1; s += 3.4) { K.beam(o(s, TOPY - 2.3, .05), o(s, y0 - .42, 2.2), .07, .07, WHITE, 4); K.beam(o(s, y0 - .5, .05), o(s, y0 - .5, 2.2), .05, .05, WHITE, 4); }
-    if (n[0] * -.82 + n[1] * -.57 < .9 && n[0] * -.64 + n[1] * .77 < .9) return; const up = base - 3; const w = [o(0, up, .34), o(0, TOPY - .6, .34), o(L, TOPY - .6, .34), o(L, up, .34)]; for (const [k, s, v] of [[0, 0, 0], [1, 0, 1], [2, L, 1], [0, 0, 0], [2, L, 1], [3, L, 0]]) { wash.p.push(...w[k]); wash.u.push(s + i * 37, v); }
-    if (n[1] < 0) { const s = L * .36, q = (ds, y, d = .3) => o(s + ds, y, d); K.quad(q(-1.1, base + 1), q(-1.1, TOPY - .8), q(1.1, TOPY - .8), q(1.1, base + 1), col('#0d1718')); for (let y = base + 1; y < TOPY - .7; y += 1.1) K.quad(q(-1.1, y, .36), q(-1.1, y + .08, .36), q(1.1, y + .08, .36), q(1.1, y, .36), col('#6e8a80')); for (const e of [-1.1, 0, 1.1]) K.quad(q(e - .06, base + 1, .38), q(e - .06, TOPY - .8, .38), q(e + .06, TOPY - .8, .38), q(e + .06, base + 1, .38), col('#6e8a80')); } });
-  { const a = road(56, 16.5), b = road(88, 16.5), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(RD[1], RD[0]), y = Math.min(bankY(56, 16.5), bankY(80, 16.5)) - .3, o = s => road(56 + s, 16.5);
-    K.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ang, L / 2, .25, y - 3, y + 1.5, col('#a5604a')); for (const h of [2.4, 3.3, 4.2]) K.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ang, L / 2, .2, y + h, y + h + (h > 4 ? .55 : .14), RUST);
-    for (let s = 0; s <= L; s += 1.6) { const [x, z] = o(s); K.box(x, z, ang, .14, .24, y + 1.5, y + 4.2, RUST); K.box(...o(s + .7), ang, .05, .1, y + 1.5, y + 4.2, col('#cfc4ae')); }
-    for (let s = .4; s < L; s += 1.3) for (let h = .4; h < 4.6; h += .34) { const [x, z] = road(56 + s, 16.1); bulb([x, y + h + Math.sin(s * 9) * .08, z]); }
-    P.wall(...a, ...b); dry.push([...o(8), .5]); }
-  { const n = [-.82, -.57], u = [-.57, .82], c = [86.5 + n[0] * 5, -115.8 + n[1] * 5], ang = Math.atan2(u[1], u[0]), y = base, o = (s, d) => [c[0] + u[0] * s + n[0] * d, c[1] + u[1] * s + n[1] * d];
-    K.box(...c, ang, 7, 3.6, y - 7, y + .4, col('#8fa89a')); K.box(...c, ang, 6.8, 3.4, y + .4, y + 3.4, col('#d99a72')); K.box(...c, ang, 7.6, 4.2, y + 3.4, y + 3.8, col('#cfe0c8')); K.box(...c, ang, 7.6, 4.2, y + 3.8, y + 4.2, RUST);
-    for (let s = -6.6; s <= 6.7; s += 1.65) { const [x, z] = o(s, 3.45); K.box(x, z, ang, .07, .08, y + .4, y + 3.4, WHITE); if (s < 6) { const q = (ds, h) => { const [px, pz] = o(s + ds, 3.43); return [px, y + h, pz]; }; K.quad(q(.1, .9), q(.1, 2.7), q(1.55, 2.7), q(1.55, .9), col('#16323a')); } }
-    for (const [i, j] of [[[-7, -3.6], [7, -3.6]], [[7, -3.6], [7, 3.6]], [[7, 3.6], [-7, 3.6]], [[-7, 3.6], [-7, -3.6]]]) P.wall(...o(i[0], -i[1]), ...o(j[0], -j[1])); }
+  for (let s = S0 + 1; s < S1 + 6; s += 1.2) for (let k = 0; k < 48; k++) { const t = k / 47, q = s - t * 7; if (q > S0 + .3 && q < S1 - .3) bulb(bp(q, lerp(WO + .5, TOP(q) - 1.5, t), .12)); }
+  // the long low red-brown grille wall at the right hand end of the bank
+  { const O = 17, s0 = 20, a = road(s0, O), b = road(S1, O), L = S1 - s0, ang = Math.atan2(RD[1], RD[0]), y = Math.min(bankY(s0, O), bankY(S1, O)) - .2;
+    K.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ang, L / 2, .25, y - 1.5, y + .7, col('#a5604a')); for (const h of [1.3, 2.0, 2.7]) K.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ang, L / 2, .2, y + h, y + h + (h > 2.5 ? .4 : .12), RUST);
+    for (let s = 0; s <= L; s += 1.5) { K.box(...road(s0 + s, O), ang, .13, .24, y + .7, y + 2.7, RUST); if (s + .7 < L) K.box(...road(s0 + s + .7, O), ang, .05, .1, y + .7, y + 2.7, col('#cfc4ae')); }
+    for (let s = .4; s < L; s += 1.1) for (let h = .3; h < 3.1; h += .3) { const [x, z] = road(s0 + s, O - .4); bulb([x, y + h + Math.sin(s * 9) * .07, z]); }
+    P.wall(...a, ...b); dry.push([...road(26, O - 1), .5]); }
   mesh(still, GG.geo(lamps), ground); const hard = mesh(still, M.geo(lamps), solid, true);
-  // festival only: a green wash with slow blue and violet patterns, and every bulb in one call
-  const washGeo = new THREE.BufferGeometry(); washGeo.setAttribute('position', new THREE.Float32BufferAttribute(wash.p, 3)); washGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wash.u, 2));
-  const washMat = new THREE.ShaderMaterial({ uniforms: { uT }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform float uT; varying vec2 v; void main(){ float x=v.x+sin(uT*.11)*3., y=v.y*16.; vec3 c=vec3(.02,.2,.07)*(1.1-v.y*.55)*(.75+.25*sin(v.x*1.55));
-      vec2 q=vec2(mod(x,17.)-8.5, y-9.-sin(uT*.23+floor(x/17.)*2.3)*2.5); float r=length(q), a=atan(q.y,q.x)+uT*.14; float k=floor(r/.9)*4.+4., u=(fract(a*k/6.2832)-.5)*6.2832*max(r,.3)/k; float pet=smoothstep(.34,.2,length(vec2(u*1.5,(fract(r/.9)-.5)*.9)))*smoothstep(4.6,3.,r)*step(.7,r);
-      c+=mix(vec3(.05,.1,.75),vec3(.4,.12,.65),.5+.5*sin(uT*.17+floor(x/17.)*1.7))*pet; gl_FragColor=vec4(c,1.); }` });
-  const washMesh = mesh(green, washGeo, washMat); washMesh.receiveShadow = false;
+  // festival only: every bulb in one call (the green floodlight on the walls is done by msb.js)
   const bg = new THREE.BufferGeometry(), bn = bulbs.length / 4, bpos = new Float32Array(bn * 3), ph = new Float32Array(bn); for (let i = 0; i < bn; i++) { bpos.set(bulbs.slice(i * 4, i * 4 + 3), i * 3); ph[i] = bulbs[i * 4 + 3]; }
   bg.setAttribute('position', new THREE.BufferAttribute(bpos, 3)); bg.setAttribute('ph', new THREE.BufferAttribute(ph, 1)); bg.computeBoundingSphere(); const uH = { value: 700 };
   const lights = new THREE.Points(bg, new THREE.ShaderMaterial({ uniforms: { uT, uH }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute float ph; uniform float uT,uH; varying float vB; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; vB=.75+.25*sin(uT*(1.5+ph*2.5)+ph*40.); gl_PointSize=clamp(.15*uH/-m.z,1.6,11.); }`,
     fragmentShader: 'varying float vB; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.15,d); gl_FragColor=vec4(mix(vec3(1.,.62,.2),vec3(1.,.95,.75),smoothstep(.5,0.,d))*vB*a,1.); }' }));
-  green.g.add(lights);
+  fete.g.add(lights);
 
   // ---------- people on the benches
   const sitters = [], want = [0, 1];
@@ -191,16 +177,16 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
   const sit = s => { seat = s; if (time - rest > 60) { rest = time; G.state.caffeine = clamp(G.state.caffeine + 4, 0, 100); G.ui.toast('You sit. Nothing is due for one whole minute. Calm, and caffeine +4.'); } };
 
   // ---------- festival nights: the first one you see, then every third
-  let nights = 0, told = false, was = false, fest = false; try { nights = +localStorage.getItem('mm-nights') || 0; told = !!localStorage.getItem('mm-fest'); } catch { }
+  let nights = 0, told = false, was = false, fest = false; const uF = G.festU ||= { value: 0 }, uFT = G.festT ||= { value: 0 }; try { nights = +localStorage.getItem('mm-nights') || 0; told = !!localStorage.getItem('mm-fest'); } catch { }
   const api = { sites: [...sites, still], get offer() { return offer; }, get seated() { return !!seat; }, get festival() { return fest; }, set festival(v) { fest = v; }, seats, sitters, stand,
-    floor(x, z) { if (x < -74 || x > 106 || z < -100 || z > 2) return null; if (Math.abs(x - ax) < ar && Math.abs(z - az) < ar) return floorAt(x, z); const dx = x - 30.9, dz = z + 79.4, s = dx * RD[0] + dz * RD[1], o = dx * RN[0] + dz * RN[1]; return s > S0 && s < S1 && o > WO && o < TOP ? bankY(s, o) : null; },
+    floor(x, z) { if (Math.abs(x - ax) < ar && Math.abs(z - az) < ar) return floorAt(x, z); if (x < -250 || x > -205 || z < -240 || z > -190) return null; const dx = x + 229.1, dz = z + 230, s = dx * RD[0] + dz * RD[1], o = dx * RN[0] + dz * RN[1]; return s > S0 && s < S1 && o > WO && o < TOP(s) ? bankY(s, o) : null; },
     update(dt) {
-      time += dt; uT.value = time % 3600; const S = G.state, p = G.player, night = !!S.night;
-      if (night && !was) { nights++; fest = nights % 3 === 1; try { localStorage.setItem('mm-nights', nights); } catch { } } if (!night) fest = false; was = night;
-      uN.value = night ? 1 : 0; glowMat.color.set(night ? '#ffd596' : '#8d918c');
-      const cam = G.camera.position, dg = Math.hypot(cam.x - garden.x, cam.z - garden.z), db = Math.hypot(cam.x - green.x, cam.z - green.z); garden.g.visible = !p.inside && dg < 100; green.g.visible = !p.inside && db < 150; still.g.visible = !p.inside && Math.min(dg, db) < 480; hard.castShadow = Math.min(dg, db) < 90;
-      lights.visible = washMesh.visible = fest && night; uH.value = G.renderer.domElement.height;
-      if (fest && night && !told && G.ui.playing && !p.inside) { told = true; G.ui.subtitle('Campus', "Festival lights by the Biology block. Electricity bill: next semester's problem.", 6); try { localStorage.setItem('mm-fest', '1'); } catch { } }
+      time += dt; uT.value = uFT.value = time % 3600; const S = G.state, p = G.player, h = S.clock / 60, eve = S.night || h >= 18.5 || h < 6.2, night = S.night || G.sky.mode === 'dusk';
+      if (eve && !was) { nights++; fest = nights % 3 === 1; try { localStorage.setItem('mm-nights', nights); } catch { } } if (!eve) fest = false; was = eve;
+      uN.value = night ? 1 : 0; uF.value = fest && night ? 1 : 0; glowMat.color.set(night ? '#ffd596' : '#8d918c');
+      const cam = G.camera.position, dg = Math.hypot(cam.x - garden.x, cam.z - garden.z), db = Math.hypot(cam.x - fete.x, cam.z - fete.z); garden.g.visible = !p.inside && dg < 100; fete.g.visible = !p.inside && db < 150; still.g.visible = !p.inside && Math.min(dg, db) < 480; hard.castShadow = Math.min(dg, db) < 90;
+      lights.visible = fest && night; uH.value = G.renderer.domElement.height;
+      if (fest && night && !told && G.ui.playing && !p.inside) { told = true; G.ui.subtitle('Campus', "Festival lights at the Administrative Complex. Electricity bill: next semester's problem.", 6); try { localStorage.setItem('mm-fest', '1'); } catch { } }
       offer = null;
       if (seat) { const t = G.ui.touch?.move, moving = t && (Math.abs(t.x) > .3 || Math.abs(t.y) > .3) || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'Space'].some(k => G.debug?.keys.has(k));
         if (moving || p.inside || p.vehicle || p.human.down || Math.hypot(p.pos.x - seat.x, p.pos.z - seat.z) > 1) { if (!p.inside && !p.vehicle && moving) stand(); else seat = null; return; }

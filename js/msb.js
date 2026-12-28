@@ -29,6 +29,21 @@ function atlas(uNight) {
   m.onBeforeCompile = s => { s.uniforms.uNight = uNight; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= .03 + uNight * 1.3;'); };
   m.customProgramCacheKey = () => 'msb'; return m;
 }
+// festival nights: green floodlight from below with slow blue and violet patterns, painted into the wall shader (no new lights)
+function festive(G, plain, y0) {
+  const uF = G.festU ||= { value: 0 }, uT = G.festT ||= { value: 0 }, m = plain.clone(), was = plain.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.uniforms.uFest = uF; s.uniforms.uFT = uT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vF,vFn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=position; vFn=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vF,vFn; uniform float uFest,uFT;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ if(uFest>0.&&abs(vFn.y)<.6){ float h=vF.y-${y0.toFixed(2)}, x=dot(vF.xz,vec2(-vFn.z,vFn.x))+sin(uFT*.11)*3., lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+  float up=(.75+.25*(1.-fract(h/3.6)))*(1.15-h*.025);
+  vec3 c=vec3(.015,.62,.17)*(lum*.85+.07)*up;
+  vec2 q=vec2(mod(x,15.)-7.5, h-8.5-sin(uFT*.23+floor(x/15.)*2.3)*2.5); float d=length(q), a=atan(q.y,q.x)+uFT*.14, k=floor(d/.9)*4.+4., u=(fract(a*k/6.2832)-.5)*6.2832*max(d,.3)/k;
+  float dot_=smoothstep(.34,.2,length(vec2(u*1.5,(fract(d/.9)-.5)*.9)))*smoothstep(4.6,3.,d)*step(.7,d);
+  c+=mix(vec3(.08,.2,.95),vec3(.45,.18,.8),.5+.5*sin(uFT*.17+floor(x/15.)*1.7))*dot_*(.25+lum)*.8;
+  totalEmissiveRadiance+=c*uFest; }`); };
+  m.customProgramCacheKey = () => 'msbfest'; return m;
+}
 const uvOf = k => { const [x, y, w, h] = T[k], e = 1.5; return [(x + e) / 1024, 1 - (y + h - e) / 1024, (x + w - e) / 1024, 1 - (y + e) / 1024]; };
 let G_Q = 1;
 
@@ -95,13 +110,14 @@ export function createMSB(G, Tr, b, { Mesher, col, hipRoof, plain, roof, uNight,
       else window_(F, s + (w - .8) / 2 - .75, s + (w - .8) / 2 + .75, y + .95, y + 2.75, .04); }
     F.block(0, F.L, AT, AT + .35, -.2, .35, C.white); return F; }
   const glassStrip = (F, u0, u1) => { F.flat(u0 - .35, u1 + .35, pl, AT, .34, C.blue2); for (let f = 0; f < 4; f++) F.pic('curtain', u0, u1, pl + f * FL + (f ? 0 : .1), pl + (f + 1) * FL, .38); for (const u of [u0 - .2, u1 + .2]) F.block(u - .18, u + .18, base - .4, AT + .1, 0, .55, C.blue); };
-  wing(q0, q1); wing(q1, q2); wing(q2, q3);
+  wing(q0, q1); wing(q1, q2); const end = wing(q2, q3); glassStrip(end, end.L * .4, end.L * .4 + 1.7); // the tall dark window on the end wall
   const inner = wing(q3, q4, { to: 4.6 }); glassStrip(inner, inner.L - 3.8, inner.L - .9);
   // above the maths roof the admin wall still shows
   { const F = face(q5, q0); F.flat(0, F.L, mathTop, AT, 0, C.white); for (let u = 2; u < F.L - 3; u += 4) window_(F, u, u + 1.5, AT - 2.55, AT - .75, .04, false); F.block(0, F.L, AT, AT + .35, -.2, .35, C.white); }
   P.cap(admin, AT + .3, C.stone);
-  hipRoof({ roof: RF, plain: P }, admin, AT + 1.15, 2.5, 7, undefined, 1.5);
-  for (let i = 0; i < admin.length - 1; i++) { const F = face(admin[i], admin[i + 1]); if (i === 4 || lite) continue; for (let u = 1; u < F.L; u += 3.4) { F.block(u - .05, u + .05, AT + .3, AT + 1.1, .1, .2, C.steel, D); F.block(u - .05, u + .05, AT + .72, AT + .84, .1, 1.15, C.steel, D); } }
+  hipRoof({ roof: RF, plain: P }, admin, AT + 1.15, 2.5, 7, undefined, 2.2);
+  for (let i = 0; i < admin.length - 1; i++) { const F = face(admin[i], admin[i + 1]); if (i === 4 || lite) continue; for (let u = 1; u < F.L; u += 3.4) { F.block(u - .05, u + .05, AT + .3, AT + 1.1, .1, .2, C.steel, D); F.block(u - .05, u + .05, AT + .72, AT + .84, .1, 1.9, C.steel, D);
+    const s = (d, o, y) => { const [x, z] = F.pt(u + d, o); return [x, y, z]; }; for (const [a, c] of [[-.06, .06], [.06, -.06]]) D.quad(s(a, .06, AT - .95), s(a, .06, AT - .75), s(a, 1.85, AT + .84), s(a, 1.85, AT + .64), C.white); } }
 
   // ---- central front: canted white portal round a glass wall, names above
   const E = face(q4, q5), em = E.L / 2;
@@ -135,7 +151,7 @@ export function createMSB(G, Tr, b, { Mesher, col, hipRoof, plain, roof, uNight,
 
   // ---- three draws: walls with the fine work at the tail so it can be skipped from afar, glass and lettering, roof tiles
   const near = D.p.length / 3, shell = P.p.length / 3; for (const k of ['p', 'n', 'u', 'c']) { const to = P[k]; for (const v of D[k]) to.push(v); }
-  const walls = P.mesh(plain), glass = W.mesh(atlas(uNight), false), tiles = RF.mesh(roof), mid = new THREE.Vector3(-187, base, -220); group.add(walls, glass, tiles);
+  const walls = P.mesh(festive(G, plain, pl)), glass = W.mesh(atlas(uNight), false), tiles = RF.mesh(roof), mid = new THREE.Vector3(-187, base, -220); group.add(walls, glass, tiles);
   walls.onBeforeRender = (r, s, cam) => walls.geometry.setDrawRange(0, cam.position.distanceToSquared(mid) > (lite ? 4900 : 25600) ? shell : shell + near);
 
   const [x, z] = F.pt(um, 4.4), place = { id: 'math', name: 'School of Mathematics', x, z, heading: Math.atan2(F.nx, F.nz), kind: 'study', door: { x: door[0], z: door[1], nx: F.nx, nz: F.nz, dx: F.dx, dz: F.dz }, base };
