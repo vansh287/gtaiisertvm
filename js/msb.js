@@ -38,9 +38,9 @@ function festive(G, plain, y0) {
  if(uFest>0.&&abs(vFn.y)<.6){ float h=vF.y-${y0.toFixed(2)}, x=dot(vF.xz,vec2(-vFn.z,vFn.x))+sin(uFT*.11)*3., lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));
   float up=(.75+.25*(1.-fract(h/3.6)))*(1.15-h*.025);
   vec3 c=vec3(.015,.62,.17)*(lum*.85+.07)*up;
-  vec2 q=vec2(mod(x,15.)-7.5, h-8.5-sin(uFT*.23+floor(x/15.)*2.3)*2.5); float d=length(q), a=atan(q.y,q.x)+uFT*.14, k=floor(d/.9)*4.+4., u=(fract(a*k/6.2832)-.5)*6.2832*max(d,.3)/k;
+  vec2 q=vec2(mod(x,24.)-12., h-8.5-sin(uFT*.23+floor(x/24.)*2.3)*2.5); float d=length(q), a=atan(q.y,q.x)+uFT*.14, k=floor(d/.9)*4.+4., u=(fract(a*k/6.2832)-.5)*6.2832*max(d,.3)/k;
   float dot_=smoothstep(.34,.2,length(vec2(u*1.5,(fract(d/.9)-.5)*.9)))*smoothstep(4.6,3.,d)*step(.7,d);
-  c+=mix(vec3(.08,.2,.95),vec3(.45,.18,.8),.5+.5*sin(uFT*.17+floor(x/15.)*1.7))*dot_*(.25+lum)*.8;
+  c+=mix(vec3(.08,.2,.95),vec3(.45,.18,.8),.5+.5*sin(uFT*.17+floor(x/24.)*1.7))*dot_*(.2+lum)*.55;
   totalEmissiveRadiance+=c*uFest; }`); };
   m.customProgramCacheKey = () => 'msbfest'; return m;
 }

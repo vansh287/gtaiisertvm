@@ -14,7 +14,7 @@ const noise = (x, z) => { const h = (i, j) => { const v = Math.sin(i * 127.1 + j
 const lines = list => { const o = [list[0][0]]; for (const [a, b, s] of list) { const n = Math.round((b - a) / s); for (let i = 1; i <= n; i++) o.push(a + (b - a) * i / n); } return o; };
 
 // drop below the summit (metres) against distance south of it: long shoulder, small step, sharp top, steep face, long ridge
-const PEAK = [[-1500, 370], [-1100, 320], [-850, 290], [-595, 252], [-430, 205], [-275, 136], [-160, 70], [-87, 33], [-43, 8], [0, 0], [43, 10], [72, 35], [116, 78], [135, 107], [155, 145], [305, 171], [500, 215], [900, 285], [1400, 345], [1750, 390]];
+const PEAK = [[-1500, 370], [-1100, 320], [-850, 290], [-595, 252], [-430, 205], [-275, 136], [-160, 70], [-87, 33], [-43, 8], [0, 0], [43, 10], [72, 35], [116, 78], [135, 107], [155, 145], [305, 205], [500, 265], [900, 345], [1400, 405], [1750, 440]];
 function ridge(G, T) {
   const low = G.quality === 'low', xs = lines([[1250, 1500, 62.5], [1500, 2000, low ? 41.7 : 31.25], [2000, 2750, 93.75]]), zs = lines([[-1750, -550, low ? 100 : 60], [-550, 150, low ? 35 : 25], [150, 1750, low ? 100 : 61.5]]);
   return sheet(T, xs.length, zs.length, (i, j) => {
