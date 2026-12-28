@@ -439,7 +439,7 @@ export function createUI(G) {
     if (which === 'guide') guide(); else if (which === 'online') online(); else if (which === 'controls') {
       for (const [k, v] of (G.isTouch
         ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['BLOCK', 'Hold. Press just before a punch lands for a perfect block'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
-        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['Right click / Q', 'Hold to block. Press just before a punch lands for a perfect block'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['R', 'Change music'], ['N / L', 'Day, golden hour, night / rain'], ['1 to 6', 'Quick messages when online'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
+        : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['Right click / Q', 'Hold to block. Press just before a punch lands for a perfect block'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['In a car', 'Space hand brake, C camera view, L headlights'], ['R', 'Change music'], ['N / L', 'Day, golden hour, night / rain'], ['1 to 6', 'Quick messages when online'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
         const r = el('div', 'kv', pbody); el('b', '', r, k); el('span', '', r, v);
       }
     } else if (which === 'settings') {
@@ -454,7 +454,7 @@ export function createUI(G) {
       const sb = btn(el('span', '', s), G.audio?.muted ? 'Off' : 'On', () => {
         const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
       }, 'chip', 'Toggle sound');
-      prefRows(G, pbody, el, btn);
+      prefRows(G, pbody, el, btn); G.drive?.rows(pbody, el, btn);
     } else {
       for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT), browser to browser', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
     }
