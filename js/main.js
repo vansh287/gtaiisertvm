@@ -58,7 +58,7 @@ async function boot() {
   await load(.05, 'Waking up the warden'); G.data = window.MM.data; await loadPack(p => ui.setLoading(.05 + p * .1, 'Admitting real-looking humans')); await wait();
   await load(.15, 'Cutting hills into lecture slots'); const T = createTerrain(G); G.terrain = T; const outH = (x, z) => G.ring?.floor(x, z) ?? T.heightAt(x, z); G.heightAt = outH; setGround((x, z) => G.player?.inside ? null : outH(x, z));
   await load(.35, 'Pouring sky'); const sky = createSky(G); G.sky = sky;
-  await load(.42, 'Constructing buildings (they may leak)'); const B = createBuildings(G, T); const SK = createSkyline(G, T, B);
+  await load(.42, 'Constructing buildings (they may leak)'); const B = createBuildings(G, T); const SK = G.skyline = createSkyline(G, T, B);
   for (const p of Object.values(G.places)) for (let r = 0; r < 12 && physics.blocked(p.x, p.z, .6); r += .5) for (let a = 0; a < TAU; a += .5) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (!physics.blocked(x, z, .7)) { p.x = x; p.z = z; break; } }
   await load(.6, 'Planting rubber trees and leeches'); const N = createNature(G, T);
   await load(.72, 'Furnishing hostel rooms with regret'); let castNo = 40; G.makeCast = id => castActor(id, castNo++);
