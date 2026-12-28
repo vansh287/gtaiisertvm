@@ -22,7 +22,7 @@ export function createAudio(G) {
   let noiseBuf = null;
   let muted = false;
   let eng = null, engKind = null;
-  let rainGain = null, insectGain = null, windGain = null, windWas = 0, lastPick = 0, pickRun = 0;
+  let rainGain = null, insectGain = null, windGain = null, windWas = 0, skid = null, lastPick = 0, pickRun = 0;
   let station = 0, nextStep = 0, stepNo = 0;
   let birdT = 2, cricketT = 0.5;
   let manifest = {};
@@ -126,7 +126,9 @@ export function createAudio(G) {
   }
 
   function buildEngine(kind) {
-    const cfg = kind === 'auto'
+    const cfg = kind === 'hatch' || kind === 'saloon'
+      ? { a: 'sawtooth', b: 'triangle', base: kind === 'hatch' ? 46 : 36, range: 110, ratio: 2, lfo: .5, depth: .22, type: 'lowpass', cut: 620, q: 2, vol: .15 }
+      : kind === 'auto'
       ? { a: 'square', b: 'sawtooth', base: 58, range: 130, ratio: 2.01, lfo: 0.5, depth: 0.42, type: 'bandpass', cut: 700, q: 1.1, vol: 0.15 }
       : kind === 'jeep'
         ? { a: 'sawtooth', b: 'square', base: 30, range: 62, ratio: 0.5, lfo: 0.75, depth: 0.35, type: 'lowpass', cut: 380, q: 2, vol: 0.2 }
@@ -143,7 +145,7 @@ export function createAudio(G) {
     return { cfg, o1, o2, lfo, filt, out, sources: [o1, o2, lfo] };
   }
 
-  function engine(kind, speed01 = 0, throttle = 0) {
+  function engine(kind, speed01 = 0, throttle = 0, rev = null) {
     if (!ctx) return;
     kind = kind || null;
     if (kind !== engKind || (kind && !eng)) {
@@ -157,7 +159,7 @@ export function createAudio(G) {
     const th = Math.max(0, Math.min(1, Math.abs(throttle) || 0));
     // fake gear changes
     const gear = s < 0.33 ? s / 0.33 : s < 0.66 ? 0.35 + (s - 0.33) / 0.33 * 0.5 : 0.55 + (s - 0.66) / 0.34 * 0.45;
-    const f = c.base + c.range * gear + th * 9;
+    const f = c.base + c.range * (rev ?? gear) + th * 9;
     eng.o1.frequency.setTargetAtTime(f, t, 0.06);
     eng.o2.frequency.setTargetAtTime(f * c.ratio, t, 0.06);
     eng.lfo.frequency.setTargetAtTime(f * c.lfo, t, 0.06);
@@ -220,6 +222,13 @@ export function createAudio(G) {
       tone(hz(n), t + i * 0.055, 0.18, 'triangle', 0.16);
       tone(hz(n + 12), t + i * 0.055, 0.1, 'sine', 0.05);
     });
+  }
+
+  // tyres crying in a slide
+  function squeal(k) {
+    if (!ctx || (!skid && !k)) return;
+    skid ||= loopNoise('bandpass', 1500, 9);
+    skid.gain.setTargetAtTime(k * .5, ctx.currentTime, k ? .03 : .08); skid.f.frequency.setTargetAtTime(1150 + k * 500 + Math.random() * 120, ctx.currentTime, .05);
   }
 
   // rushing air, louder and brighter with speed
@@ -465,7 +474,7 @@ export function createAudio(G) {
   }
 
   const api = {
-    unlock, update, engine, step, horn, yelp, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder, wind,
+    unlock, update, engine, step, horn, yelp, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder, wind, squeal,
     say, stopSay, radio,
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
     chime(k = 0) { if (ctx) { const t = ctx.currentTime, n = 79 + Math.min(k, 8) * 2; tone(hz(n), t, .16, 'triangle', .18); tone(hz(n + 7), t + .07, .3, 'sine', .14); } },

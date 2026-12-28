@@ -452,7 +452,7 @@ export function createUI(G) {
       const sb = btn(el('span', '', s), G.audio?.muted ? 'Off' : 'On', () => {
         const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
       }, 'chip', 'Toggle sound');
-      prefRows(G, pbody, el, btn);
+      prefRows(G, pbody, el, btn); G.drive?.rows(pbody, el, btn);
     } else {
       for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT), browser to browser', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
     }

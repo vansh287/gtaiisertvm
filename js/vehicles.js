@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { canvas, tex } from './tex.js';
 import { fuse } from './lean.js';
+import { carModel } from './cars.js';
 const std = (color, roughness = .5, metalness = .1, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o });
 const M = { black: std('#17181a', .7), tyre: std('#1a1a1b', .95), chrome: std('#c9ccd0', .22, .9), grey: std('#6d7072', .5, .5), seat: std('#2b2320', .7), glass: std('#22323a', .06, .2, { transparent: true, opacity: .55 }), lampF: std('#fff6dd', .2, 0, { emissive: '#ffe9b8', emissiveIntensity: .35 }), lampR: std('#c21d18', .3, 0, { emissive: '#ff2a1a', emissiveIntensity: .5 }), white: std('#efece2', .45), wood: std('#7a4b2a', .7) };
 const paint = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .34, metalness: .05, clearcoat: .8, clearcoatRoughness: .12 });
@@ -13,7 +14,12 @@ const prof = (pts, w, bevel = .03) => { const s = new THREE.Shape(); pts.forEach
 function wheel(r, w, hub = M.chrome) { const g = new THREE.Group(), s = new THREE.Group(); add(s, new THREE.TorusGeometry(r - w * .42, w * .46, 10, 26), M.tyre, 0, 0, 0, 0, Math.PI / 2); add(s, cyl(r * .62, r * .62, w * .5), hub, 0, 0, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; add(s, new THREE.BoxGeometry(w * .62, r * .5, .035), M.grey, 0, Math.cos(a) * r * .33, Math.sin(a) * r * .33, a); } g.add(s); g.spin = s; return g; }
 function plate(p, t, z, y, ry = 0) { const c = canvas(256, 64, g => { g.fillStyle = '#f3f1e6'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#111'; g.font = '700 38px Arial'; g.textAlign = 'center'; g.fillText(t, 128, 46); }); add(p, new THREE.PlaneGeometry(.42, .105), new THREE.MeshStandardMaterial({ map: tex(c, { repeat: false }) }), 0, y, z, 0, ry); }
 export const SPEC = { cycle: { max: 9.5, acc: 3.4, r: .5, turn: 2.5, len: 1.2, seat: [0, 0, -.24], name: 'Cycle' }, scooter: { max: 16, acc: 5.2, r: .55, turn: 2.3, len: 1.3, seat: [0, .16, -.30], name: 'Hostel Scooter' }, auto: { max: 14, acc: 4, r: .85, turn: 1.75, len: 1.9, seat: [0, -.05, .24], name: 'Auto-rickshaw' }, jeep: { max: 24, acc: 7, r: 1.15, turn: 1.5, len: 2.5, seat: [-.36, .2, -.14], name: 'Ponmudi Jeep' } };
+// four-wheelers: driven by js/drive.js
+SPEC.hatch = { max: 22, acc: 6.2, r: .95, turn: 1.75, len: 2.4, seat: [-.34, .05, -.28], name: 'Chhotu Hatchback', car: true };
+SPEC.saloon = { max: 20, acc: 5.2, r: 1.0, turn: 1.6, len: 2.9, seat: [-.34, .08, -.3], name: 'Campus Taxi', car: true };
+SPEC.auto.car = SPEC.jeep.car = true;
 export function vehicleModel(kind, color) {
+  if (SPEC[kind]?.seat && (kind === 'hatch' || kind === 'saloon')) return carModel(kind, color);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const wheels = [], steer = [];
   const W = (r, w, x, z, st, hub) => { const h = new THREE.Group(), k = wheel(r, w, hub); h.position.set(x, r, z); h.add(k); g.add(h); wheels.push([k.spin, r]); if (st) steer.push(h); return h; };
   if (kind === 'cycle') { const P = paint(color || '#1f5fa8'), bar = (a, b, r, m = P) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), o = new THREE.Mesh(cyl(r, r, d.length(), 10), m); o.position.copy(A).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; body.add(o); return o; };
@@ -27,4 +33,4 @@ export function vehicleModel(kind, color) {
   fuse([body, ...wheels.map(w => w[0])]);
   g.userData = { kind, wheels, steer, body }; return g;
 }
-export function animateVehicle(m, dist, steer, lean = 0) { for (const [s, r] of m.userData.wheels) s.rotation.x += dist / r; for (const h of m.userData.steer) h.rotation.y = steer * .5; if (/scooter|cycle/.test(m.userData.kind)) m.userData.body.rotation.z = lean; }
+export function animateVehicle(m, dist, steer, lean = 0) { for (const [s, r] of m.userData.wheels) s.rotation.x += dist / r; for (const h of m.userData.steer) h.rotation.y = steer * .5; if (/scooter|cycle/.test(m.userData.kind)) m.userData.body.rotation.z = lean; m.userData.sync?.(); }
