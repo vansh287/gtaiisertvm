@@ -14,17 +14,17 @@ const noise = (x, z) => { const h = (i, j) => { const v = Math.sin(i * 127.1 + j
 const lines = list => { const o = [list[0][0]]; for (const [a, b, s] of list) { const n = Math.round((b - a) / s); for (let i = 1; i <= n; i++) o.push(a + (b - a) * i / n); } return o; };
 
 // drop below the summit (metres) against distance south of it: long shoulder, small step, sharp top, steep face, long ridge
-const PEAK = [[-1500, 345], [-1100, 285], [-750, 248], [-520, 215], [-380, 190], [-290, 175], [-230, 152], [-190, 124], [-155, 117], [-110, 86], [-55, 45], [0, 0], [25, 7], [55, 24], [90, 92], [130, 166], [170, 196], [260, 222], [500, 258], [900, 300], [1400, 350], [1750, 390]];
+const PEAK = [[-1500, 370], [-1100, 320], [-850, 290], [-595, 252], [-430, 205], [-275, 136], [-160, 70], [-87, 33], [-43, 8], [0, 0], [43, 10], [72, 35], [116, 78], [135, 107], [155, 145], [305, 171], [500, 215], [900, 285], [1400, 345], [1750, 390]];
 function ridge(G, T) {
   const low = G.quality === 'low', xs = lines([[1250, 1500, 62.5], [1500, 2000, low ? 41.7 : 31.25], [2000, 2750, 93.75]]), zs = lines([[-1750, -550, low ? 100 : 60], [-550, 150, low ? 35 : 25], [150, 1750, low ? 100 : 61.5]]);
   return sheet(T, xs.length, zs.length, (i, j) => {
-    const x = xs[i], z = zs[j], dz = z + 250, far = T.farMesh(x, z), c = 905 - along(PEAK, dz), k = 1 - sm(60, 260, Math.abs(dz)), d = x - 1750, u = Math.abs(d), s = lerp(.55, 1.08, k);
+    const x = xs[i], z = zs[j], dz = z + 250, far = T.farMesh(x, z), c = 905 - along(PEAK, dz), k = 1 - sm(140, 420, Math.abs(dz)), d = x - 1750, u = Math.abs(d), s = lerp(.55, 1.08, k);
     const shape = c - (d < 0 ? (u < 95 ? u * s : 95 * s + (u - 95) * .56) : u * .6);
     let base = far; if (d < 300) base = Math.min(base, d < -60 ? c - 110 - (-d - 60) * .6 : c - 15 + Math.max(0, d - 60) * .5);
     const bare = k * sm(c - 120, c - 40, shape) * (1 - sm(110, 200, u)), h = Math.max(base, shape) + (noise(x / 47, z / 41) - .5) * 17 * (1 - bare * .8) + (noise(x / 150, z / 170) - .5) * 26 * sm(70, 220, u + Math.abs(dz) * .6);
     const inset = Math.min(x - 1400, PATCH.x1 - x, z - PATCH.z0, PATCH.z1 - z), y = lerp(far, h, sm(0, 200, inset));
     // rock on the summit block, with a few pale bands lower on the face
-    const rock = Math.max(sm(735, 815, y) * k, .75 * sm(.58, .75, noise(x / 60, z / 90 + 9)) * sm(640, 730, y) * (1 - sm(150, 380, Math.abs(dz))) * (d < 40 ? 1 : 0));
+    const rock = Math.max(k * Math.max(.5 * sm(850, 900, y), .95 * sm(5, 55, dz) * sm(715, 780, y) * (1 - sm(170, 260, dz))), .75 * sm(.58, .75, noise(x / 60, z / 90 + 9)) * sm(640, 730, y) * (1 - sm(150, 380, Math.abs(dz))) * (d < 40 ? 1 : 0));
     return [x, y, z, rock, sm(0, 350, inset) * sm(480, 700, y)];
   });
 }
@@ -51,7 +51,7 @@ function rockMat(T) {
   const m = T.groundMat(false), was = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => { was(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rock; varying float vRock;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=rock.x;')
       // the summits stand out of the haze, fading in gradually so there is no seam
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogW=cameraPosition+(vFogW-cameraPosition)*(1.-.7*rock.y);\n#endif');
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogW=cameraPosition+(vFogW-cameraPosition)*(1.-.5*rock.y);\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRock;\nfloat rn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }').replace('float roughnessFactor=gRough;', `{ vec3 a=texture2D(uNoise,vec2((vW.x+vW.z)*.0061,vW.y*.0019)).rgb, b=texture2D(uNoise,vec2(vW.z,vW.y)*.017).rgb; float k=smoothstep(.18,.62,vRock+(b.g-.5)*.55);
  float st=rn(vec2((vW.x+vW.z*1.3)/21.,vW.y/85.))*.65+rn(vec2(vW.z/9.,vW.y/13.))*.35; vec3 rc=mix(vec3(.018,.015,.015),vec3(.125,.098,.082),smoothstep(.3,.68,st)); rc=mix(rc,vec3(.025,.042,.016),smoothstep(.62,.8,rn(vec2(vW.z/33.,vW.y/21.)))*.85); float tr=texture2D(uNoise,vec2(vW.x+vW.z,vW.z+vW.y*1.6)*.0125).b; diffuseColor.rgb=mix(diffuseColor.rgb*mix(.55,1.15,smoothstep(.3,.7,b.g))*mix(.7,1.2,smoothstep(.3,.7,tr)),rc,k); }
 float roughnessFactor=gRough;`); };
@@ -115,7 +115,7 @@ void main(){ vec2 q=v*vec2(3.2,1.7)+vS*30.+vec2(uT*.012,0.); float w=n(q)*.6+n(q
     const s = G.state, inside = !!G.player.inside, h = s.clock / 60, mode = G.sky.mode;
     t += dt; wide.visible = !inside;
     gm.color.setScalar(s.night ? 1.5 : 1.1); lit.visible = mode !== 'day';
-    const want = inside ? 0 : mode === 'eve' ? (h < 9 || h > 17 ? .58 : 0) : mode === 'night' ? .45 : 0;
+    const want = inside ? 0 : mode === 'dusk' ? .7 : mode === 'eve' ? (h < 9 || h > 17 ? .58 : 0) : mode === 'night' ? .45 : 0;
     mU.uA.value += (want - mU.uA.value) * Math.min(1, dt * .8); mist.visible = !inside && mU.uA.value > .02; if (mist.visible) { mU.uT.value = t; mU.uCol.value.copy(G.scene.fog.color).multiplyScalar(mode === 'night' ? 1.5 : 1.05); }
     if (wet && !s.rain && h > 6.5 && h < 18) shown = 60; wet = s.rain; shown = s.rain ? 0 : Math.max(0, shown - dt);
     bow.visible = shown > 0 && !inside;
