@@ -40,6 +40,7 @@ export function createLeak(F) {
   function build() {
     const parts = [], col = new THREE.Color();
     const box = (w, h, d, x, y, z, c) => { const g = new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed(), n = g.attributes.position.count, a = new Float32Array(n * 3), N = g.attributes.normal; col.set(c); for (let i = 0; i < n; i++) { const k = N.getY(i) > .5 ? 1.12 : Math.abs(N.getX(i)) > .5 ? .72 : .9; a[i * 3] = col.r * k; a[i * 3 + 1] = col.g * k; a[i * 3 + 2] = col.b * k; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); parts.push(g); };
+    box(90, .1, 90, 0, -.14, 0, '#1b2430');
     for (let x = 0; x < 7; x++) for (let z = 0; z < 10; z++) box(2, .1, 2, -6 + x * 2, -.05, -9 + z * 2, z < 2 ? '#6c5a78' : (x + z) % 2 ? '#8d8676' : '#7d776a');
     for (const [x, z, w, d] of WALLS) box(w, z > 9 || z === -6.6 ? 1.1 : 2.4, d, x, z > 9 || z === -6.6 ? .55 : 1.2, z, '#d9c49a');
     for (const [x, z, w, d, h, c] of BLOCKS) { box(w, h, d, x, h / 2, z, c); box(w + .08, .08, d + .08, x, h, z, '#e9dfc4'); for (let i = 0; i < 3; i++) box(w * .24, .14, d * .5, x - w * .3 + i * w * .3, h + .1, z, ['#c84a3a', '#3a6ea8', '#f2c12e'][i]); }

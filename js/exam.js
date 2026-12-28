@@ -62,7 +62,7 @@ export function createExam(F) {
     F.say('backlog', NAME, 'start', LINES.start);
     G.ui.toast(G.isTouch ? 'Answer honestly, or hold PEEK and copy from the phone.' : 'Answer honestly (1-3), or hold E to peek and copy.');
   }
-  function stop() { show(root, false); if (man) { man.group.visible = false; } if (hidden) hidden.group.visible = true; held = false; G.audio.stopSay(); S = null; }
+  function stop() { G.camera.fov = G.camera.aspect > 1 ? 60 : 74; G.camera.updateProjectionMatrix(); show(root, false); if (man) { man.group.visible = false; } if (hidden) hidden.group.visible = true; held = false; G.audio.stopSay(); S = null; }
   function next() { if (S.n < 2) { S.phase = 'gap'; S.gap = 1.6; show(qBox, false); show(ring, false); show(warn, false); } else finish(); }
   function answer(i) {
     if (!S || S.phase !== 'play') return;
@@ -145,6 +145,7 @@ export function createExam(F) {
   function eye(cam) {
     if (!S) return;
     const tall = cam.aspect < 1;
+    if (tall && cam.fov !== 88) { cam.fov = 88; cam.updateProjectionMatrix(); }
     wantAt.set(room.ox + (tall ? .35 : .75), room.y + (tall ? 2.4 : 2.05), room.oz + (tall ? 4.3 : 3.5)); wantTo.set(room.ox - .15, room.y + (tall ? .8 : .95), room.oz - .6);
     if (S.peeking) { wantAt.z -= .55; wantTo.set(room.ox, room.y + .65, room.oz + .5); }
     eyeAt.lerp(wantAt, .08); eyeTo.lerp(wantTo, .08); cam.position.copy(eyeAt); cam.lookAt(eyeTo); P.human.group.visible = true;
