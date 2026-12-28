@@ -1,5 +1,6 @@
 // Real ground: heights from Mapzen/SRTM tiles, levelled under the real building outlines and roads from OpenStreetMap.
 import { YARD } from './msb.js';
+import { SITES, onSite, levelSite } from './campus.js';
 import * as THREE from 'three';
 import { pic } from './actors.js';
 import { erode } from './erosion.js';
@@ -40,6 +41,7 @@ export function createTerrain(G) {
   for (let k = 0; k < H.length; k++) if (M[k] > 0) H[k] = lerp(H[k], S[k] / W[k], M[k] * keep[k]);
   box(dam, 0, (k, x, z) => { const d = polyDist(dam, x, z); if (d < -4) H[k] = Math.min(H[k], level - 1.2); });
   for (let q = 0; q < 3; q++) { const O = H.slice(); for (let j = 1; j < A.nz - 1; j++) for (let i = 1; i < A.nx - 1; i++) { const c = j * A.nx + i, w = Math.min(1, M[c] * 1.4) * keep[c]; if (w > 0) H[c] = lerp(O[c], (O[c] * 2 + O[c - 1] + O[c + 1] + O[c - A.nx] + O[c + A.nx] + (O[c - 1 - A.nx] + O[c + 1 - A.nx] + O[c - 1 + A.nx] + O[c + 1 + A.nx]) * .5) / 8, w); } }
+  levelSite(H, A, lines, pads);
   for (let j = 0; j < A.nz; j++) for (let i = 0; i < A.nx; i++) { const e = Math.min(i, j, A.nx - 1 - i, A.nz - 1 - j); if (e < 6) H[j * A.nx + i] = lerp(near(A.x0 + i * A.step, A.z0 + j * A.step), H[j * A.nx + i], e / 6); }
 
   // painted ground mask: red = asphalt, green = paving, blue = bare laterite
@@ -52,10 +54,10 @@ export function createTerrain(G) {
     for (const b of [...pads, YARD]) if (b.p && b.s !== 'parking' && b.n !== 'FootBall Field') fill(g, b.p, '#00c000', b.n ? 2.6 : 1.2);
     for (const k of order) for (const l of lines) if (l.r.k === k) stroke(g, l.P, l.hw * 2, HARD(k) ? '#f00' : k === 'path' || k === 'track' ? '#0000ff' : '#0f0');
     for (const b of pads) if (b.s === 'parking') fill(g, b.p, '#f00', 1); });
-  const occ = canvas(640, 640, g => { g.scale(640 / SZ, 640 / SZ); g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); g.lineCap = g.lineJoin = 'round'; for (const l of lines) stroke(g, l.P, l.hw * 2 + (HARD(l.r.k) ? 5 : 3), '#f00'); for (const b of [...pads, YARD]) fill(g, b.p, '#f00', b === YARD ? 3 : 5); fill(g, dam, '#f00', 6); }).getContext('2d').getImageData(0, 0, 640, 640).data;
+  const occ = canvas(640, 640, g => { g.scale(640 / SZ, 640 / SZ); g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); g.lineCap = g.lineJoin = 'round'; for (const l of lines) stroke(g, l.P, l.hw * 2 + (HARD(l.r.k) ? 5 : 3), '#f00'); for (const b of [...pads, YARD]) fill(g, b.p, '#f00', b === YARD ? 3 : 5); fill(g, dam, '#f00', 6); for (const P of SITES) fill(g, P, '#f00', 1.5); }).getContext('2d').getImageData(0, 0, 640, 640).data;
   const free = (x, z) => { if (!inArea(x, z, 2)) return true; return occ[((((z - A.z0) / 2) | 0) * 640 + (((x - A.x0) / 2) | 0)) * 4] < 60; };
   const m2 = 1024, sm = canvas(m2, m2, g => { g.drawImage(mask, 0, 0, m2, m2); }).getContext('2d').getImageData(0, 0, m2, m2).data;
-  const surface = (x, z) => { if (!inArea(x, z, 2)) return 'grass'; const k = (((z - A.z0) / 1280 * m2 | 0) * m2 + ((x - A.x0) / 1280 * m2 | 0)) * 4; return sm[k] > 100 ? 'road' : sm[k + 1] > 80 ? 'paving' : sm[k + 2] > 110 ? 'dirt' : 'grass'; };
+  const surface = (x, z) => { if (!inArea(x, z, 2)) return 'grass'; if (onSite(x, z)) return 'paving'; const k = (((z - A.z0) / 1280 * m2 | 0) * m2 + ((x - A.x0) / 1280 * m2 | 0)) * 4; return sm[k] > 100 ? 'road' : sm[k + 1] > 80 ? 'paving' : sm[k + 2] > 110 ? 'dirt' : 'grass'; };
 
   const U = { uMask: { value: tex(mask, { srgb: false, repeat: false }) }, uNoise: { value: noiseTexture(512) }, uWet: { value: 0 }, uTime: { value: 0 }, uCloud: { value: new THREE.Vector4() }, tGr: { value: surf('leafy_grass_diff') }, tDi: { value: surf('forest_ground_04_diff') }, tAs: { value: surf('asphalt_02_diff') }, tPa: { value: surf('diamond_concrete_pavers_diff') }, nGr: { value: surf('leafy_grass_nor_gl', false) }, nAs: { value: surf('asphalt_02_nor_gl', false) }, nPa: { value: surf('diamond_concrete_pavers_nor_gl', false) }, rAs: { value: surf('asphalt_02_arm', false) }, rPa: { value: surf('diamond_concrete_pavers_arm', false) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirY: { value: -999 } }; const ARM = G.quality !== 'low', MIR = G.quality === 'high', LITE = G.lite; U.uMask.value.flipY = false;
   const groundMat = inner => { const m = new THREE.MeshStandardMaterial({ roughness: .95 }), FL = inner; m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
