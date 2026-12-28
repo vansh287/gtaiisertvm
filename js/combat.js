@@ -14,14 +14,14 @@ export function createCombat(G, { room, onDown, fx, props }) {
   const { player } = G, seen = new WeakMap(), v = new THREE.Vector3(), active = new Set(), later = [];
   let time = 0, step = 0, last = -9, contact = 0, move = null, queued = false, face = null, spoke = -9; const api = { stop: 0, shake: 0, lunge: 0, last: {} };
   const st = h => { let s = seen.get(h); if (!s) seen.set(h, s = { hits: 0, at: -9, kx: 0, kz: 0, stun: 0, bump: -9 }); return s; }, pop = (k, at, big) => G.ui.pop(deck('pop-' + k, POP[k]), at, big), buzz = n => { if (G.isTouch && prefs.buzz) try { navigator.vibrate?.(n); } catch { } };
-  const crowd = () => { const L = locals(); return G.net ? L.concat(G.net.targets()) : L; }, locals = () => player.inside ? (room()?.humans || []).filter(h => h.group.visible && h.knock).map(h => ({ h, room: h })) : G.people.list.filter(n => n.human.group.visible).map(n => ({ h: n.human, npc: n }));
+  const crowd = () => { const L = locals().concat(G.ring?.targets() || []); return G.net ? L.concat(G.net.targets()) : L; }, locals = () => player.inside ? (room()?.humans || []).filter(h => h.group.visible && h.knock).map(h => ({ h, room: h })) : G.people.list.filter(n => n.human.group.visible).map(n => ({ h: n.human, npc: n }));
   function speak(t, key, gap = 1.6) {
-    if (time - spoke < gap) return; spoke = time; const id = t.npc?.id || t.room?.cast; let k = key; if (key === 'down' || key === 'hit') { if (prof(id) && Math.random() < .7) k = 'prof'; else if (id === 'guard' && Math.random() < .7) k = 'guard'; }
+    if (t.bout || time - spoke < gap) return; spoke = time; const id = t.npc?.id || t.room?.cast; let k = key; if (key === 'down' || key === 'hit') { if (prof(id) && Math.random() < .7) k = 'prof'; else if (id === 'guard' && Math.random() < .7) k = 'guard'; }
     const raw = deck(k, REACT[k]), text = caption(raw); G.audio.say?.(id || 'student_m', raw); G.ui.subtitle(t.npc?.name || G.nameOf?.(id) || 'Student', text, 2.6 + text.length * .02); api.last.line = text;
   }
   function target(reach, cone) { let best = null, bd = 9; for (const t of crowd()) { if (t.h.down) continue; const q = t.h.group.position, dx = q.x - player.pos.x, dz = q.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - player.heading)); if (d > reach || a > cone || Math.abs(q.y - player.pos.y) > 1.2) continue; const score = d + a * .5; if (score < bd) { bd = score; best = t; best.d = d; best.a = Math.atan2(dx, dz); } } return best; }
   const free = t => { if (t.npc) { t.npc.setBehaviour(t.npc.behaviour === 'sit' ? 'idle' : t.npc.behaviour); t.npc.talkT = t.npc.jumpT = t.npc.reactT = 0; } if (t.room) t.room.sit = false; };
-  const K = { v: new THREE.Vector3(), api, fx, pop, buzz, speak, name: t => t.npc?.name || G.nameOf?.(t.room?.cast) || 'Student',
+  const K = { v: new THREE.Vector3(), api, fx, pop, buzz, speak, name: t => t.bout?.name || t.npc?.name || G.nameOf?.(t.room?.cast) || 'Student',
     fall(dx, dz, big) { const w = deck('fall-me', [FALL[0], FALL[3], FALL[2]]), tip = w.tip || 0; pop('me', K.v, true); player.human.knock(dx * 2.6 * w.f, 1 + w.up, dz * 2.6 * w.f, undefined, big ? 2.6 : 1.1, { spin: [dz * tip, w.turn || 0, -dx * tip] }); },
     stagger(t, dx, dz) { const s = st(t.h); t.h.flinch(dx, dz, .9, .6); s.spin = 0; s.sway = 1; s.kx = dx * 1.6; s.kz = dz * 1.6; s.stun = 1.25; s.at = time; if (t.npc) t.npc.stunT = s.stun; fx.stars(t.h, 1.4); join(t); } };
   const brawl = api.brawl = createBrawl(G, K);
