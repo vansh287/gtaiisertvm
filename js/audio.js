@@ -126,7 +126,9 @@ export function createAudio(G) {
   }
 
   function buildEngine(kind) {
-    const cfg = kind === 'auto'
+    const cfg = kind === 'bike'
+      ? { a: 'sawtooth', b: 'square', base: 46, range: 92, ratio: .5, lfo: .24, depth: .85, type: 'lowpass', cut: 560, q: 4, vol: .24 }
+      : kind === 'auto'
       ? { a: 'square', b: 'sawtooth', base: 58, range: 130, ratio: 2.01, lfo: 0.5, depth: 0.42, type: 'bandpass', cut: 700, q: 1.1, vol: 0.15 }
       : kind === 'jeep'
         ? { a: 'sawtooth', b: 'square', base: 30, range: 62, ratio: 0.5, lfo: 0.75, depth: 0.35, type: 'lowpass', cut: 380, q: 2, vol: 0.2 }
@@ -467,6 +469,7 @@ export function createAudio(G) {
   const api = {
     unlock, update, engine, step, horn, yelp, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder, wind,
     say, stopSay, radio,
+    skid() { if (ctx) noise(ctx.currentTime, .16, 'bandpass', 1900, .11, 6, sfx, .02, 1400); },
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
     chime(k = 0) { if (ctx) { const t = ctx.currentTime, n = 79 + Math.min(k, 8) * 2; tone(hz(n), t, .16, 'triangle', .18); tone(hz(n + 7), t + .07, .3, 'sine', .14); } },
     muted: false,

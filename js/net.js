@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { castActor } from './actors.js';
 import { vehicleModel, animateVehicle, SPEC } from './vehicles.js';
-const APP = 'maruthamala-campus-v1', CDN = 'https://cdn.jsdelivr.net/npm/trystero@0.21.6', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 8, KIND = ['', 'cycle', 'auto', 'jeep'], ROOMS = ['', 'hostel', 'lhc', 'maths', 'class', 'class2', 'class3'], PUNCH = ['jab', 'cross', 'hook', 'uppercut'];
+const APP = 'maruthamala-campus-v1', CDN = 'https://cdn.jsdelivr.net/npm/trystero@0.21.6', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 8, KIND = ['', 'cycle', 'auto', 'jeep', 'bike'], ROOMS = ['', 'hostel', 'lhc', 'maths', 'class', 'class2', 'class3'], PUNCH = ['jab', 'cross', 'hook', 'uppercut'];
 export const LOOKS = [['student_m', 11, 'Boy 1'], ['student_m', 23, 'Boy 2'], ['student_m', 34, 'Boy 3'], ['student_f', 12, 'Girl 1'], ['student_f', 27, 'Girl 2'], ['student_f', 41, 'Girl 3']];
 export const SAY = [['नमस्ते भाई लोग!', 'Namaste bhai log!', 'Hello, everyone!'], ['आजा, लड़ाई कर!', 'Aaja, ladai kar!', 'Come on, fight me!'], ['भाग! भाग! भाग!', 'Bhaag! Bhaag! Bhaag!', 'Run! Run! Run!'], ['चाय पीने चलें?', 'Chai peene chalein?', 'Shall we go for tea?'], ['रेस लगाते हैं!', 'Race lagaate hain!', 'Let us race!'], ['सॉरी, हाथ फिसल गया!', 'Sorry, haath phisal gaya!', 'Sorry, my hand slipped!']];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), num = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null;
