@@ -96,7 +96,7 @@ export function createActor(o = {}) {
   }
   const gs = { t: 0, d: 1, at: p(0, 0, 0) }, gp = p(0, 0, 0), gv = p(0, 0, 0); let cheer = Math.random() * 6;
   function gesture(dt) { gs.t -= dt; const u = 1 - Math.max(0, gs.t) / gs.d, w = smooth(clamp(Math.min(u, 1 - u) * 3.2, 0, 1)); if (w < .02) return; group.updateMatrixWorld(true); group.worldToLocal(gp.copy(gs.at)); gp.z -= Math.max(0, .5 - u) * .3; limb(L.shR, L.elR, L.haR, gp, gv.set(-1, -.6, -.2), w); }
-  function cheering(dt) { cheer += dt * 9; group.updateMatrixWorld(true); for (const s of [1, -1]) { const b = Math.sin(cheer + (s > 0 ? 0 : .5)); limb(...(s > 0 ? [L.shL, L.elL, L.haL] : [L.shR, L.elR, L.haR]), gp.set(s * (.28 + .03 * b), (1.75 + .12 * b) * HS, .12), gv.set(s, -.5, -.2)); } }
+  function cheering(dt) { cheer += dt * 9; group.updateMatrixWorld(true); for (const s of [1, -1]) { const b = Math.sin(cheer + (fem || s > 0 ? 0 : .5)); limb(...(s > 0 ? [L.shL, L.elL, L.haL] : [L.shR, L.elR, L.haR]), fem ? gp.set(s * (.07 + .07 * Math.abs(b)), 1.3 * HS, .3) : gp.set(s * (.28 + .03 * b), (1.75 + .12 * b) * HS, .12), gv.set(s, fem ? -1 : -.5, -.2)); } } // women clap: raised arms drag the scarf
   let sq = 0, sqV = 0; // knees give after a landing
   function absorb(dt) { if (sq < .002 && sqV <= 0) { sq = 0; return; } sqV += (-160 * sq - 17 * sqV) * dt; sq = clamp(sq + sqV * dt, 0, .3); if (sq > .004) crouch(sq, sq * 1.1); }
   const rv = p(0, 0, 0), rw = p(0, 0, 0), axis = p(0, 0, 0); // sprung torso and head
