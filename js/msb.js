@@ -25,7 +25,7 @@ function atlas(uNight) {
   });
   const em = draw(g => { box(g, '#000', 0, 0, 1024, 1024); box(g, '#ffcf87', 0, 0, 256, 256); bars(g, T.lit, '#000', 3); box(g, '#3b3326', ...T.curtain); bars(g, T.curtain, '#000', 2, 6); box(g, '#ffdc9c', ...T.lamp); g.globalAlpha = .35; words(g, 'School of Mathematics', T.som, '#dcb65a', 104); g.globalAlpha = 1; box(g, '#5a4a30', ...T.door); });
   const ro = draw(g => { box(g, '#070', 0, 0, 1024, 1024); for (const k of ['lit', 'dark', 'curtain', 'door']) box(g, '#010', ...T[k]); });
-  const m = new THREE.MeshStandardMaterial({ map: tex(map, { repeat: false }), emissiveMap: tex(em, { repeat: false }), roughnessMap: tex(ro, { repeat: false, srgb: false }), roughness: 1, alphaTest: .5, emissive: 0xffffff, envMapIntensity: 1.6 });
+  const m = new THREE.MeshStandardMaterial({ map: tex(map, { repeat: false }), emissiveMap: tex(em, { repeat: false }), roughnessMap: tex(ro, { repeat: false, srgb: false }), roughness: 1, alphaTest: .4, emissive: 0xffffff, envMapIntensity: 1.6 });
   m.onBeforeCompile = s => { s.uniforms.uNight = uNight; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= .03 + uNight * 1.3;'); };
   m.customProgramCacheKey = () => 'msb'; return m;
 }
@@ -101,7 +101,7 @@ export function createMSB(G, Tr, b, { Mesher, col, hipRoof, plain, roof, uNight,
   { const F = face(q5, q0); F.flat(0, F.L, mathTop, AT, 0, C.white); for (let u = 2; u < F.L - 3; u += 4) window_(F, u, u + 1.5, AT - 2.55, AT - .75, .04, false); F.block(0, F.L, AT, AT + .35, -.2, .35, C.white); }
   P.cap(admin, AT + .3, C.stone);
   hipRoof({ roof: RF, plain: P }, admin, AT + 1.15, 2.5, 7, undefined, 1.5);
-  for (let i = 0; i < admin.length - 1; i++) { const F = face(admin[i], admin[i + 1]); if (i === 4) continue; for (let u = 1; u < F.L; u += 3.4) { F.block(u - .05, u + .05, AT + .3, AT + 1.1, .1, .2, C.steel, D); F.block(u - .05, u + .05, AT + .72, AT + .84, .1, 1.15, C.steel, D); } }
+  for (let i = 0; i < admin.length - 1; i++) { const F = face(admin[i], admin[i + 1]); if (i === 4 || lite) continue; for (let u = 1; u < F.L; u += 3.4) { F.block(u - .05, u + .05, AT + .3, AT + 1.1, .1, .2, C.steel, D); F.block(u - .05, u + .05, AT + .72, AT + .84, .1, 1.15, C.steel, D); } }
 
   // ---- central front: canted white portal round a glass wall, names above
   const E = face(q4, q5), em = E.L / 2;
@@ -127,7 +127,7 @@ export function createMSB(G, Tr, b, { Mesher, col, hipRoof, plain, roof, uNight,
   // ---- forecourt of the maths wing: paving, striped kerb, planters, the black name stone, lamps
   { const y = base + .045, p = (u, o) => { const [x, z] = F.pt(u, o); return [x, y, z]; }, s = lite ? 3 : 1.5;
     for (let u = um - 7.5, i = 0; u < um + 7.4; u += s, i++) for (let o = 2, j = 0; o < 9.4; o += s, j++) D.quad(p(u, o), p(u, o + s), p(u + s, o + s), p(u + s, o), (i + j) % 2 ? C.pave : (i * 3 + j) % 5 ? C.pave : C.pave2);
-    for (let u = um - 7.5, i = 0; u < um + 7.4; u += 1, i++) if (Math.abs(u + .5 - um) > 3) F.block(u, u + 1, base - .2, base + .18, 9.4, 9.65, i % 2 ? C.yellow : C.green, D); }
+    for (let u = um - 7.5, i = 0; u < um + 7.4; u += 1, i++) if (!lite && Math.abs(u + .5 - um) > 3) F.block(u, u + 1, base - .2, base + .18, 9.4, 9.65, i % 2 ? C.yellow : C.green, D); }
   for (const [u, o] of [[um - 6.4, 1.3], [um + 11.4, 1.3], [um + 7, 6.5]]) { F.block(u - .7, u + .7, base - .2, base + .6, o - .5, o + .5, C.maroon, D); F.block(u - .75, u + .75, base + .6, base + .68, o - .55, o + .55, C.cream, D); F.block(u - .5, u + .5, base + .68, base + 1.15, o - .35, o + .35, C.leaf, D); F.block(u - .25, u + .3, base + 1.15, base + 1.5, o - .2, o + .2, C.leaf, D); G.physics.circle(...F.pt(u, o), .7); }
   { const u = um - 7.6, o = 7.2; F.block(u - 2.5, u + 2.5, base - .3, base + .55, o - .35, o + .35, C.maroon); F.block(u - 2.3, u + 2.3, base + .55, base + 3, o - .15, o + .15, C.dark); F.pic('granite', u - 2.2, u + 2.2, base + .7, base + 1.8 + 1.1, o + .16); G.physics.wall(...F.pt(u - 2.5, o), ...F.pt(u + 2.5, o)); }
   for (const [f, u, o] of [[F, um - 8.6, 10], [F, um + 8.6, 10], [E, em - 6.4, 5.2], [E, em + 6.4, 5.2], [west, 4, 3.4], [west, west.L - 4, 3.4]]) { f.block(u - .06, u + .06, base - .3, base + 3.6, o - .06, o + .06, C.dark, D); f.block(u - .24, u + .24, base + 3.82, base + 3.92, o - .24, o + .24, C.dark, D); const [x, z] = f.pt(u, o); for (let i = 0; i < 4; i++) { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], [a0, b0] = c[i], [a1, b1] = c[(i + 1) % 4], [s0, t0, s1, t1] = uvOf('lamp'); W.wall([x + a1 * .16, z + b1 * .16], [x + a0 * .16, z + b0 * .16], base + 3.55, base + 3.82, C.white, [s0, t0, s1, t1]); } G.physics.circle(x, z, .2); }
@@ -137,7 +137,7 @@ export function createMSB(G, Tr, b, { Mesher, col, hipRoof, plain, roof, uNight,
   // ---- three draws: walls with the fine work at the tail so it can be skipped from afar, glass and lettering, roof tiles
   const near = D.p.length / 3, shell = P.p.length / 3; for (const k of ['p', 'n', 'u', 'c']) { const to = P[k]; for (const v of D[k]) to.push(v); }
   const walls = P.mesh(plain), glass = W.mesh(atlas(uNight), false), tiles = RF.mesh(roof), mid = new THREE.Vector3(-187, base, -220); group.add(walls, glass, tiles);
-  walls.onBeforeRender = (r, s, cam) => walls.geometry.setDrawRange(0, cam.position.distanceToSquared(mid) > (lite ? 12100 : 25600) ? shell : shell + near);
+  walls.onBeforeRender = (r, s, cam) => walls.geometry.setDrawRange(0, cam.position.distanceToSquared(mid) > (lite ? 4900 : 25600) ? shell : shell + near);
 
   const [x, z] = F.pt(um, 4.4), place = { id: 'math', name: 'School of Mathematics', x, z, heading: Math.atan2(F.nx, F.nz), kind: 'study', door: { x: door[0], z: door[1], nx: F.nx, nz: F.nz, dx: F.dx, dz: F.dz }, base };
   G.places.math = place; G.msb = { shell, near };
