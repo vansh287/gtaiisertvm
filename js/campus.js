@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { canvas, tex, lerp, clamp, smooth, rng, inside, polyDist, area } from './tex.js';
 import { YARD } from './msb.js';
 // planted by js/nature.js with the campus trees: x, z, size
+export const AMALTAS = [[-137.3, 62.6], [-117.8, 59.5], [-107, 76.8], [-87.9, 71], [-74.8, 76.1], [-58.8, 87.7], [-42, 84.2], [-27.7, 91.5], [-9.2, 101.9], [-4.8, 121.6], [7.8, 131.4], [46.2, 137.3], [60.2, 151.3]]; // golden shower trees on the hostel road
 export const GARDEN_TREES = [[-27, -30.5, .40], [-40.5, -41.5, .36], [-47, -40.5, .8], [-51, -37.5, .95], [-42.5, -28.5, .72], [-55, -35, .66], [-36, -27.5, .62], [-66, -44, .8], [-63, -37, .6]];
 
 // garden: the wedge between two roads south-east of the courts; bank: the slope from the west road up to the Mathematics and Administrative forecourt
