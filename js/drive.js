@@ -21,7 +21,8 @@ const CSS = `.touch.car .zone,.touch.car .stick{display:none}.touch.car.stk .zon
 .cwheel i:after{content:'';position:absolute;left:50%;top:-14px;width:8px;height:13px;margin-left:-4px;border-radius:3px;background:var(--gold)}
 .spd{position:absolute;right:calc(16px + var(--sar));bottom:calc(16px + var(--sab));width:118px;padding:6px 0 8px;border-radius:16px;background:rgba(14,27,34,.66);border:2px solid var(--cream);color:var(--cream);text-align:center;font-weight:800;pointer-events:none}
 .spd b{font-size:28px;line-height:1}.spd span{display:block;font-size:10px;opacity:.85}.spd u{display:block;margin:4px 12px 0;height:5px;border-radius:3px;background:rgba(246,231,200,.25);text-decoration:none;overflow:hidden}.spd u i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
-@media (pointer:coarse){.spd{bottom:calc(196px + var(--sab));width:84px;padding:3px 0 5px}.spd b{font-size:20px}}`;
+@media (pointer:coarse){.spd{bottom:calc(196px + var(--sab));width:84px;padding:3px 0 5px}.spd b{font-size:20px}}
+@media (pointer:coarse) and (orientation:portrait){.spd{right:calc(168px + var(--sar));bottom:calc(14px + var(--sab));width:56px}.spd span{font-size:8px}.spd u{margin:3px 7px 0}}`;
 
 export function createDrive(G, ctx) {
   const { fight, fx } = ctx, T = G.terrain;
