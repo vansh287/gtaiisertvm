@@ -123,7 +123,7 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
 
   // ---------- below the Administrative Complex: the grass bank, its stone wall and the pavement along the west road
   const msb = G.data.buildings.find(b => /Mathematics/.test(b.n || '')), base = msb.base;
-  const BG = GG, K = M, dry = lamps, bulbs = [], bulb = (p, k = 0) => { if (!G.lite || k || R() < .55) bulbs.push(...p, R()); };
+  const dry = lamps, bulbs = [], bulb = (p, k = 0) => { if (!G.lite || k || R() < .55) bulbs.push(...p, R()); };
   const tops = []; for (let s = S0; s <= S1; s++) { let o = 9; while (o < 27 && !inside(msb.p, ...road(s, o + .5)) && !inside(YARD.p, ...road(s, o + .5))) o += .5; tops.push(o); }
   const TOP = s => { const q = clamp(s - S0, 0, tops.length - 1.001), i = q | 0; return lerp(tops[i], tops[i + 1], q - i); };
   const foot = s => H(...road(s, WO)), wallTop = s => clamp(foot(s) + 2.5, foot(s) + .8, Math.max(foot(s) + .8, base - .4));
