@@ -202,7 +202,7 @@ export function createAudio(G) {
   function horn(k, vol = 1, at) {
     G.emit?.('honk', at);
     if (!ctx) return;
-    const out = place(at, at ? Math.min(1, vol * 1.3) : vol);
+    const out = place(at, at ? Math.min(1, vol * 1.5) : vol);
     const t = ctx.currentTime;
     const kind = k || engKind || (G.player && G.player.vehicle && G.player.vehicle.kind) || 'scooter';
     if (kind === 'cycle') { for (const d of [0, .11, .34, .45]) { tone(2350, t + d, .35, 'sine', .12, out, .001); tone(3890, t + d, .22, 'sine', .05, out, .001); } return; }

@@ -9,13 +9,13 @@ export function createAlive(G) {
   const adjust = k => { if (calm) return; lit = renderer.toneMappingExposure; adapt = k; eye = 1; };
   G.on('enter', () => adjust(.6)); G.on('exit', () => adjust(1.45));
   // ---- soft contact shadows under everything with wheels, one draw
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const g = cv.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 100; g.fillStyle = '#000'; g.fillRect(-84, 16, 32, 32); }
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const g = cv.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.72)'; g.shadowBlur = 16; g.shadowOffsetX = 100; g.fillStyle = '#000'; g.fillRect(-88, 12, 40, 40); }
   const MAX = 24, under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), MAX);
   under.frustumCulled = false; under.renderOrder = 1; under.count = 0; scene.add(under);
   const SIZE = { cycle: [.8, 1.9], scooter: [1.1, 2.1], bike: [1.1, 2.4], auto: [2, 3.3], jeep: [2.6, 4.6], bus: [3.6, 11] }, M = new THREE.Matrix4(), pos = new THREE.Vector3(), sc = new THREE.Vector3(); let bus = null, n = 0;
   function shadowOf(m, kind) {
     const s = SIZE[kind]; if (!s || !m.visible || n >= MAX || Math.abs(m.position.x - G.camera.position.x) > 60 || Math.abs(m.position.z - G.camera.position.z) > 60) return;
-    pos.set(m.position.x, Math.min(m.position.y, G.heightAt(m.position.x, m.position.z)) + .06, m.position.z); under.setMatrixAt(n++, M.compose(pos, m.quaternion, sc.set(s[0], 1, s[1])));
+    pos.set(m.position.x, Math.min(m.position.y, G.heightAt(m.position.x, m.position.z)) + .06, m.position.z); under.setMatrixAt(n++, M.compose(pos, m.quaternion, sc.set(s[0] * 1.25, 1, s[1] * 1.15)));
   }
   function shadows() {
     n = 0; under.visible = !P.inside; if (P.inside) return; bus ||= scene.children.find(o => o.userData.kind === 'bus');
@@ -39,6 +39,8 @@ export function createAlive(G) {
   function five() {
     const h = offer; if (!h) return; hide(); const me = P.human; if (me.down || h.down || P.vehicle) return;
     const a = me.group.position, b = h.group.position; if (Math.hypot(a.x - b.x, a.z - b.z) > 2.6) return G.ui.toast('Too far. High fives are not remote.');
+    // step in to arm's length
+    const gap = Math.hypot(a.x - b.x, a.z - b.z) || 1, nx = b.x + (a.x - b.x) / gap * .92, nz = b.z + (a.z - b.z) / gap * .92; if (!G.physics.blocked(nx, nz, .25)) { P.pos.x = a.x = nx; P.pos.z = a.z = nz; }
     const at = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2 + 1.55, (a.z + b.z) / 2);
     P.heading = me.group.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); h.group.rotation.y = P.heading + Math.PI; me.reach(at, 1); h.reach(at, 1); h.emote('surprise', 1.2);
     setTimeout(() => { G.audio.clap?.(at); G.audio.chime?.(streak++); G.ui.toast(pickOne(JOKES), 'good'); }, 480);
