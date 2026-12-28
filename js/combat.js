@@ -14,14 +14,14 @@ export function createCombat(G, { room, onDown, fx, props }) {
   const { player } = G, seen = new WeakMap(), v = new THREE.Vector3(), active = new Set(), later = [];
   let time = 0, step = 0, last = -9, contact = 0, move = null, queued = false, face = null, spoke = -9; const api = { stop: 0, shake: 0, lunge: 0, last: {} };
   const st = h => { let s = seen.get(h); if (!s) seen.set(h, s = { hits: 0, at: -9, kx: 0, kz: 0, stun: 0, bump: -9 }); return s; }, pop = (k, at, big) => G.ui.pop(deck('pop-' + k, POP[k]), at, big), buzz = n => { if (G.isTouch && prefs.buzz) try { navigator.vibrate?.(n); } catch { } };
-  const crowd = () => { const L = locals(); return G.net ? L.concat(G.net.targets()) : L; }, locals = () => player.inside ? (room()?.humans || []).filter(h => h.group.visible && h.knock).map(h => ({ h, room: h })) : G.people.list.filter(n => n.human.group.visible).map(n => ({ h: n.human, npc: n }));
+  const crowd = () => { const L = locals().concat(G.ring?.targets() || []); return G.net ? L.concat(G.net.targets()) : L; }, locals = () => player.inside ? (room()?.humans || []).filter(h => h.group.visible && h.knock).map(h => ({ h, room: h })) : G.people.list.filter(n => n.human.group.visible).map(n => ({ h: n.human, npc: n }));
   function speak(t, key, gap = 1.6) {
-    if (time - spoke < gap) return; spoke = time; const id = t.npc?.id || t.room?.cast; let k = key; if (key === 'down' || key === 'hit') { if (prof(id) && Math.random() < .7) k = 'prof'; else if (id === 'guard' && Math.random() < .7) k = 'guard'; }
+    if (t.bout || time - spoke < gap) return; spoke = time; const id = t.npc?.id || t.room?.cast; let k = key; if (key === 'down' || key === 'hit') { if (prof(id) && Math.random() < .7) k = 'prof'; else if (id === 'guard' && Math.random() < .7) k = 'guard'; }
     const raw = deck(k, REACT[k]), text = caption(raw); G.audio.say?.(id || 'student_m', raw); G.ui.subtitle(t.npc?.name || G.nameOf?.(id) || 'Student', text, 2.6 + text.length * .02); api.last.line = text;
   }
   function target(reach, cone) { let best = null, bd = 9; for (const t of crowd()) { if (t.h.down) continue; const q = t.h.group.position, dx = q.x - player.pos.x, dz = q.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - player.heading)); if (d > reach || a > cone || Math.abs(q.y - player.pos.y) > 1.2) continue; const score = d + a * .5; if (score < bd) { bd = score; best = t; best.d = d; best.a = Math.atan2(dx, dz); } } return best; }
   const free = t => { if (t.npc) { t.npc.setBehaviour(t.npc.behaviour === 'sit' ? 'idle' : t.npc.behaviour); t.npc.talkT = t.npc.jumpT = t.npc.reactT = 0; } if (t.room) t.room.sit = false; };
-  const K = { v: new THREE.Vector3(), api, fx, pop, buzz, speak, name: t => t.npc?.name || G.nameOf?.(t.room?.cast) || 'Student',
+  const K = { v: new THREE.Vector3(), api, fx, pop, buzz, speak, name: t => t.bout?.name || t.npc?.name || G.nameOf?.(t.room?.cast) || 'Student',
     fall(dx, dz, big) { const w = deck('fall-me', [FALL[0], FALL[3], FALL[2]]), tip = w.tip || 0; pop('me', K.v, true); player.human.knock(dx * 2.6 * w.f, 1 + w.up, dz * 2.6 * w.f, undefined, big ? 2.6 : 1.1, { spin: [dz * tip, w.turn || 0, -dx * tip] }); },
     stagger(t, dx, dz) { const s = st(t.h); t.h.flinch(dx, dz, .9, .6); s.spin = 0; s.sway = 1; s.kx = dx * 1.6; s.kz = dz * 1.6; s.stun = 1.25; s.at = time; if (t.npc) t.npc.stunT = s.stun; fx.stars(t.h, 1.4); join(t); } };
   const brawl = api.brawl = createBrawl(G, K);
@@ -35,8 +35,8 @@ export function createCombat(G, { room, onDown, fx, props }) {
     contact = 0; G.emit('swing'); if (!player.inside && props?.strike(player.pos.x, player.pos.z, player.heading)) { api.shake = Math.max(api.shake, .4); buzz(15); }
     const t = target(1.35, 1.2); if (!t) return; const { h, npc } = t, s = st(h), q = h.group.position, dx = Math.sin(t.a), dz = Math.cos(t.a); if (time - s.at > 3.5) s.hits = 0;
     if (h.head && !t.peer) { const g = brawl.guards(t, move.rush ? 'uppercut' : move.kind); if (g === 'block') { h.head.getWorldPosition(v); h.flinch(dx, dz, .2); s.kx = dx * .9; s.kz = dz * .9; s.at = time; G.audio.knock?.(.7); pop('block', v); api.shake = .2; buzz(10); return; } if (g) { h.head.getWorldPosition(v); pop('broken', v); } }
-    s.hits++; s.at = time; const hard = move.kind === 'uppercut' || move.rush || s.hits >= 4; if (t.peer) { if (hard) s.hits = 0; h.head.getWorldPosition(v); pop(move.kind === 'uppercut' ? 'hook' : move.kind, v); G.audio.smack?.(.7); api.stop = .05; api.shake = .5; buzz(20); G.net.hit(t.peer, hard ? 'uppercut' : move.kind, dx, dz); return; }
-    free(t); const foe = h.punch ? brawl.hit(t, move.rush ? 'uppercut' : move.kind) : null, down = foe === 'out' || hard; h.head ? h.head.getWorldPosition(v) : v.set(q.x, q.y + 1, q.z);
+    s.hits++; s.at = time; let hard = move.kind === 'uppercut' || move.rush || s.hits >= 4; if (t.peer) { if (hard) s.hits = 0; h.head.getWorldPosition(v); pop(move.kind === 'uppercut' ? 'hook' : move.kind, v); G.audio.smack?.(.7); api.stop = .05; api.shake = .5; buzz(20); G.net.hit(t.peer, hard ? 'uppercut' : move.kind, dx, dz); return; }
+    if (t.bout && h.foe && h.foe.hp > h.foe.s.hp * .3) hard = false; free(t); const foe = h.punch ? brawl.hit(t, move.rush ? 'uppercut' : move.kind) : null, down = foe === 'out' || hard; h.head ? h.head.getWorldPosition(v) : v.set(q.x, q.y + 1, q.z);
     if (!h.knock) { npc.fleeT = 3.5; G.audio.thump?.(); pop('jab', v); return; } // monkeys just run
     if (down) {
       const w = deck('fall', FALL), f = move.rush ? 2.8 + player.speed * .45 : 2.8; api.last.fall = w.n; s.hits = 0; brawl.down(t); fell(t, dx, dz, f, w, move.kind === 'uppercut' ? 1.2 : .3);
@@ -45,8 +45,8 @@ export function createCombat(G, { room, onDown, fx, props }) {
       const p = move.kind === 'jab' ? .55 : move.kind === 'cross' ? .95 : .8, r = deck('reel', REEL); api.last.reel = r; s.spin = s.sway = 0; let push = 1 + p;
       if (r === 'fold') h.flinch(-dx, -dz, p * 1.5); else h.flinch(dx, dz, p, move.kind === 'hook' ? -.9 : move.kind === 'cross' ? .35 : 0);
       if (r === 'twirl') { s.spin = (move.kind === 'cross' ? 1 : -1) * 13; push *= .7; } if (r === 'skid') push *= 1.7; if (r === 'dizzy') { fx.stars(h, 1.8); s.sway = 1.2; }
-      h.onGuard?.(1.3); s.kx = dx * push; s.kz = dz * push; s.stun = r === 'dizzy' ? 1.3 : .95; if (npc) npc.stunT = s.stun; join(t);
-      pop(move.kind, v); G.audio.smack?.(.45 + p * .3); api.stop = .05; api.shake = .3 + p * .3; buzz(20); speak(t, 'hit', 2.4);
+      h.onGuard?.(1.3); s.kx = dx * push; s.kz = dz * push; s.stun = t.bout?.armor ? 0 : (r === 'dizzy' ? 1.3 : .95) * (t.bout?.s.grit ?? 1); if (npc) npc.stunT = s.stun; join(t);
+      pop(move.kind === 'uppercut' ? 'hook' : move.kind, v); G.audio.smack?.(.45 + p * .3); api.stop = .05; api.shake = .3 + p * .3; buzz(20); speak(t, 'hit', 2.4);
     }
   }
   const join = t => { for (const o of active) if (o.h === t.h) active.delete(o); active.add(t); };

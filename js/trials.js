@@ -119,7 +119,7 @@ export function createTrials(G) {
   function flash(v) { txt(big, v); show(big, true); bigT = v === 'GO' ? .9 : 9; big.dataset.go = v === 'GO' ? 1 : 0; }
   function start(id, opts = {}) {
     const tr = trials.find(q => q.id === id);
-    if (!tr || G.missions.current || !G.ui.playing) return false;
+    if (!tr || G.ring?.live || G.missions.current || !G.ui.playing) return false;
     stop(); endT = 0; show(end, false); G.leaveVehicle(); if (P.inside) G.enter(null); P.human.reset();
     G.teleport(tr.x, tr.z, tr.h);
     if (tr.vehicle) { G.spawnVehicle(tr.vehicle, tr.x, tr.z, tr.h, (tr.vehicle === 'cycle' && G.collect?.gold) || undefined); G.mount(); }

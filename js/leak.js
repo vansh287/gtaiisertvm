@@ -18,7 +18,7 @@ export const ENDINGS = [
 ];
 const CAUGHT = ['You said you were looking for the washroom. From inside a cupboard.', 'He made you read the notice board aloud, all of it, including 2019.', 'Your punishment: guard the printer room till morning. You now catch others.', 'You claimed to be the paper. He filed you in the cupboard under P.'];
 const LATE = ['Time up. The guard\'s shift ended, he locked the door, and you are now part of the stationery.', 'Too slow. The paper has been printed, set, written and evaluated while you were hiding.', 'Time up. Your stomach growled "exam" and the whole corridor woke up.'];
-const NAMES = ['Guard Timepass Tiwari', 'Guard Jugaad Yadav'];
+const NAMES = ['Guard Timepass Thampi', 'Guard Jugaad Kumar'];
 const LINES = {
   seen: [{ rom: 'Oye! Printer ke paas kya kar rahe ho?', en: 'Hey! What are you doing near the printer?' }, { rom: 'Ruko! Lifafa neeche rakho!', en: 'Stop! Put the envelope down!' }, { rom: 'Itni raat ko padhai? Jhooth!', en: 'Studying this late? Liar!' }],
   idle: [{ rom: 'Chai thandi ho gayi, duty nahi khatam.', en: 'The tea is cold, the duty is not over.' }, { rom: 'Koi hai? Nahi? Accha hai.', en: 'Anyone there? No? Good.' }, { rom: 'Printer ko bhi neend aati hai.', en: 'Even the printer gets sleepy.' }, { rom: 'Aaj paper, kal result, parson chhutti.', en: 'Paper today, result tomorrow, holiday after.' }],

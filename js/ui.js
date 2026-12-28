@@ -352,6 +352,7 @@ export function createUI(G) {
   const phoneEl = el('div', 'phone hidden');
   const phoneHead = el('div', 'phonehead', phoneEl);
   el('b', '', phoneHead, 'MaruPhone · 2% battery');
+  btn(phoneHead, 'Fight Night', () => { show(phoneEl, false); G.ring.open(); }, 'chip', 'Go to Faculty Fight Night');
   btn(phoneHead, 'X', () => show(phoneEl, false), 'chip', 'Close phone');
   const feed = el('div', 'feed', phoneEl);
   const FEED = [
@@ -471,6 +472,7 @@ export function createUI(G) {
   btn(pz, 'Fun missions', () => { pause(false); G.fun.menu(); });
   btn(pz, 'Quick Fun', () => { pause(false); G.quick.menu(); });
   btn(pz, 'Photo mode', () => { pause(false); G.share.photo(); });
+  btn(pz, 'Fight Night', () => { pause(false); G.ring.open(); });
   btn(pz, 'Online', () => panel('online'));
   btn(pz, 'Faculty', () => panel('guide'));
   btn(pz, 'Controls', () => panel('controls'));

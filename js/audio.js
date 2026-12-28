@@ -242,6 +242,7 @@ export function createAudio(G) {
     tone(hz(n) * 1.006, t, dur, 'sawtooth', vol * 0.7, sfx, 0.03, 0, 1900);
   }
 
+  function bell(n = 1) { if (!ctx) return; for (let i = 0; i < n; i++) { const t = ctx.currentTime + i * .22; tone(880, t, .7, 'triangle', .25); tone(2090, t, .35, 'sine', .08); } }
   function missionPass() {
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
@@ -467,7 +468,7 @@ export function createAudio(G) {
   }
 
   const api = {
-    unlock, update, engine, step, horn, yelp, crash, pickup, ui, missionPass, missionFail, quizAlarm, thunder, wind,
+    unlock, update, engine, step, horn, yelp, crash, pickup, ui, bell, missionPass, missionFail, quizAlarm, thunder, wind,
     say, stopSay, radio,
     skid() { if (ctx) noise(ctx.currentTime, .16, 'bandpass', 1900, .11, 6, sfx, .02, 1400); },
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
