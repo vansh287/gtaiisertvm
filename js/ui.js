@@ -378,6 +378,7 @@ export function createUI(G) {
     if (modal || !playing) return;
     unlockPointer();
     feed.textContent = '';
+    btn(feed, 'Quick Fun', () => { show(phoneEl, false); G.quick.menu(); }, 'btn big');
     const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
     for (const [who, msg] of items) { const c = el('div', 'msg', feed); el('b', '', c, who); el('span', '', c, msg); }
     show(phoneEl, true);
@@ -467,6 +468,7 @@ export function createUI(G) {
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
   fsButton(pz, 'btn'); fsLabel();
   btn(pz, "Today's trial", () => { pause(false); G.share.daily(); });
+  btn(pz, 'Quick Fun', () => { pause(false); G.quick.menu(); });
   btn(pz, 'Photo mode', () => { pause(false); G.share.photo(); });
   btn(pz, 'Online', () => panel('online'));
   btn(pz, 'Faculty', () => panel('guide'));
