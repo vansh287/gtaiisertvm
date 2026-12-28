@@ -467,6 +467,7 @@ export function createUI(G) {
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
   fsButton(pz, 'btn'); fsLabel();
   btn(pz, "Today's trial", () => { pause(false); G.share.daily(); });
+  btn(pz, 'Fun missions', () => { pause(false); G.fun.menu(); });
   btn(pz, 'Photo mode', () => { pause(false); G.share.photo(); });
   btn(pz, 'Online', () => panel('online'));
   btn(pz, 'Faculty', () => panel('guide'));
