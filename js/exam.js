@@ -138,7 +138,7 @@ export function createExam(F) {
     man.group.position.set(S.x, room.y, S.z); man.group.rotation.y = S.a; man.setPose(pose, sp, dt);
     P.human.group.position.set(P.pos.x, room.y, P.pos.z); P.human.group.rotation.set(0, Math.PI, 0); P.human.setPose('sit', 0, dt); P.human.look?.(peeking ? 0 : Math.sin(performance.now() / 900) * .25);
     S.peeking = peeking;
-    show(phone, peeking); if (peeking) txt(phone, S.low > 0 ? S.peekNote : S.bar >= 100 ? `FOUND IT:\n${S.phoneText}` : `PhoneGPT (free trial)\nSearching${'.'.repeat(1 + (S.bar / 7 | 0) % 3)} ${S.bar | 0}%`);
+    show(phone, peeking); if (peeking) txt(phone, S.low > 0 ? S.peekNote : S.bar >= 100 ? `FOUND IT:\n${S.phoneText}` : `PhoneBhai (free trial)\nSearching${'.'.repeat(1 + (S.bar / 7 | 0) % 3)} ${S.bar | 0}%`);
     if (S.phase === 'play' || S.phase === 'gap') txt(info, `Round ${S.n + 1}/3  \u00b7  ${Math.max(0, Math.ceil(S.t))} s  \u00b7  ${S.score} right`);
     ansM(S.bar); susM(S.sus);
   }
