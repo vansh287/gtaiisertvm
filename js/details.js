@@ -82,9 +82,9 @@ export function createDetails(G) {
   function amaltas(M, x, z) {
     const y = H(x, z), h = rnd(3, 3.6), top = [x + rnd(-.3, .3), y + h, z + rnd(-.3, .3)]; M.tube([x, y - .3, z], top, .32, BARK, 5, .22); P.circle(x, z, .34); trees.push([x, y, z]);
     for (let b = 0; b < 6; b++) { const a = b / 6 * TAU + R(), r = b ? rnd(2, 3.3) : .4, tip = [top[0] + Math.cos(a) * r, top[1] + (b ? rnd(1.4, 2.6) : 3.2), top[2] + Math.sin(a) * r]; M.tube(top, tip, .15, BARK, 4, .05);
-      for (let i = 0; i < (low ? 14 : 30); i++) leaf(M, tip[0] + rnd(-1.4, 1.4), tip[1] + rnd(0, 1.1), tip[2] + rnd(-1.4, 1.4), rnd(.3, .48), pick(LEAF));
+      for (let i = 0; i < (low ? 10 : 30); i++) leaf(M, tip[0] + rnd(-1.4, 1.4), tip[1] + rnd(0, 1.1), tip[2] + rnd(-1.4, 1.4), rnd(.3, .48), pick(LEAF));
       // long hanging bunches, wide at the top and thinning to a point
-      for (let i = 0; i < (low ? 20 : 44); i++) { const cx = tip[0] + rnd(-1.5, 1.5), cy = tip[1] + rnd(-.2, .9), cz = tip[2] + rnd(-1.5, 1.5), n = low ? 3 : 5, gap = low ? .28 : .19; for (let k = 0; k < n; k++) for (let e = 0; e < (low || k > 2 ? 1 : 2); e++) leaf(M, cx + rnd(-.11, .11), cy - k * gap - rnd(0, .1), cz + rnd(-.11, .11), (low ? .3 : .24) * (1 - k / (n + 2)), pick(GOLD)); } }
+      for (let i = 0; i < (low ? 34 : 44); i++) { const cx = tip[0] + rnd(-1.5, 1.5), cy = tip[1] + rnd(-.2, .9), cz = tip[2] + rnd(-1.5, 1.5), n = low ? 3 : 5, gap = low ? .28 : .19; for (let k = 0; k < n; k++) for (let e = 0; e < (low || k > 2 ? 1 : 2); e++) leaf(M, cx + rnd(-.11, .11), cy - k * gap - rnd(0, .1), cz + rnd(-.11, .11), (low ? .38 : .24) * (1 - k / (n + 2)), pick(GOLD)); } }
     for (let i = 0; i < (low ? 80 : 200); i++) { const a = R() * TAU, r = Math.sqrt(R()) * 4.6, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (T.surface(px, pz) !== 'road') leaf(M, px, H(px, pz) + .08, pz, .12, pick(GOLD), true); }
   }
   const hostelRoad = T.lines[1];
@@ -120,7 +120,7 @@ export function createDetails(G) {
     for (let i = 3; i + 6 < S.length; i++) {
       const run = [0, 1, 2, 3, 4, 5].map(k => S[i + k]); if (!run.every(q => { const [x, z] = side(q, s, o); return clear(x, z, .5, 2); })) continue;
       ivySide = -s;
-      for (let k = 0; k < 5; k++) { const [x, z] = side(run[k], s, o), [u, v] = side(run[k + 1], s, o), L = Math.hypot(u - x, v - z); stone(M, (x + u) / 2, (z + v) / 2, (u - x) / L, (v - z) / L, L + .1, 2.3, H(x, z), H(u, v), low ? 200 : 520); P.wall(x, z, u, v); }
+      for (let k = 0; k < 5; k++) { const [x, z] = side(run[k], s, o), [u, v] = side(run[k + 1], s, o), L = Math.hypot(u - x, v - z); stone(M, (x + u) / 2, (z + v) / 2, (u - x) / L, (v - z) / L, L + .1, 2.3, H(x, z), H(u, v), low ? 440 : 520); P.wall(x, z, u, v); }
       const q = run[2], nx = q.dz * s, nz = -q.dx * s, at = (f, up, off = 0) => { const [x, z] = side(q, s, o - off); return [x + q.dx * f, H(...side(q, s, o)) + up, z + q.dz * f]; };
       M.tube(at(0, 1.9, .25), at(0, 1.9, .62), .15, RED, 8); M.tube(at(0, 1.98, .62), at(0, .8, .62), .15, RED, 8); M.tube(at(0, .85, .62), at(.55, .85, .62), .15, RED, 8); for (const y of [1.28, 1.4]) M.tube(at(0, y - .03, .62), at(0, y + .03, .62), .23, RED, 8); M.tube(at(.5, .85, .62), at(.64, .85, .62), .23, RED, 8); for (const y of [.73, .99]) M.tube(at(.64, y, .62), at(.76, y, .62), .085, BLACK, 6);
       // green diamond with two little walkers on steps
