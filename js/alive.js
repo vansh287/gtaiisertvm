@@ -15,7 +15,7 @@ export function createAlive(G) {
   const SIZE = { cycle: [.8, 1.9], scooter: [1.1, 2.1], bike: [1.1, 2.4], auto: [2, 3.3], jeep: [2.6, 4.6], bus: [3.6, 11] }, M = new THREE.Matrix4(), pos = new THREE.Vector3(), sc = new THREE.Vector3(); let bus = null, n = 0;
   function shadowOf(m, kind) {
     const s = SIZE[kind]; if (!s || !m.visible || n >= MAX || Math.abs(m.position.x - G.camera.position.x) > 60 || Math.abs(m.position.z - G.camera.position.z) > 60) return;
-    pos.set(m.position.x, Math.min(m.position.y, G.heightAt(m.position.x, m.position.z)) + .06, m.position.z); under.setMatrixAt(n++, M.compose(pos, m.quaternion, sc.set(s[0] * 1.25, 1, s[1] * 1.15)));
+    pos.set(m.position.x, Math.min(m.position.y, G.heightAt(m.position.x, m.position.z)) + .08, m.position.z); under.setMatrixAt(n++, M.compose(pos, m.quaternion, sc.set(s[0] * 1.25, 1, s[1] * 1.15)));
   }
   function shadows() {
     n = 0; under.visible = !P.inside; if (P.inside) return; bus ||= scene.children.find(o => o.userData.kind === 'bus');
