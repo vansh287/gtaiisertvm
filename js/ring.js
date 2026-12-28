@@ -112,7 +112,7 @@ export function createRing(G) {
   const hud = el('div', 'ringhud', document.querySelector('.hud'));
   const bar = el('div', 'rg-top off', hud), info = el('b', '', bar), bars = el('div', 'rg-bars', bar);
   const side = () => { const d = el('div', 'rg-side', bars), n = el('span', '', d), f = el('i', '', el('div', 'track', d)); return { n, f }; }, sides = [side(), side()];
-  const acts = el('div', 'rg-acts', bar), tipEl = el('em', '', bar);
+  const acts = el('div', 'rg-acts off', hud), tipEl = el('em', '', bar);
   const btn = (p, text, fn, cls = '') => { const b = el('button', 'rg-btn ' + cls, p, text); b.type = 'button'; b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); G.audio.ui?.(); b.blur(); fn(); }); return b; };
   const dodgeBtn = btn(acts, G.isTouch ? 'Dodge' : 'Dodge (Z)', () => dodge()), quitBtn = btn(acts, G.isTouch ? 'Quit' : 'Quit (Backspace)', () => quit());
   const big = el('div', 'rg-big off', hud), comboEl = el('div', 'rg-combo off', hud);
@@ -153,7 +153,7 @@ export function createRing(G) {
   const look = new THREE.Vector3(), want = new THREE.Vector3(), aim = new THREE.Vector3();
   const body = document.body.classList;
   const human = P.human, punch0 = human.punch; human.punch = (k, at) => { const m = punch0.call(human, k, at); if (m) lastKind = k; return m; };
-  function begin(o) { live = o; camPos = null; closeCard(); body.add('bout'); show(bar, true); show(comboEl, false); G.fight.brawl.clear(); G.fight.brawl.hp = 100; P.human.reset(); G.leaveVehicle(); if (P.inside) G.enter(null); G.guide?.skip?.(); }
+  function begin(o) { live = o; camPos = null; closeCard(); body.add('bout'); show(bar, true); show(acts, true); show(comboEl, false); G.fight.brawl.clear(); G.fight.brawl.hp = 100; P.human.reset(); G.leaveVehicle(); if (P.inside) G.enter(null); G.guide?.skip?.(); }
   function start(i) {
     const no = busyElse(); if (no || !G.ui.playing) return no && G.ui.toast(no), false; end();
     begin({ mode: 'fight', i, t: 0, count: 1.8, combo: 0, comboT: 0, hp: 100, state: 'intro' });
@@ -176,7 +176,7 @@ export function createRing(G) {
     if (L.won && L.i === save.beaten) { save.beaten++; store(); L.prize = 20 + L.i * 10; G.state.money += L.prize; }
   }
   function result() {
-    const L = live, i = L.i, p = PROFS[i], n = i + 1; L.state = 'card'; L.mode = 'over'; G.ui.fight?.(100, null); G.fight.brawl.clear(); body.remove('bout'); body.add('boutover'); show(bar, false);
+    const L = live, i = L.i, p = PROFS[i], n = i + 1; L.state = 'card'; L.mode = 'over'; G.ui.fight?.(100, null); G.fight.brawl.clear(); body.remove('bout'); body.add('boutover'); show(bar, false); show(acts, false);
     panel(L.won ? 'YOU WIN' : 'YOU LOSE', [[L.won ? p.win : deck('ring-lose', LOSE)], ...(L.prize ? [[`Prize money: ₹${L.prize}`, 'rg-tip']] : []), ...(L.won && n === PROFS.length ? [['Ladder complete. You are now on the committee.', 'rg-tip']] : [])], [
       ['Rematch' + (G.isTouch ? '' : ' (1)'), () => start(i), 'Digit1', L.won ? '' : 'main'],
       ...(n < PROFS.length && save.beaten >= n ? [['Next professor', () => start(n), 'Enter', 'main']] : []),
@@ -264,13 +264,13 @@ export function createRing(G) {
     }
   }
   function paid() {
-    const L = live, won = L.on === L.winner, pay = won ? Math.round(L.amount * L.pays) : 0; G.state.money += pay; L.mode = 'over'; L.paid = pay; body.remove('bout'); body.add('boutover'); show(bar, false);
+    const L = live, won = L.on === L.winner, pay = won ? Math.round(L.amount * L.pays) : 0; G.state.money += pay; L.mode = 'over'; L.paid = pay; body.remove('bout'); body.add('boutover'); show(bar, false); show(acts, false);
     panel(won ? 'YOU WIN THE BET' : 'BET LOST', [[`${NAMES[L.ids[L.winner]]} wins.`, 'rg-vs'], [won ? `₹${pay} back on your ₹${L.amount}. Spend it on chai, responsibly.` : deck('ring-bet', [`₹${L.amount} gone. Like your weekend plans.`, `₹${L.amount} donated to research.`, 'Statistics warned you. You did not attend.'])]], [['Bet again', () => betMenu(L.amount), 'Enter', 'main'], ['Fight yourself', () => start(nextUp()), 'KeyB'], ['Leave', quit, 'Backspace']]);
   }
 
   /* ---------- ending, camera, frame ---------- */
   function end() {
-    if (!live) return closeCard(); const L = live; live = null; G.slow = 1; dodgeT = 0; body.remove('bout', 'boutover'); closeCard(); card.classList.remove('intro'); show(bar, false); show(big, false); show(comboEl, false);
+    if (!live) return closeCard(); const L = live; live = null; G.slow = 1; dodgeT = 0; body.remove('bout', 'boutover'); closeCard(); card.classList.remove('intro'); show(bar, false); show(acts, false); show(big, false); show(comboEl, false);
     G.fight.brawl.clear(); if (L.mode !== 'watch') { G.fight.brawl.hp = 100; P.human.reset(); } for (const a of actors) if (a) { a.group.rotation.z = 0; drop(a); } G.ui.fight?.(G.fight.brawl.hp, null);
   }
   function quit() { const L = live; end(); if (L && L.mode !== 'over') G.ui.toast(L.mode === 'watch' ? `You left. The bookie keeps your ₹${L.amount}.` : 'Bout abandoned. The professor marks it as a proxy.'); }
