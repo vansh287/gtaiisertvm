@@ -180,10 +180,10 @@ vec3 brick(vec2 q){ q*=vec2(3.2,6.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=fract(q
   green.g.add(lights);
 
   // ---------- people on the benches
-  const sitters = [], want = [0, 1, 7];
+  const sitters = [], want = [0, 1];
   if (G.people) { const p = G.places.cakeworld, old = G.people.list.filter(n => n.behaviour === 'sit' && p && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 10);
-    want.slice(0, G.lite ? 2 : 3).forEach((k, i) => { const s = seats[k], n = old[i] || G.people.spawn(i % 2 ? 'student_f' : 'student_m', s.x, s.z, { behaviour: 'sit', idleMode: i < 2 ? 'talk' : 'idle', heading: s.h });
-      n.pos.set(s.x, G.heightAt(s.x, s.z), s.z); n.heading = s.h; n.human.group.rotation.y = s.h; if (n.bench) n.bench.visible = false; s.taken = true; sitters.push(n); }); }
+    want.forEach((k, i) => { const s = seats[k], n = old[i] || G.people.spawn(i % 2 ? 'student_f' : 'student_m', s.x, s.z, { behaviour: 'sit', idleMode: i < 2 ? 'talk' : 'idle', heading: s.h });
+      n.pos.set(s.x, G.heightAt(s.x, s.z), s.z); n.heading = s.h; n.human.group.rotation.y = s.h; if (n.bench) n.bench.visible = false; n.human.group.traverse(o => { o.castShadow = false; }); s.taken = true; sitters.push(n); }); }
 
   // ---------- sitting down
   let seat = null, rest = -99, offer = null, time = 0;
