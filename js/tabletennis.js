@@ -349,7 +349,7 @@ export const createTableTennis = F => {
   function eye(cam) {
     if (!S) return;
     const pts = [V(-HW, TOP, -HL), V(HW, TOP, -HL), V(-HW - .04, TOP, HL), V(HW + .04, TOP, HL), V(0, 1.42, -1.9), V(-.6, .84, PLANE + .05), V(.6, .84, PLANE + .05)];
-    const tall = cam.aspect < 1, f = fit(cam.aspect, pts, tall ? .7 : .52, tall ? .98 : .92), x = R.ox + S.pl[0].px * .12;
+    const tall = cam.aspect < 1, f = fit(cam.aspect, pts, tall ? .7 : .64, tall ? .98 : .92), x = R.ox + S.pl[0].px * .12;
     K.cam(x + f.pos.x, R.y + f.pos.y, R.oz + f.pos.z, x, R.y + f.target.y, R.oz + f.target.z, 4, f.vf / (cam.aspect > 1 ? 1 : 1.45)); K.eye(cam);
     // how far across the table a finger at the edge of the screen reaches
     if (S.fit !== f) { S.fit = f; cam2.fov = f.vf; cam2.aspect = cam.aspect; cam2.updateProjectionMatrix(); cam2.position.copy(f.pos); cam2.lookAt(f.target); cam2.updateMatrixWorld(true); const edge = V(1, TOP, PLANE).project(cam2).x; S.span = 1.1 / Math.max(.2, edge); }
