@@ -220,7 +220,7 @@ export function createDrive(G, ctx) {
     if (view < 2) return ride.kind === 'bus' && bus(camera);
     const v = ride, P = CAR[v.kind], s = SPEC[v.kind].seat, body = v.m.userData.body; body.updateWorldMatrix(true, false);
     if (view === 2) eye.set(...P.bonnet); else eye.set(s[0], s[1] + 1.27 + (P.high || 0), s[2] - .02);
-    const look = wrap(yaw - v.h), y = view === 2 ? eye.y - .9 : eye.y - 2.2 - (P.high || 0) * 7 - (pitch - .16) * 8;
+    const look = wrap(yaw - v.h), y = view === 2 ? eye.y - .9 : eye.y - (v.kind === 'bus' ? 1.1 : 2.2) - (P.high || 0) * 7 - (pitch - .16) * 8;
     aim.set(eye.x + Math.sin(look) * 9, y, eye.z + Math.cos(look) * 9);
     body.localToWorld(eye); body.localToWorld(aim); camera.position.copy(eye); camera.lookAt(aim);
   }
