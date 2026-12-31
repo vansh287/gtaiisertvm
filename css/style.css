@@ -79,7 +79,7 @@ h1,h2,.clock,.timer,.btn{font-family:var(--head);font-stretch:condensed;font-wei
 .mapbar{position:absolute;top:var(--sat);left:var(--sal);right:var(--sar);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:rgba(14,27,34,.85)}
 .mapbar h2{font-size:20px;color:var(--gold);margin-right:auto}
 .mapbar .btn{font-size:14px;padding:4px 12px;min-height:34px}
-.mapbar select{background:var(--green);border:1px solid var(--cream);border-radius:4px;padding:5px;max-width:170px}
+.mapbar .mapplay{background:var(--gold);color:#0E1B22;font-weight:700}.mapbar select{background:var(--green);border:1px solid var(--cream);border-radius:4px;padding:5px;max-width:170px}
 .phone{position:absolute;right:calc(12px + var(--sar));bottom:calc(10px + var(--sab));width:min(290px,80vw);height:min(480px,88%);background:#14242d;border:6px solid #05090c;border-radius:26px;display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;z-index:27;animation:pop .2s}
 .phonehead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--green);font-size:13px}
 .feed{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;touch-action:pan-y}

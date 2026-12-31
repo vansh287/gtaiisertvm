@@ -251,6 +251,6 @@ export const createCricket = F => {
   }
   function key(c) { if (c === 'Space' || c === 'Enter') main(); else if (c === 'KeyL') loft(); else if (/^Digit[1-4]$/.test(c) && S?.phase === 'aim') { S.kind = +c[5] - 1; paint(); } }
   return { id: 'cricket', name: 'Cricket', sport: true, color: 0xc8432b, room: null, seated: true, how: 'Hostel XI against Faculty XI. Bat, bowl, or play two overs a side.', modes: [['over', 'Bat: chase in one over'], ['bowl', 'Bowl: defend in one over'], ['match', 'Match: two overs a side']],
-    at: () => { const p = G.places.stadium; return { x: p.x - 6, z: p.z + 7 }; }, icon: () => [[new THREE.BoxGeometry(.26, .95, .08).translate(0, 2.2, 0), '#e2bf86'], [new THREE.CylinderGeometry(.05, .05, .42, 8).translate(0, 2.88, 0), '#8c1f1f'], [new THREE.SphereGeometry(.15, 12, 9).translate(.42, 1.95, 0), '#c21f26']],
+    at: () => ({ x: G.places.football.x + 30, z: G.places.football.z + 32 }), icon: () => [[new THREE.BoxGeometry(.26, .95, .08).translate(0, 2.2, 0), '#e2bf86'], [new THREE.CylinderGeometry(.05, .05, .42, 8).translate(0, 2.88, 0), '#8c1f1f'], [new THREE.SphereGeometry(.15, 12, 9).translate(.42, 1.95, 0), '#c21f26']],
     start, stop() { for (const b of [W?.bat, W?.bat2]) b?.removeFromParent(); G.mown = G.over = null; if (G.fieldLines) G.fieldLines.value = 1; K.close(); S = null; }, update, key, eye: c => K.eye(c), get state() { return S; }, main, hit, get kit() { return K; } };
 };

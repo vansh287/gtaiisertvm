@@ -178,6 +178,27 @@ export function createUI(G) {
     c.beginPath(); c.moveTo(0, -size); c.lineTo(size * .7, size * .8); c.lineTo(0, size * .4); c.lineTo(-size * .7, size * .8); c.closePath();
     c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#0E1B22'; c.stroke(); c.restore();
   }
+  /* games, trials and bus stops on both maps */
+  const PIN = { cricket: '\u{1F3CF}', bus: '\u{1F68C}', badminton: '\u{1F3F8}', penalty: '\u26BD', kabaddi: '\u{1F93C}', tt: '\u{1F3D3}', carrom: '\u{1F3AF}', exam: '\u{1F4F1}', leak: '\u{1F4C4}', proxy: '\u{1F64B}', parotta: '\u{1F37D}\uFE0F', bowling: '\u{1F6B2}', monkey: '\u{1F412}', dodge: '\u{1F4DA}' };
+  const KIND = { sport: ['#2fbf71', 'Sports'], fun: ['#49e0c8', 'Short games'], fight: ['#ff6a4a', 'Fight Night'], trial: ['#f2a93b', 'Time trials'], stop: ['#4b8dff', 'Bus stops'] };
+  let pinList = null;
+  function pins() {
+    if (pinList || !G.fun?.list || !G.quick?.games || !G.ring || !G.trials?.list) return pinList || [];
+    const add = (id, kind, icon, name, x, z, play) => ({ id, kind, icon, name, x, z, play });
+    pinList = [
+      ...G.fun.list.map(g => add('g:' + g.id, g.sport ? 'sport' : 'fun', PIN[g.id] || '\u2605', g.name, g.x, g.z, () => g.sport ? G.fun.play(g.id) : G.fun.start(g.id))),
+      add('g:ring', 'fight', '\u{1F94A}', 'Faculty Fight Night', G.ring.x, G.ring.z + 6, () => G.ring.open()),
+      ...G.quick.games.map(g => add('q:' + g.id, 'fun', PIN[g.id] || '?', g.name, g.spot.x, g.spot.z, () => G.quick.start(g.id))),
+      ...G.trials.list.map(t => add('t:' + t.id, 'trial', '\u23F1\uFE0F', t.name, t.x, t.z)),
+      ...(G.fun.game('bus')?.stops || []).map(s => add('b:' + s.id, 'stop', 'B', 'Bus stop: ' + (G.places[s.id]?.name || (s.id === 'admin' ? 'Administrative Complex' : s.id)), s.x, s.z))];
+    return pinList;
+  }
+  function pinMark(c, x, y, p, r) {
+    const stop = p.kind === 'stop'; if (stop) r *= .72;
+    c.beginPath(); c.roundRect ? c.roundRect(x - r, y - r, r * 2, r * 2, r * .45) : c.rect(x - r, y - r, r * 2, r * 2);
+    c.fillStyle = KIND[p.kind][0]; c.fill(); c.lineWidth = 2; c.strokeStyle = '#0E1B22'; c.stroke();
+    c.fillStyle = stop ? '#fff' : '#0E1B22'; c.font = `${stop ? 'bold ' : ''}${Math.round(r * 1.35)}px system-ui,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.icon, x, y + r * .1);
+  }
   function drawMini() {
     if (!base) buildBase();
     const P = G.player?.pos; if (!base || !P) return;
@@ -198,6 +219,7 @@ export function createUI(G) {
       return [H + sx, H + sy];
     };
     for (const p of Object.values(G.places || {})) { const q = proj(p.x, p.z); if (q) dot(mmx, q[0], q[1], 8, '#F6E7C8', icon(p.kind)); }
+    for (const p of pins()) { const q = proj(p.x, p.z); if (q) pinMark(mmx, q[0], q[1], p, 13); }
     const R = !G.player.inside && G.route?.count > 1 ? G.route : null;
     if (R) { mmx.save(); mmx.translate(H, H); mmx.rotate(rot); mmx.scale(ppm, ppm); routeLine(mmx, R, P.x, P.z, 0, 0, 1, 10 / ppm, 6 / ppm); mmx.restore(); }
     if (waypoint) { const q = proj(waypoint.x, waypoint.z, true); dot(mmx, q[0], q[1], 9, '#d96bff'); }
@@ -227,20 +249,23 @@ export function createUI(G) {
   el('h2', '', bar, 'CAMPUS MAP');
   const sel = el('select', '', bar); sel.setAttribute('aria-label', 'Choose a place');
   const travel = btn(bar, 'Fast travel', () => {
-    const p = G.places?.[sel.value];
+    const p = chosen();
     if (!p) return;
     bigMap(false);
     if (G.player?.inside) G.enter?.(null);
     G.teleport?.(p.x, p.z, p.heading || 0);
     toast('Fast travelled to ' + p.name + '. Auto Bhaiya is offended.');
   });
+  const pinPlay = btn(bar, 'Play', () => { const p = chosen(); if (!p?.play) return; bigMap(false); clearWaypoint(); p.play(); }, 'btn mapplay hidden', 'Play the chosen game');
+  const chosen = () => G.places?.[sel.value] || pins().find(p => p.id === sel.value);
+  const choose = p => { travel.disabled = !p; show(pinPlay, !!p?.play); };
   btn(bar, 'Clear waypoint', () => clearWaypoint());
   btn(bar, '+', () => zoomAt(1.4), 'btn', 'Zoom in');
   btn(bar, '-', () => zoomAt(1 / 1.4), 'btn', 'Zoom out');
   btn(bar, 'Close', () => bigMap(false));
   sel.addEventListener('change', () => {
-    const p = G.places?.[sel.value];
-    travel.disabled = !p;
+    const p = chosen();
+    choose(p);
     if (p) { view.x = p.x; view.z = p.z; view.z0 = Math.max(view.z0, 1.5); setWaypoint(p.x, p.z, p.name); }
   });
   const view = { x: 0, z: 0, z0: 1 };
@@ -275,18 +300,32 @@ export function createUI(G) {
     const spot = (x, y, r) => used.push([x - r, y - r, r * 2, r * 2]);
     for (const p of places) { const [x, y] = toScreen(p.x, p.z); dot(bmx, x, y, 9, '#F6E7C8', icon(p.kind)); spot(x, y, 8); }
     for (const t of marks) { const [x, y] = toScreen(t.x, t.z); dot(bmx, x, y, 12, t.color || '#F2A93B', t.letter); spot(x, y, 10); }
+    // game pins: one that would cover another steps aside, with a thin line back to its true place
+    pinAt.length = 0;
+    for (const p of pins()) {
+      if (view.z0 < (p.kind === 'stop' ? .9 : p.kind === 'sport' || p.kind === 'fight' ? 0 : .6)) continue;
+      const [x, y] = toScreen(p.x, p.z), r = p.kind === 'stop' ? 9 : 13; if (x < -40 || y < -40 || x > bm.width + 40 || y > bm.height + 40) continue;
+      let X = x, Y = y; find: for (const d of [0, 24, 40, 58]) for (let a = 0; a < (d ? 8 : 1); a++) { const u = x + Math.sin(a * PI / 4) * d, v = y - Math.cos(a * PI / 4) * d; if (!hits(u - r, v - r, r * 2, r * 2)) { X = u; Y = v; break find; } }
+      if (X !== x || Y !== y) { bmx.beginPath(); bmx.moveTo(x, y); bmx.lineTo(X, Y); bmx.lineWidth = 2; bmx.strokeStyle = KIND[p.kind][0]; bmx.stroke(); }
+      used.push([X - r, Y - r, r * 2, r * 2]); pinAt.push([p, X, Y]);
+    }
+    for (const [p, x, y] of pinAt) pinMark(bmx, x, y, p, 12);
     if (P) { const [x, y] = toScreen(P.x, P.z); arrow(bmx, x, y, PI - (G.player.heading || 0), 13); spot(x, y, 10); }
-    if (waypoint) { const [x, y] = toScreen(waypoint.x, waypoint.z); dot(bmx, x, y, 8, '#d96bff'); spot(x, y, 8); label(waypoint.label || 'Waypoint', x, y, 13, '#f0c2ff', 10); }
+    if (waypoint) { let [x, y] = toScreen(waypoint.x, waypoint.z); const on = pinAt.find(([p]) => p.x === waypoint.x && p.z === waypoint.z); if (on) { x = on[1]; y = on[2]; bmx.beginPath(); bmx.arc(x, y, 19, 0, PI * 2); bmx.lineWidth = 4; bmx.strokeStyle = '#d96bff'; bmx.stroke(); } else { dot(bmx, x, y, 8, '#d96bff'); spot(x, y, 8); } label(waypoint.label || 'Waypoint', x, y, 13, '#f0c2ff', on ? 20 : 10); }
     if (view.z0 > .55) for (const p of places.sort((a, b) => rank(a) - rank(b))) {
       if (view.z0 < .9 && rank(p) > 1) continue;
       const [x, y] = toScreen(p.x, p.z); if (p.name !== waypoint?.label) label(p.name, x, y, 12, '#F6E7C8', 10);
     }
+    if (view.z0 > 1) for (const [p, x, y] of pinAt) if (p.name !== waypoint?.label && (p.kind === 'sport' || p.kind === 'fight' || view.z0 > (p.kind === 'stop' ? 3 : 1.6))) label(p.name.replace('Bus stop: ', ''), x, y, 12, KIND[p.kind][0], 14);
     if (view.z0 > 1.8) for (const b of G.data?.buildings || []) {
       if (!b.n || !b.p?.length) continue;
       const cx = b.p.reduce((a, p) => a + p[0], 0) / b.p.length, cz = b.p.reduce((a, p) => a + p[1], 0) / b.p.length;
       if (places.some(p => p.door && Math.hypot(p.x - cx, p.z - cz) < 45)) continue;
       const [x, y] = toScreen(cx, cz); label(b.n, x, y, 11, '#ffd9c9');
     }
+    // what the colours mean
+    bmx.font = 'bold 12px system-ui,sans-serif'; let ky = bm.height - 14 - 18 * 4; bmx.fillStyle = 'rgba(14,27,34,.8)'; bmx.fillRect(8, ky - 14, 116, 18 * 5 + 10);
+    for (const [c, n] of Object.values(KIND)) { bmx.fillStyle = c; bmx.fillRect(16, ky - 5, 11, 11); bmx.fillStyle = '#F6E7C8'; bmx.textAlign = 'left'; bmx.fillText(n, 34, ky + 1); ky += 18; } bmx.textAlign = 'center';
     // north mark
     const nx = bm.width - 34, ny = bm.height - 40;
     dot(bmx, nx, ny, 22, 'rgba(14,27,34,.85)');
@@ -300,7 +339,7 @@ export function createUI(G) {
     view.x = wx - (sx - bm.width / 2) / view.z0; view.z = wz - (sy - bm.height / 2) / view.z0;
     drawBig();
   }
-  const pointers = new Map(); let dragged = 0, pinch = 0;
+  const pointers = new Map(), pinAt = []; let dragged = 0, pinch = 0;
   bm.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
   bm.addEventListener('pointerdown', e => { bm.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) dragged = 0; pinch = 0; });
   bm.addEventListener('pointermove', e => {
@@ -323,7 +362,8 @@ export function createUI(G) {
       const [x, y] = toScreen(p.x, p.z), d = Math.hypot(x - e.clientX, y - e.clientY);
       if (d < bd) { bd = d; best = p; }
     }
-    sel.value = best ? best.id : ''; travel.disabled = !best;
+    for (const [p, x, y] of pinAt) { const d = Math.hypot(x - e.clientX, y - e.clientY); if (d < bd) { bd = d; best = p; } }
+    sel.value = best ? best.id : ''; choose(best);
     if (best) setWaypoint(best.x, best.z, best.name);
     else setWaypoint(view.x + (e.clientX - bm.width / 2) / view.z0, view.z + (e.clientY - bm.height / 2) / view.z0, 'Waypoint');
   });
@@ -338,7 +378,8 @@ export function createUI(G) {
       sel.textContent = '';
       el('option', '', sel, 'Places...').value = '';
       for (const p of Object.values(G.places || {})) el('option', '', sel, p.name).value = p.id;
-      travel.disabled = true;
+      for (const [k, n] of [['sport', 'Sports'], ['fight', 'Fights'], ['fun', 'Short games'], ['trial', 'Time trials'], ['stop', 'Bus stops']]) { const g = el('optgroup', '', sel); g.label = n; for (const p of pins()) if (p.kind === k) el('option', '', g, p.name).value = p.id; }
+      choose(null);
       view.x = G.player?.pos.x || 0; view.z = G.player?.pos.z || 0; view.z0 = 1.2;
       drawBig(); mapFrozen = true; G.freeze?.(true);
     } else if (mapFrozen) { mapFrozen = false; if (!isOpen(pauseEl)) G.freeze?.(false); }
