@@ -210,7 +210,7 @@ export const createKabaddi = F => {
   function struggle(dt) {
     const you = yours(), T = S.team, r = S.raider, n = S.holders.length, ankle = S.type === 'ankle';
     if (you) { // your pull against their grip
-      S.grip = clamp(S.grip - (T.hold * .8 + .11 * n) * dt, 0, 1); S.breath -= dt;
+      S.grip = clamp(S.grip - (T.hold * .9 - .1 + .09 * n) * dt, 0, 1); S.breath -= dt;
       const pull = (S.grip - .34) * 2.6; r.d += clamp(-pull, -1.4, .25) * dt; r.a += K.move().x * .5 * dt;
       K.meter(S.grip, .72, .14);
       if (r.d <= .55) { S.tags = [...new Set([...S.tags, ...S.holders])]; for (const h of S.holders) down(h, 0, 1.2, .8, .4); r.mode = 'free'; r.d = -.3; return end('points', `ESCAPED! +${S.tags.length + (S.bonus ? 1 : 0)}`, false); }
