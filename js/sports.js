@@ -3,5 +3,7 @@ import { createCricket } from './cricket.js';
 import { createCarrom } from './carrom.js';
 import { createBadminton } from './badminton.js';
 import { createTableTennis } from './tabletennis.js';
+import { createPenalty } from './penalty.js';
+import { createKabaddi } from './kabaddi.js';
 
-export const SPORTS = [createCricket, createBadminton, createTableTennis, createCarrom];
+export const SPORTS = [createCricket, createBadminton, createPenalty, createKabaddi, createTableTennis, createCarrom];
