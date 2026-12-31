@@ -18,11 +18,11 @@ const REF = {
   allout: [line('ऑल आउट! पूरी टीम बाहर, जैसे बंक के बाद क्लास।', 'All out! Poori team bahar, jaise bunk ke baad class.', 'All out! The whole team gone, like a class after a bunk.')],
 };
 const TEAMS = {
-  hostel: { name: 'Hostel juniors', roles: [['student_m', 41], ['student_m', 42], ['student_m', 43], ['student_m', 44], ['student_m', 45], ['student_m', 46]], run: 3.1, dash: 4.6, keep: 2.1, attack: .35, tele: .48, back: .62, pounce: .2, grip: .1, dodge: 1.0, feint: .25, pay: 60 },
-  alumni: { name: 'Alumni XI', roles: [['senior', 2], ['roomie', 3], ['student_m', 51], ['auto', 1], ['student_m', 52], ['roomie', 6]], run: 3.45, dash: 5.3, keep: 2.0, attack: .6, tele: .36, back: .46, pounce: .6, grip: .15, dodge: 1.25, feint: .5, pay: 120 },
-  faculty: { name: 'Faculty XI', roles: [['prof_lemma', 1], ['prof_epsilon', 1], ['prof_trivial', 1], ['prof_infinity', 1], ['prof_curve', 1], ['prof_deadline', 1]], run: 3.7, dash: 5.8, keep: 1.9, attack: .85, tele: .29, back: .32, pounce: .95, grip: .22, dodge: 1.45, feint: .7, pay: 200 },
+  hostel: { name: 'Hostel juniors', roles: [['student_m', 41], ['student_m', 42], ['student_m', 43], ['student_m', 44], ['student_m', 45], ['student_m', 46]], run: 3.1, dash: 4.6, keep: 2.1, attack: .35, tele: .48, back: .62, pounce: .25, grip: .1, hold: .25, home: .8, lead: .05, dodge: 1.0, feint: .25, pay: 60 },
+  alumni: { name: 'Alumni XI', roles: [['senior', 2], ['roomie', 3], ['student_m', 51], ['auto', 1], ['student_m', 52], ['roomie', 6]], run: 3.45, dash: 5.3, keep: 2.0, attack: .6, tele: .36, back: .46, pounce: .75, grip: .15, hold: .34, home: .98, lead: .22, dodge: 1.25, feint: .5, pay: 120 },
+  faculty: { name: 'Faculty XI', roles: [['prof_lemma', 1], ['prof_epsilon', 1], ['prof_trivial', 1], ['prof_infinity', 1], ['prof_curve', 1], ['prof_deadline', 1]], run: 3.7, dash: 5.8, keep: 1.9, attack: .85, tele: .29, back: .32, pounce: 1, grip: .2, hold: .42, home: 1.15, lead: .34, dodge: 1.45, feint: .7, pay: 200 },
 };
-const SLOT = [[-3.3, 2.8], [-1.9, 4.1], [0, 4.9], [1.9, 4.1], [3.3, 2.8]]; // the chain, corners forward (their half; mirrored for yours)
+const SLOT = [[-3.3, 3.5], [-1.9, 4.6], [0, 5.2], [1.9, 4.6], [3.3, 3.5]]; // the chain, corners forward (their half; mirrored for yours)
 
 export const createKabaddi = F => {
   const { G, el } = F;
@@ -167,7 +167,7 @@ export const createKabaddi = F => {
     if (!L.done && p.t >= L.hit) {
       L.done = true; if (T && T.mode !== 'down') { g.updateMatrixWorld(true); const limb = boneAt(p, L.kind === 'toe' ? 'Bip01_R_Foot' : 'Bip01_R_Hand'); L.gap = touching(limb, T); if (L.gap < .42) return T; }
     }
-    if (p.t >= L.dur) { p.mode = 'free'; p.cool = L.kind === 'toe' ? .2 : .1; }
+    if (p.t >= L.dur) { p.mode = 'free'; p.cool = L.kind === 'toe' ? .65 : .4; } // getting your weight back takes a moment
     return null;
   }
 
@@ -177,16 +177,17 @@ export const createKabaddi = F => {
     p.cool -= dt;
     if (p.mode === 'tele') { // the crouch you can read before he goes for you
       p.t += dt; faceTo(p, r.a - p.a, r.d - p.d, dt, 9); p.va = p.vd = 0; place(p); p.h.setPose('idle', 0, dt); const k = Math.min(1, p.t / T.tele); p.h.stance((p.type === 'ankle' ? .34 : .18) * k, (p.type === 'ankle' ? .8 : .4) * k, .2 * k); p.h.hands(v1.set(.35, .8, .45), v2.set(-.35, .8, .45));
-      if (p.t >= T.tele) { p.mode = 'dive'; p.t = 0; const l = Math.hypot(r.a - p.a, r.d - p.d) || 1; p.lunge = { da: (r.a - p.a) / l, dd: (r.d - p.d) / l, dur: .42, speed: T.dash }; }
+      if (p.t >= T.tele) { p.mode = 'dive'; p.t = 0; // good defenders dive at where he is going, not where he was
+        const ga = r.a + r.va * T.lead - p.a, gd = r.d + r.vd * T.lead - p.d, l = Math.hypot(ga, gd) || 1; p.lunge = { da: ga / l, dd: gd / l, dur: .42, speed: T.dash }; }
       return;
     }
-    if (p.mode === 'dive') { dive(p, p.type, dt); const l = Math.hypot(r.a - p.a, r.d - p.d); if (S.phase === 'raid' && l < (p.type === 'ankle' ? 1.0 : .72) && r.d > .15) return catchRaider(p); if (p.t >= p.lunge.dur) down(p, p.lunge.da * 2.2, p.lunge.dd * 2.2, p.type === 'ankle' ? .7 : .4, .5); return; }
+    if (p.mode === 'dive') { dive(p, p.type, dt); const l = Math.hypot(r.a - p.a, r.d - p.d); if (S.phase === 'raid' && l < (p.type === 'ankle' ? 1.12 : .85) && r.d > .15) return catchRaider(p); if (p.t >= p.lunge.dur) down(p, p.lunge.da * 2.2, p.lunge.dd * 2.2, p.type === 'ankle' ? .7 : .4, .5); return; }
     // hold the chain: shift with the raider, keep just out of reach, circle
     const side = Math.sign(p.slot[0]) || 0; let ta = lerp(p.slot[0], r.a, .22) + Math.sin(S.clock * .9 + i * 2) * .3, td = p.slot[1] + Math.cos(S.clock * .7 + i) * .25 + clamp((r.d - 2.5) * .12, -.2, .4);
     if (p.tagged) { ta = lerp(ta, r.a, .4); td = lerp(td, r.d + .5, .3); }
     const la = ta - r.a, ld = td - r.d, l = Math.hypot(la, ld) || 1; if (l < T.keep) { ta = r.a + la / l * T.keep; td = r.d + ld / l * T.keep; }
     // corners slip round behind a raider who has gone deep
-    if (side && r.d > 3 && Math.abs(r.a - p.slot[0]) > 2.5) { ta = lerp(p.slot[0], r.a, .45); td = Math.max(1, r.d - 2.1); }
+    if (side && r.d > 2.4 && Math.abs(r.a - p.slot[0]) > 2) { ta = lerp(p.slot[0], r.a, .4 + T.lead); td = Math.max(.9, r.d - 1.7); }
     goto(p, clamp(ta, -PW + .3, PW - .3), clamp(td, .5, HL - .3), T.run, dt, r);
     const dist = Math.hypot(r.a - p.a, r.d - p.d), busy = S.defs.filter(q => q.mode === 'tele' || q.mode === 'dive').length;
     if (S.phase !== 'raid' || busy || p.cool > 0 || r.d < .5 || dist > 2.5) return;
@@ -208,17 +209,17 @@ export const createKabaddi = F => {
   function struggle(dt) {
     const you = yours(), T = S.team, r = S.raider, n = S.holders.length, ankle = S.type === 'ankle';
     if (you) { // your pull against their grip
-      S.grip = clamp(S.grip - (T.grip + .085 * n) * dt, 0, 1); S.breath -= dt;
+      S.grip = clamp(S.grip - (T.hold * .8 + .11 * n) * dt, 0, 1); S.breath -= dt;
       const pull = (S.grip - .34) * 2.6; r.d += clamp(-pull, -1.4, .25) * dt; r.a += K.move().x * .5 * dt;
       K.meter(S.grip, .72, .14);
       if (r.d <= .55) { S.tags = [...new Set([...S.tags, ...S.holders])]; for (const h of S.holders) down(h, 0, 1.2, .8, .4); r.mode = 'free'; r.d = -.3; return end('points', `ESCAPED! +${S.tags.length + (S.bonus ? 1 : 0)}`, false); }
       if (S.grip <= 0 || S.breath <= 0) { r.mode = 'down'; down(r, 0, 2.2, 1.6, .2); r.mode = 'down'; return end('caught', 'CAUGHT!', true); }
     } else { // your grip against his pull
-      S.grip = clamp(S.grip - (.2 + T.grip * .7 - .065 * (n - 1)) * dt, 0, 1); S.breath -= dt;
-      r.d += clamp((.62 - S.grip) * 2.2, 0, 1.15) * dt;
+      S.grip = clamp(S.grip - (T.hold - .065 * (n - 1)) * dt, 0, 1); S.breath -= dt;
+      r.d += clamp((.68 - S.grip) * 3, 0, 1.3) * dt;
       K.meter(S.grip, .82, .14);
       if (r.d >= -.45) { S.tags = [...new Set([...S.tags, ...S.holders])]; for (const h of S.holders) down(h, 0, -1.2, .8, .4); r.mode = 'free'; r.d = .3; return end('points', `HE ESCAPED! +${S.tags.length + (S.bonus ? 1 : 0)}`, true); }
-      if ((S.grip >= .995 && S.t > 1.6) || (S.t > 3.2 && S.grip > .5) || S.breath <= 0) { r.mode = 'down'; down(r, 0, -1.8, 1.6, .2); r.mode = 'down'; return end('caught', 'TACKLED!', false); }
+      if ((S.grip >= .995 && S.t > 1.6) || (S.t > 3.2 && S.grip > .62) || S.breath <= 0) { r.mode = 'down'; down(r, 0, -1.8, 1.6, .2); r.mode = 'down'; return end('caught', 'TACKLED!', false); }
     }
     // friends pile in
     const extra = S.defs.filter(p => !S.holders.includes(p) && p.mode === 'free' && p !== S.me);
@@ -248,7 +249,7 @@ export const createKabaddi = F => {
     const live = S.defs.filter(p => p.mode !== 'down'), low = S.breath < 5 || A.touched >= 2 || (A.touched && S.breath < 10);
     if (low) A.mode = 'home';
     if (A.mode === 'home') { // heading back, his back half turned: the best time to hold him
-      goto(r, r.a * .7, 1.2, T.run * (S.breath < 3 ? 1.15 : .82), dt, null);
+      goto(r, r.a * .7, 1.2, T.run * (S.breath < 3 ? T.home + .2 : T.home), dt, null);
       if (r.d >= .1) return end(S.tags.length || S.bonus ? 'points' : 'empty', S.tags.length || S.bonus ? `HE\u2019S HOME. +${S.tags.length + (S.bonus ? 1 : 0)}` : 'EMPTY RAID', S.tags.length > 0);
       return;
     }
@@ -266,7 +267,7 @@ export const createKabaddi = F => {
     const r = S.raider, me = S.me, A = S.ai; if (r.mode === 'down' || r.d > -.2) return false;
     if (r.mode === 'touch') return r.t > r.lunge.hit + .04; // after he has reached out, while he pulls back
     const to = Math.atan2(me.a - r.a, me.d - r.d), off = Math.abs(Math.atan2(Math.sin(to - r.face), Math.cos(to - r.face)));
-    return A.mode === 'home' || off > 1.25;
+    return off > (A.mode === 'home' ? 2.1 : 1.6); // only when you are well behind him
   }
   function myTackle(dt) {
     const me = S.me, r = S.raider, L = me.lunge; dive(me, L.kind, dt);
