@@ -35,6 +35,7 @@ import { createCollect } from './collect.js';
 import { createQuick } from './quick.js';
 import { createCampus } from './campus.js';
 import { createDetails } from './details.js';
+import { createStreet } from './street.js';
 import { createTraffic } from './traffic.js';
 import { createDrive } from './drive.js';
 import { createAnimals } from './animals.js';
@@ -109,7 +110,7 @@ async function boot() {
   const fight = G.fight = createCombat(G, { room: () => I.current, fx, props, onDown: t => { if (t.npc) { state.warnings = Math.min(5, state.warnings + 1); G.emit('punch', { npc: t.npc }); } } });
   function punch() { if (!ride && !frozen) fight.punch(); }
   const car = G.drive = createDrive(G, { fight, fx, dam: (x, z) => polyDist(T.dam, x, z), setDist: d => dist = d });
-  createFace(G); createAlive(G); G.punch = punch; G.ring = createRing(G); G.details = createDetails(G); const net = G.net = createNet(G); ui.net?.();
+  createFace(G); createAlive(G); G.punch = punch; G.ring = createRing(G); G.details = createDetails(G); G.street = createStreet(G); const net = G.net = createNet(G); ui.net?.();
   function act(c) { if (frozen || (G.fun?.active && c !== 'KeyX')) return; if (c === 'KeyE') use(); if (c === 'KeyF') ride ? leave() : mount(); if (c === 'KeyH') G.audio.horn(ride?.kind); if (c === 'KeyG') punch(); if (c === 'KeyC') dist = ride && SPEC[ride.kind].car ? car.cycle() : dist > 6 ? 2.6 : dist + 1.6; if (c === 'KeyX') ui.fullscreen(); if (c === 'KeyR') ui.toast('Radio: ' + G.audio.radio(true)); if (c === 'KeyN') { G.cycleSky(); net.sky(); } if (c === 'KeyL' && ride && SPEC[ride.kind].car) car.lights(); else if (c === 'KeyL') { G.setRain(!state.rain); net.sky(); } if (net.online && /^Digit[1-6]$/.test(c)) net.say(+c[5] - 1); }
   G.on('touch', ({ button }) => act({ use: 'KeyE', ride: 'KeyF', horn: 'KeyH', punch: 'KeyG' }[button])); G.on('quality', q => { try { localStorage.setItem('mm-quality', q); } catch { } ui.toast('Saved. Reload the page to apply ' + q + ' quality.'); });
   el.addEventListener('pointerdown', e => { if (!ui.playing || ui.busy) return; G.audio.unlock(); if (e.pointerType === 'mouse') { if (document.pointerLockElement === el && e.button === 0) punch(); if (e.button === 2) rmb = true; if (!document.pointerLockElement) el.requestPointerLock?.()?.catch?.(() => { }); drag = e.pointerId; } }); addEventListener('pointerup', e => { drag = null; if (e.button === 2) rmb = false; }); el.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointermove', e => { if (document.pointerLockElement === el || drag === e.pointerId) { mdx += e.movementX; mdy += e.movementY; } }); el.addEventListener('wheel', e => { dist = clamp(dist + e.deltaY * .004, 1.8, 12); }, { passive: true });

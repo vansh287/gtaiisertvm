@@ -89,7 +89,7 @@ function egrets(G, R, group) {
   cand.sort((a, b) => Math.hypot(a[0] + 80, a[1] - 150) - Math.hypot(b[0] + 80, b[1] - 150));
   for (const c of cand) if (shore.length < 4 && shore.every(s => Math.hypot(s[0] - c[0], s[1] - c[1]) > 30)) shore.push(c);
   const pitch = G.data.pitches.find(p => /foot ?ball/i.test(p.n || '')), mid = i => pitch ? pitch.p.reduce((s, q) => s + q[i], 0) / pitch.p.length : [-650, -645][i], fx = mid(0), fz = mid(1);
-  const field = [[fx, fz], [fx - 28, fz + 8], [fx + 26, fz - 10], [fx + 4, fz + 24]];
+  const field = [[fx - 57, fz], [fx + 57, fz + 6], [fx - 52, fz + 18], [fx + 54, fz - 14]]; // at the edges: the middle is for cricket
   const flocks = [shore.length > 1 ? shore : field, field].map((spots, i) => ({ spots, at: 0, state: 'stand', t: 0, cx: spots[0][0], cz: spots[0][1], from: spots[0], birds: Array.from({ length: n / 2 }, (_, j) => ({ i: i * 7 + j, ox: (R() - .5) * 9, oz: (R() - .5) * 9, h: R() * 6.3, x: 0, y: 0, z: 0, lag: R(), down: true })) }));
   for (const f of flocks) for (const b of f.birds) { b.x = f.cx + b.ox; b.z = f.cz + b.oz; b.y = G.heightAt(b.x, b.z); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s = new THREE.Vector3();

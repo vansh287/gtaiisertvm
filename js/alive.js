@@ -61,6 +61,7 @@ export function createAlive(G) {
   const registry = G.quickStarts ||= [];
   G.on('title', ({ play }) => {
     const list = [...registry], has = l => list.some(q => q.label.toLowerCase() === l.toLowerCase()), add = (o, label, ...names) => { const f = names.find(k => typeof o?.[k] === 'function'); if (f && !has(label)) list.push({ label, run: () => o[f]() }); };
+    if (G.fun?.play && !has('Cricket')) list.push({ label: 'Cricket', run: () => G.fun.play('cricket') }); add(G.fun, 'All sports', 'sports');
     add(G.ring, 'Fight Night', 'open'); add(G.quick, 'Quick Fun', 'menu'); add(G.fun, 'Fun missions', 'menu'); add(G.share, "Today's trial", 'daily');
     if (!list.length) return; const row = document.createElement('div'); row.className = 'quickrow';
     for (const q of list.slice(0, 4)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = q.label; b.onclick = () => { play.click(); G.guide?.skip?.(); setTimeout(q.run, 350); }; row.append(b); }

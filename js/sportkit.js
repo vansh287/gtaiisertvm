@@ -16,7 +16,7 @@ const CSS = `.sk,.sk div{box-sizing:border-box}.sk{position:absolute;inset:0;poi
 .sk-stick{position:absolute;left:calc(24px + var(--sal));bottom:calc(24px + var(--sab));width:118px;height:118px;border-radius:50%;background:#0e1b2288;border:2px solid #f6e7c855;pointer-events:auto;touch-action:none}.sk-stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#f6e7c8cc}
 body.fun-sport .touch{display:none!important}body.fun-sport .toasts{top:calc(74px + var(--sat))}body.fun-sport .subtitle{bottom:calc(58px + var(--sab));top:auto}
 @media (max-height:430px){.sk-top{padding:3px 10px;gap:9px}.sk-top b{font-size:18px}.sk-tip{font-size:12px;padding:4px 9px;max-width:44vw}.sk-meter{bottom:calc(46px + var(--sab))}body.fun-sport .subtitle{top:calc(62px + var(--sat));bottom:auto}}
-@media (orientation:portrait){.sk-top{top:calc(8px + var(--sat));gap:8px;max-width:96vw}.sk-tip{bottom:calc(150px + var(--sab));max-width:92vw}.sk-meter{bottom:calc(196px + var(--sab));width:70vw}.sk-dots i{min-width:18px;height:18px;line-height:18px}}`;
+@media (orientation:portrait){.sk-top{top:calc(56px + var(--sat));gap:8px;max-width:96vw}.sk-tip{bottom:auto;top:calc(116px + var(--sat));width:92vw;max-width:92vw}body.fun-sport .toasts{top:calc(172px + var(--sat))}body.fun-sport .subtitle{top:calc(222px + var(--sat));bottom:auto}.sk-btns{max-width:62vw}.sk-meter{bottom:calc(196px + var(--sab));width:70vw}.sk-dots i{min-width:18px;height:18px;line-height:18px}}`;
 let styled = false;
 
 export function createKit(F, id) {
@@ -96,14 +96,14 @@ export function createKit(F, id) {
   /* two hands on a bat, racket or paddle. grip = where the hands are, dir = where the blade points, both in the player's own space (x left, y up, z forward).
      tool: a mesh whose origin is the grip and whose blade runs down -y with its face along +z; roll turns the face */
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), dn = new THREE.Vector3(0, -1, 0), h1 = new THREE.Vector3(), h2 = new THREE.Vector3(), off2 = new THREE.Vector3();
-  K.grip = (h, tool, grip, dir, roll = 0, two = true, other) => { if (tool.parent !== h.group) h.group.add(tool); dir.normalize(); tool.position.copy(grip); tool.quaternion.copy(qb.setFromUnitVectors(dn, dir)).multiply(qa.setFromAxisAngle(dn, roll)); h1.copy(grip).addScaledVector(dir, -.09); h2.copy(grip).addScaledVector(dir, .05); h.hands(two ? h1 : other || off2.set(.32, 1.02, .28), h2); };
+  K.grip = (h, tool, grip, dir, roll = 0, two = true, other) => { if (tool.parent !== h.group) h.group.add(tool); dir.normalize(); tool.position.copy(grip); tool.quaternion.copy(qb.setFromUnitVectors(dn, dir)).multiply(qa.setFromAxisAngle(dn, roll)); h1.copy(grip).addScaledVector(dir, -.09); h2.copy(grip).addScaledVector(dir, .05); h.hands(two ? h1 : other || off2.set(.32, 1.02, .28), h2, 1); };
 
   /* ---------- camera ---------- */
   const at = new THREE.Vector3(), to = new THREE.Vector3(), wa = new THREE.Vector3(), wt = new THREE.Vector3(); let rate = 5, rateT = 8, fov = 55, snap = true, last = 0;
   // K.cam(x,y,z, tx,ty,tz, how fast, fov); K.cut() jumps there at once
   K.cam = (x, y, z, tx, ty, tz, r = 5, f = 55) => { wa.set(x, y, z); wt.set(tx, ty, tz); rate = r; rateT = r * 1.7; fov = f; };
   K.cut = () => { snap = true; };
-  K.eye = cam => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; if (snap) { at.copy(wa); to.copy(wt); snap = false; } else { at.lerp(wa, 1 - Math.exp(-rate * dt)); to.lerp(wt, 1 - Math.exp(-rateT * dt)); } const f = cam.aspect > 1 ? fov : Math.min(88, fov * 1.45); if (Math.abs(cam.fov - f) > .1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); } cam.position.copy(at); cam.lookAt(to); };
+  let fovN = 55; K.eye = cam => { const cut = snap, now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; if (snap) { at.copy(wa); to.copy(wt); snap = false; } else { at.lerp(wa, 1 - Math.exp(-rate * dt)); to.lerp(wt, 1 - Math.exp(-rateT * dt)); } const f = cam.aspect > 1 ? fov : Math.min(88, fov * 1.45); fovN = cut ? f : fovN + (f - fovN) * Math.min(1, dt * 6); if (cam.fov !== fovN) { cam.fov = fovN; cam.updateProjectionMatrix(); } cam.position.copy(at); cam.lookAt(to); };
 
   /* ---------- sounds and words ---------- */
   const A = G.audio; K.sound = { bat: k => A.bat?.(k), pock: k => A.pock?.(k), boot: k => A.boot?.(k), whistle: n => A.whistle?.(n), stumps: () => A.stumps?.(), cheer: () => A.crowd?.(), clap: () => A.clap?.(), good: k => A.chime?.(k), knock: k => A.knock?.(k) };
