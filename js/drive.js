@@ -7,6 +7,7 @@ import { fuse } from './lean.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // wheelbase, gear tops as a share of top speed, pull in each gear
 const CAR = { auto: { L: 1.7, g: [.3, .58, 1], mul: [1.7, 1.4, 1.1], bonnet: [0, 1.34, 1.12], high: .24, cy: .17, cz: -.2 }, jeep: { L: 2.25, g: [.2, .38, .6, 1], mul: [1.7, 1.45, 1.2, 1.05], bonnet: [0, 1.5, .62] }, hatch: { L: 2.29, g: [.22, .42, .66, 1], mul: [1.75, 1.45, 1.2, 1], bonnet: [0, 1.22, .92] }, saloon: { L: 2.68, g: [.24, .45, .68, 1], mul: [1.75, 1.45, 1.2, 1.05], bonnet: [0, 1.33, 1.02] } };
+CAR.bus = { L: 5.3, g: [.22, .44, .68, 1], mul: [1.8, 1.5, 1.25, 1.1], bonnet: [0, 2.2, 4.9], rim: 1.35, probe: [3.5, 1.75, 0, -1.75, -3.5] };
 const VIEWS = ['Chase camera', 'Far camera', 'Bonnet camera', "Driver's seat"];
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 const CSS = `.touch.car .zone,.touch.car .stick{display:none}.touch.car.stk .zone,.touch.car.stk .stick{display:block}.touch.car .pad{display:none}
@@ -90,19 +91,22 @@ export function createDrive(G, ctx) {
     const n = Math.max(1, Math.ceil(dt * 120 - .001)), h = dt / n, surf = T.surface(v.x, v.z), ground = surf === 'grass' ? .55 : surf === 'dirt' ? .8 : 1, mu = ground * (G.state.rain ? .68 : 1);
     const top = s.max * (G.debug?.keys.has('ShiftLeft') ? 1.2 : 1) * (.55 + .45 * ground), G0 = 17 * mu, slope = Math.sin(v.pitch || 0) * 5, x0 = v.x, z0 = v.z, l = s.len * .32;
     let ax = 0, ay = 0, hit = 0, travel = 0;
-    probe[0] = l; probe[1] = -l;
+    probe[0] = l; probe[1] = -l; const pts = P.probe || probe;
     for (let i = 0; i < n; i++) {
       let u = v.speed; const sp = Math.abs(u);
       v.steer = damp(v.steer, st, Math.abs(st) > Math.abs(v.steer) && st * v.steer >= 0 ? 5.5 : 9, h);
       // less lock the faster you go
-      const yawMax = s.turn * Math.min(1, sp / 4.5) / (1 + sp * .045), delta = v.steer * Math.min(.62, Math.atan(L * yawMax / Math.max(sp, 1.2)) * 1.12);
+      const yawMax = s.turn * Math.min(1, sp / 4.5) / (1 + sp * .045), delta = v.steer * Math.min(s.lock || .62, Math.atan(L * yawMax / Math.max(sp, 1.2)) * 1.12);
       if (v.gear < P.g.length - 1 && u > P.g[v.gear] * top * .94) { v.gear++; v.shift = .18; } else if (v.gear > 0 && u < P.g[v.gear - 1] * top * .72) v.gear--;
       v.shift = Math.max(0, (v.shift || 0) - h);
       ax = 0;
-      if (f * u < -.2) ax = f * 13 * (.45 + .55 * mu);
+      // a heavy vehicle's brake builds up as it is held, and it waits at a stop before it backs
+      v.bk = f * u < -.2 ? Math.min(1, (v.bk || 0) + h) : 0; v.rs = f < 0 && u > -.05 && u <= .2 ? (v.rs || 0) + h : f < 0 ? v.rs || 0 : 0;
+      if (f * u < -.2) ax = f * (s.brake ? s.brake * (.4 + .6 * v.bk) : 13) * (.45 + .55 * mu);
       else if (f > 0) ax = f * s.acc * P.mul[v.gear] * Math.max(0, 1 - (Math.max(0, u) / top) ** 3) * (v.shift ? .35 : 1) * (.6 + .4 * mu);
+      else if (f < 0 && s.brake && u > -.05 && v.rs < .7) { ax = 0; u = 0; }
       else if (f < 0) ax = f * s.acc * 1.2 * Math.max(0, 1 - sp / (top * .3));
-      const drag = .35 + sp * sp * .0016 + (f ? 0 : .5 + 1.6 * clamp(sp / (P.g[v.gear] * top))) + (br ? 5.5 * mu : 0) + (surf === 'grass' ? sp * .12 : 0);
+      const drag = .35 + sp * sp * .0016 + (f ? 0 : (s.coast || 1) * (.5 + 1.6 * clamp(sp / (P.g[v.gear] * top)))) + (br ? 5.5 * mu : 0) + (surf === 'grass' ? sp * .12 : 0);
       let nu = u + ax * h; nu -= Math.sign(nu) * Math.min(Math.abs(nu), drag * h); nu += slope * h;
       if (!f && Math.abs(nu) < .35 && (br || Math.abs(slope) < 1.4)) nu = 0;
       u = nu;
@@ -120,7 +124,7 @@ export function createDrive(G, ctx) {
       }
       v.speed = u; v.h += v.w * h; travel += u * h;
       const sx = Math.sin(v.h), cz = Math.cos(v.h); let x = v.x + (sx * u + cz * v.lat) * h, z = v.z + (cz * u - sx * v.lat) * h, cx = 0, cy = 0, at = 0;
-      for (const o of probe) { const px = x + sx * o, pz = z + cz * o, q = G.physics.resolve(px, pz, s.r * .82); if (q.hit) { const dx = q.x - px, dz = q.z - pz; x += dx; z += dz; cx += dx; cy += dz; at = o; } }
+      for (const o of pts) { const px = x + sx * o, pz = z + cz * o, q = G.physics.resolve(px, pz, s.r * .82); if (q.hit) { const dx = q.x - px, dz = q.z - pz; x += dx; z += dz; cx += dx; cy += dz; at = o; } }
       const c = Math.hypot(cx, cy);
       if (c > 1e-5) {
         const nx = cx / c, nz = cy / c; let vx = sx * u + cz * v.lat, vz = cz * u - sx * v.lat; const vn = vx * nx + vz * nz;
@@ -175,7 +179,7 @@ export function createDrive(G, ctx) {
   const glowTex = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.3, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), { repeat: false });
   const gp = new Float32Array(12), gc = new Float32Array(12), gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gg.setAttribute('color', new THREE.BufferAttribute(gc, 3));
   const glows = new THREE.Points(gg, new THREE.PointsMaterial({ size: .55, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); glows.frustumCulled = false; glows.visible = false; G.scene.add(glows);
-  const LAMP = { auto: [[.27, .72, 1.08], [.52, .74, -1.23]], jeep: [[.48, .83, 1.79], [.6, .86, -1.83]], hatch: [[.48, .67, 1.76], [.57, .86, -1.8]], saloon: [[.5, .76, 2.08], [.5, .72, -2.11]] };
+  const LAMP = { bus: [[.82, .95, 4.76], [.92, 1.05, -4.77]], auto: [[.27, .72, 1.08], [.52, .74, -1.23]], jeep: [[.48, .83, 1.79], [.6, .86, -1.83]], hatch: [[.48, .67, 1.76], [.57, .86, -1.8]], saloon: [[.5, .76, 2.08], [.5, .72, -2.11]] };
   const BX = 6, BZ = 9, beamG = new THREE.PlaneGeometry(1, 1, BX, BZ), bp = beamG.attributes.position, buv = beamG.attributes.uv;
   const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, side: THREE.DoubleSide, map: tex(canvas(64, 128, g => { for (let y = 0; y < 128; y++) { const k = y / 127, a = Math.min(1, (1 - k) * 5) * k ** .7, q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, y, 64, 1); } }), { repeat: false }) })); beam.frustumCulled = false; beam.visible = false; G.scene.add(beam);
   const lit = () => lightsOn ?? !!(G.state.night || G.state.rain);
@@ -202,7 +206,7 @@ export function createDrive(G, ctx) {
   const ng = new THREE.BoxGeometry(.007, .068, .004).translate(0, .026, 0), nm = new THREE.MeshBasicMaterial({ color: '#ff5533' });
   for (const s of [-1, 1]) needles.push(part(gauges, ng, nm, s * .085, 0, .008));
   function fit(v) {
-    const s = SPEC[v.kind].seat, { cy = 0, cz = 0 } = CAR[v.kind]; v.m.userData.body.add(cockpit); column.position.set(s[0], s[1] + .9 + cy, s[2] + .5 + cz); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02 + cy, s[2] + .62 + cz); dash.scale.x = v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08;
+    const s = SPEC[v.kind].seat, { cy = 0, cz = 0 } = CAR[v.kind]; v.m.userData.body.add(cockpit); column.position.set(s[0], s[1] + .9 + cy, s[2] + .5 + cz); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02 + cy, s[2] + .62 + cz); dash.scale.x = v.kind === 'bus' ? 1.85 : v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08; rim.scale.setScalar(CAR[v.kind].rim || 1);
   }
 
   /* ---------- camera ---------- */
@@ -210,9 +214,10 @@ export function createDrive(G, ctx) {
   const inside = () => !!ride && view === 3;
   const mine = () => !!ride;
   function headShow(on) { G.player.human.head?.scale.setScalar(on ? 1 : .001); }
-  function cycle() { view = (view + 1) % 4; G.ui.toast(VIEWS[view]); headShow(view !== 3); return view === 1 ? 10 : 6; }
+  function cycle() { view = (view + 1) % 4; G.ui.toast(VIEWS[view]); headShow(view !== 3); return ride?.kind === 'bus' ? (view === 1 ? 19 : 12.5) : view === 1 ? 10 : 6; }
   function cam(camera, yaw, pitch) {
-    if (!mine() || view < 2) return;
+    if (!mine()) return;
+    if (view < 2) return ride.kind === 'bus' && bus(camera);
     const v = ride, P = CAR[v.kind], s = SPEC[v.kind].seat, body = v.m.userData.body; body.updateWorldMatrix(true, false);
     if (view === 2) eye.set(...P.bonnet); else eye.set(s[0], s[1] + 1.27 + (P.high || 0), s[2] - .02);
     const look = wrap(yaw - v.h), y = view === 2 ? eye.y - .9 : eye.y - 2.2 - (P.high || 0) * 7 - (pitch - .16) * 8;
@@ -220,12 +225,18 @@ export function createDrive(G, ctx) {
     body.localToWorld(eye); body.localToWorld(aim); camera.position.copy(eye); camera.lookAt(aim);
   }
 
+  // the bus is long: when a wall pulls the chase camera in, lift it over the roof and keep it outside
+  function bus(camera) {
+    const v = ride, dx = camera.position.x - v.x, dz = camera.position.z - v.z, d = Math.hypot(dx, dz) || 1, min = 9.5;
+    if (d >= min) return; const k = min / d; camera.position.set(v.x + dx * k, Math.max(camera.position.y, v.y + 4.2 + (min - d) * .5), v.z + dz * k); camera.lookAt(v.x, v.y + 2, v.z);
+  }
+
   /* ---------- every frame while driving ---------- */
   const hands = [new THREE.Vector3(), new THREE.Vector3()], ray = new THREE.Vector3();
   function after(v, dt) {
     const m = v.m, U = m.userData, body = U.body, s = SPEC[v.kind], sp = Math.abs(v.speed);
     // body on springs: squat, dive and roll
-    const k = Math.ceil(dt * 90), h = dt / k, roll = clamp(v.ay * .0046, -.085, .085), pit = clamp(-v.ax * .0058, -.06, .075);
+    const k = Math.ceil(dt * 90), h = dt / k, roll = clamp(v.ay * .0046 * (s.lean || 1), -.085, .085), pit = clamp(-v.ax * .0058, -.06, .075);
     v.rl ??= 0; v.rv ??= 0; v.pt ??= 0; v.pv ??= 0;
     for (let i = 0; i < k; i++) { v.rv += ((roll - v.rl) * 90 - v.rv * 11) * h; v.rl += v.rv * h; v.pv += ((pit - v.pt) * 110 - v.pv * 12) * h; v.pt += v.pv * h; }
     body.rotation.x = v.pt; body.rotation.z = v.rl;
@@ -252,7 +263,7 @@ export function createDrive(G, ctx) {
     rim.rotation.z = -turn;
     needles[0].rotation.z = 2.36 - clamp(sp * 3.6 / 80) * 4.71; needles[1].rotation.z = 2.36 - (.12 + .78 * v.rev) * 4.71;
     const seat = s.seat, H = G.player.human;
-    if (H.hands) { const t = clamp(turn, -.95, .95); for (let i = 0; i < 2; i++) { const a = (i ? Math.PI : 0) - t; hands[i].set(Math.cos(a) * .17, .9 + (CAR[v.kind].cy || 0) + Math.sin(a) * .155, .47 + (CAR[v.kind].cz || 0) - Math.sin(a) * .045); } H.hands(hands[0], hands[1]); }
+    if (H.hands) { const t = clamp(turn, -.95, .95); for (let i = 0; i < 2; i++) { const a = (i ? Math.PI : 0) - t; const q = CAR[v.kind].rim || 1; hands[i].set(Math.cos(a) * .17 * q, .9 + (CAR[v.kind].cy || 0) + Math.sin(a) * .155 * q, .47 + (CAR[v.kind].cz || 0) - Math.sin(a) * .045); } H.hands(hands[0], hands[1]); }
     // sound
     const rev = .12 + .88 * v.rev;
     G.audio.engine(v.kind, clamp(sp / s.max), v.thr, rev); G.audio.squeal?.(sliding && v.surf !== 'grass' && v.surf !== 'dirt' ? clamp((Math.abs(v.slip) - .08) * 2.5 + (v.br ? .35 : 0)) * (rain ? .4 : 1) : 0);
@@ -270,7 +281,7 @@ export function createDrive(G, ctx) {
 
   G.on('vehicle', d => {
     const was = ride; ride = d && SPEC[d.kind]?.car ? G.debug.ride : null;
-    if (ride && view === 1) ctx.setDist(10);
+    if (ride && view === 1) ctx.setDist(ride.kind === 'bus' ? 19 : 10);
     if (was && was !== ride) { const U = was.m.userData; U.lamps?.(false, false); for (let i = 0; i < (U.hubs?.length || 0); i++) U.hubs[i].position.y = U.wheels[i][1]; U.sync?.(); was.rl = was.rv = was.pt = was.pv = was.lat = was.w = was.ax = was.ay = 0; was._sp = undefined; G.audio.squeal?.(0); }
     headShow(!ride || view !== 3);
     if (!ride) { cockpit.removeFromParent(); glows.visible = beam.visible = false; lastMark[0] = lastMark[1] = null; } else fit(ride);

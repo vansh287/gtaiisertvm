@@ -5,9 +5,9 @@ const DISTRICTS = [['Hostel Zone', 55, ['anamudi', 'ponmudi', 'agasthya', 'sispa
 const OFF = 2; // walking across grass counts for more than road
 
 // every line vertex is a node; nearby vertices of different lines are junctions
-function graph(lines) {
+function graph(lines, ok) {
   const X = [], Z = [], of = [], ends = [], ea = [], eb = [], cells = new Map(), key = (i, j) => i * 4096 + j, seen = new Set();
-  const edge = (a, b) => { const k = a < b ? a * 1e5 + b : b * 1e5 + a; if (a !== b && !seen.has(k)) { seen.add(k); ea.push(a); eb.push(b); } };
+  const edge = (a, b) => { const k = a < b ? a * 1e5 + b : b * 1e5 + a; if (a !== b && !seen.has(k) && (!ok || ok(X[a], Z[a], X[b], Z[b]))) { seen.add(k); ea.push(a); eb.push(b); } };
   lines.forEach((l, li) => l.P.forEach(([x, z], i) => { const n = X.push(x) - 1; Z.push(z); of.push(li); if (i) edge(n - 1, n); if (!i || i === l.P.length - 1) ends.push(n); const k = key(Math.floor(x / 8), Math.floor(z / 8)); (cells.get(k) || cells.set(k, []).get(k)).push(n); }));
   const near = (n, r, f) => { const i = Math.floor(X[n] / 8), j = Math.floor(Z[n] / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const m of cells.get(key(i + a, j + b)) || []) if (of[m] !== of[n]) { const d = Math.hypot(X[m] - X[n], Z[m] - Z[n]); if (d < r) f(m, d); } };
   for (let n = 0; n < X.length; n++) near(n, 2.6, m => edge(n, m));
@@ -30,20 +30,21 @@ function graph(lines) {
 }
 
 export function createRoute(G) {
-  let R = null, path, cum, pts = 0, seg = 0, segT = 0, offBy = 0, total = 0, left = 0, ahead = 0;
+  let R = null, RA = null, RD = null, path, cum, pts = 0, seg = 0, segT = 0, offBy = 0, total = 0, left = 0, ahead = 0;
   let g, prev, tail, sx, sz, gx, gz, done, hid, hf, heap = 0;
   const goal = { x: 0, z: 0, color: '' }, last = { x: 0, z: 0, color: '' };
   let since = 9, tick = 0, draw = 0, clock = 0, look = 0, here = null; const seen = {};
 
   function build() {
-    R = graph(G.terrain.lines); const n = R.N, cap = R.to.length + n;
+    R = RA = graph(G.terrain.lines); const n = R.N, cap = R.to.length + n;
     path = new Float32Array((n + 6) * 2); cum = new Float32Array(n + 6);
     g = new Float32Array(n); prev = new Int32Array(n); tail = new Float32Array(n); sx = new Float32Array(n); sz = new Float32Array(n); gx = new Float32Array(n); gz = new Float32Array(n); done = new Uint8Array(n);
     hid = new Int32Array(cap); hf = new Float32Array(cap);
   }
   // waypoint first, else what the running mission points at
   function pick() {
-    const w = G.ui?.waypoint; if (w) { goal.x = w.x; goal.z = w.z; goal.color = '#d96bff'; return true; }
+    const w = G.ui?.waypoint; if (w) { goal.x = w.x; goal.z = w.z; goal.drive = !!w.drive; goal.color = w.drive ? '#3fe08a' : '#d96bff'; return true; }
+    goal.drive = false;
     if (!G.missions?.current) return false;
     const L = G.ui?.targets, p = G.player.pos; if (!L?.length) return false;
     let best = null, bd = 1e9; for (let i = 0; i < L.length; i++) { const t = L[i], d = Math.hypot(t.x - p.x, t.z - p.z) + (t.color === '#ff4a3a' ? 1e5 : 0); if (d < bd) { bd = d; best = t; } }
@@ -56,17 +57,21 @@ export function createRoute(G) {
     const { X, Z, E } = R; let min = 1e9;
     for (let pass = 0; pass < 2; pass++) for (let e = 0; e < E.length; e += 2) {
       const a = E[e], b = E[e + 1], dx = X[b] - X[a], dz = Z[b] - Z[a], t = Math.max(0, Math.min(1, ((x - X[a]) * dx + (z - Z[a]) * dz) / (dx * dx + dz * dz || 1))), qx = X[a] + dx * t, qz = Z[a] + dz * t, d = Math.hypot(x - qx, z - qz);
-      if (!pass) { if (d < min) min = d; } else if (d <= min + 25) { f(a, d * OFF + Math.hypot(qx - X[a], qz - Z[a]), qx, qz); f(b, d * OFF + Math.hypot(qx - X[b], qz - Z[b]), qx, qz); }
+      if (!pass) { if (d < min) min = d; } else if (d <= min + (goal.drive ? 2.5 : 25)) { f(a, d * OFF + Math.hypot(qx - X[a], qz - Z[a]), qx, qz); f(b, d * OFF + Math.hypot(qx - X[b], qz - Z[b]), qx, qz); }
     }
     return min;
   }
   let tx = 0, tz = 0;
   const h = n => Math.hypot(R.X[n] - tx, R.Z[n] - tz);
-  const seed = (n, c, x, z) => { if (c < g[n]) { g[n] = c; sx[n] = x; sz[n] = z; push(n, c + h(n)); } };
+  // a long vehicle cannot spin round: for the bus, a way that starts behind it costs extra, so the loop roads are preferred
+  const behind = n => goal.drive && (R.X[n] - G.player.pos.x) * Math.sin(G.player.heading) + (R.Z[n] - G.player.pos.z) * Math.cos(G.player.heading) < -3 ? 160 : 0;
+  const seed = (n, c, x, z) => { c += behind(n); if (c < g[n]) { g[n] = c; sx[n] = x; sz[n] = z; push(n, c + h(n)); } };
   const exit = (n, c, x, z) => { if (c < tail[n]) { tail[n] = c; gx[n] = x; gz[n] = z; } };
   const add = (x, z) => { if (pts && Math.hypot(x - path[pts * 2 - 2], z - path[pts * 2 - 1]) < .3) return; path[pts * 2] = x; path[pts * 2 + 1] = z; cum[pts] = pts ? cum[pts - 1] + Math.hypot(x - path[pts * 2 - 2], z - path[pts * 2 - 1]) : 0; pts++; };
   function solve() {
     if (!R) build();
+    // for a vehicle that must keep to the roads (the campus bus), a graph without the footpaths
+    R = goal.drive ? RD ||= graph(G.terrain.lines.filter(l => /service|unclassified|residential|tertiary/.test(l.r.k)), (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az); if (L > 14) return false; for (let d = 1.5; d < L; d += 1.5) if (G.physics.blocked(ax + (bx - ax) * d / L, az + (bz - az) * d / L, .4)) return false; return true; }) : RA;
     const P = G.player.pos, { first, to, len } = R; tx = goal.x; tz = goal.z; heap = 0; g.fill(Infinity); tail.fill(Infinity); prev.fill(-1); done.fill(0);
     const d1 = snap(tx, tz, exit), d0 = snap(P.x, P.z, seed), straight = Math.hypot(tx - P.x, tz - P.z);
     let best = Infinity, end = -1;

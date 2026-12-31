@@ -137,7 +137,7 @@ export function createAudio(G) {
       ? { a: 'sawtooth', b: 'square', base: 46, range: 92, ratio: .5, lfo: .24, depth: .85, type: 'lowpass', cut: 560, q: 4, vol: .24 }
       : kind === 'auto'
       ? { a: 'square', b: 'sawtooth', base: 58, range: 130, ratio: 2.01, lfo: 0.5, depth: 0.42, type: 'bandpass', cut: 700, q: 1.1, vol: 0.15 }
-      : kind === 'jeep'
+      : kind === 'jeep' || kind === 'bus'
         ? { a: 'sawtooth', b: 'square', base: 30, range: 62, ratio: 0.5, lfo: 0.75, depth: 0.35, type: 'lowpass', cut: 380, q: 2, vol: 0.2 }
         : { a: 'sawtooth', b: 'triangle', base: 40, range: 105, ratio: 1.5, lfo: 0.33, depth: 0.55, type: 'lowpass', cut: 850, q: 3, vol: 0.17 };
     const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lfo = ctx.createOscillator();
@@ -215,7 +215,7 @@ export function createAudio(G) {
         tone(262, t + d, 0.2, 'sawtooth', 0.25, out, 0.03, 225, 1300);
         tone(393, t + d, 0.18, 'square', 0.08, out, 0.03, 340, 1100);
       }
-    } else if (kind === 'jeep') {
+    } else if (kind === 'jeep' || kind === 'bus') {
       tone(311, t, 0.55, 'sawtooth', 0.17, out, 0.02, 0, 2200);
       tone(392, t, 0.55, 'sawtooth', 0.15, out, 0.02, 0, 2200);
     } else {
