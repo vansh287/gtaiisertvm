@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createExam } from './exam.js';
 import { createLeak } from './leak.js';
+import { SPORTS } from './sports.js';
 
 const CSS = `.fun-hud,.fun-hud div{box-sizing:border-box}.fun-hud{position:fixed;inset:0;pointer-events:none;z-index:30;color:#f6e7c8}.fun-hud .off{display:none!important}
 .fun-top{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);width:min(360px,62vw);background:rgba(14,27,34,.9);border:1px solid rgba(242,169,59,.5);border-radius:10px;padding:7px 10px;text-align:center;font-size:13px}
@@ -37,17 +38,17 @@ export function createFun(G, I) {
 
   let cur = null, saved = null;
   const api = { active: false, offer: null, get seated() { return !!cur?.seated; }, get current() { return cur?.id || null; }, game: id => games.find(g => g.id === id) };
-  const ctx = { G, I, hud, el, btn, show, txt, meter, showCard, closeCard, say, free, get card() { return !!card; }, end: () => end(true), again: () => { const id = cur.id; end(true); start(id); } };
-  const games = [createExam(ctx), createLeak(ctx)];
+  const ctx = { G, I, hud, el, btn, show, txt, meter, showCard, closeCard, say, free, get card() { return !!card; }, end: () => end(true), again: () => { const { id } = cur, m = mode; end(true); start(id, m); } };
+  let mode; const games = [createExam(ctx), createLeak(ctx), ...SPORTS.map(c => c(ctx))];
 
-  function start(id) {
+  function start(id, m) {
     const g = games.find(q => q.id === id);
     if (!g || cur || !G.ui.playing) return false;
     if (G.missions.current || G.trials.active || G.ring?.active || G.quick?.active || P.human.down) { G.ui.toast('Ek kaam at a time. Finish what you are doing first.'); return false; }
     saved = { inside: P.inside, pos: P.pos.clone(), h: P.heading, caffeine: G.state.caffeine };
     G.leaveVehicle(); free(); G.ui.clearWaypoint?.();
-    cur = g; api.active = true; document.body.classList.add('fun-on', 'fun-' + id);
-    g.start(); api.offer = null;
+    cur = g; mode = m; api.active = true; document.body.classList.add('fun-on', 'fun-' + id);
+    G.guide?.skip?.(); g.start(m); api.offer = null;
     return true;
   }
   // restore: back to where it began (not when a mission or a trial has already taken the player elsewhere)
@@ -62,13 +63,14 @@ export function createFun(G, I) {
   const quit = () => { if (!cur) return; end(true); G.ui.toast('Caper abandoned. Nobody saw anything.'); };
   addEventListener('keydown', e => {
     if (!cur || e.repeat || !G.ui.playing || G.state.paused) return;
-    if (e.code === 'Backspace') quit(); else if (!card) cur.key?.(e.code);
+    if (e.code === 'Backspace') quit(); else if (!card) cur.key?.(e.code, e); else if (e.code === 'Enter') { e.preventDefault(); card.querySelector('button')?.click(); }
   });
+  addEventListener('keyup', e => { if (cur && !card) cur.keyup?.(e.code); });
   G.on('restartMission', () => end(true));
 
   // one post-and-sign marker for each
   const marks = games.map(g => {
-    const p = G.places[g.place] || G.places.lhc, q = G.physics.resolve(p.x + g.off[0], p.z + g.off[1], 1.4); g.x = q.x; g.z = q.z;
+    const p = g.at?.() || G.places[g.place] || G.places.lhc, q = G.physics.resolve(p.x + (g.off?.[0] || 0), p.z + (g.off?.[1] || 0), 1.4); g.x = q.x; g.z = q.z;
     const paint = (geo, c) => { geo = geo.toNonIndexed(); const col = new THREE.Color(c), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
     const parts = [paint(new THREE.TorusGeometry(1.1, .09, 6, 28).rotateX(Math.PI / 2).translate(0, .15, 0), g.color), ...g.icon().map(([geo, c]) => paint(geo, c))];
     const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true })); m.position.set(q.x, G.heightAt(q.x, q.z), q.z); G.scene.add(m); return m;
@@ -76,9 +78,16 @@ export function createFun(G, I) {
 
   function menu() {
     if (cur) return showCard('Already busy', 'One caper at a time.', [['Carry on', null], ['Quit it', quit]]);
-    showCard('Fun missions', 'Short, silly, under 90 seconds each.', [...games.map(g => [g.name, () => start(g.id)]), ['Back', null]]);
+    showCard('Fun missions', 'Short, silly, under 90 seconds each.', [...games.filter(g => !g.sport).map(g => [g.name, () => start(g.id)]), ['Back', null]]);
     G.state.paused = false;
   }
+
+  // sports: one card with them all, then the choices each one offers
+  const sports = () => {
+    if (cur) return menu(); if (!G.ui.playing) return;
+    showCard('Campus sports', 'Real rules, unreal umpiring. Pick one and you are taken there.', [...games.filter(g => g.sport).map(g => [g.name, () => play(g.id)]), ['Back', null]]);
+  };
+  const play = id => { const g = games.find(q => q.id === id); if (!g?.modes) return start(id); showCard(g.name, g.how, [...g.modes.map(([k, n]) => [n, () => start(id, k)]), ['Back', null]]); };
 
   let t = 0;
   function update(dt) {
@@ -88,13 +97,13 @@ export function createFun(G, I) {
       m.visible = !P.inside && !cur && d < 160;
       if (!m.visible) continue;
       m.rotation.y = t * 1.2;
-      if (d < 2.4 && !P.vehicle && !G.missions.current && !G.trials.active) api.offer = { text: 'Play: ' + g.name, fn: () => start(g.id) };
+      if (d < 2.4 && !P.vehicle && !G.missions.current && !G.trials.active) api.offer = { text: 'Play: ' + g.name, fn: () => g.sport ? play(g.id) : start(g.id) };
     }
     if (!cur) return;
-    if (G.missions.current || G.trials.active || P.inside !== cur.room) { end(false); return; }
+    if (G.missions.current || G.trials.active || (P.inside || null) !== (cur.room || null)) { end(false); return; }
     hud.style.display = G.state.paused || G.ui.busy ? 'none' : '';
     if (!G.state.paused && !G.ui.busy) cur.update(dt);
     else cur.idle?.();
   }
-  return Object.assign(api, { update, start, quit, menu, end, eye: cam => cur?.eye(cam) });
+  return Object.assign(api, { update, start, quit, menu, sports, play, end, list: games, eye: cam => cur?.eye(cam) });
 }

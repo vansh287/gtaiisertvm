@@ -381,6 +381,7 @@ export function createUI(G) {
     if (modal || !playing) return;
     unlockPointer();
     feed.textContent = '';
+    btn(feed, 'Campus sports', () => { show(phoneEl, false); G.fun.sports(); }, 'btn big');
     btn(feed, 'Quick Fun', () => { show(phoneEl, false); G.quick.menu(); }, 'btn big');
     const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
     for (const [who, msg] of items) { const c = el('div', 'msg', feed); el('b', '', c, who); el('span', '', c, msg); }
@@ -472,6 +473,7 @@ export function createUI(G) {
   fsButton(pz, 'btn'); fsLabel();
   btn(pz, "Today's trial", () => { pause(false); G.share.daily(); });
   btn(pz, 'Fun missions', () => { pause(false); G.fun.menu(); });
+  btn(pz, 'Sports', () => { pause(false); G.fun.sports(); });
   btn(pz, 'Quick Fun', () => { pause(false); G.quick.menu(); });
   btn(pz, 'Photo mode', () => { pause(false); G.share.photo(); });
   btn(pz, 'Fight Night', () => { pause(false); G.ring.open(); });

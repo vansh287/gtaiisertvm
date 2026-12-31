@@ -522,6 +522,12 @@ export function createAudio(G) {
     say, stopSay, radio, clap, crowd, talker: null,
     skid() { if (ctx) noise(ctx.currentTime, .16, 'bandpass', 1900, .11, 6, sfx, .02, 1400); },
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },
+    // sport: bat on ball, stumps, strings, boot and the referee
+    bat(k = 1) { if (ctx) { const t = ctx.currentTime; tone(620, t, .05, 'triangle', .34 * k, sfx, .001, 210); tone(190, t, .1, 'sine', .3 * k, sfx, .001, 90); noise(t, .035, 'bandpass', 2300, .5 * k, .9, sfx, .001); } },
+    pock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(1150, t, .035, 'triangle', .22 * k, sfx, .001, 640); noise(t, .03, 'bandpass', 3400, .3 * k, 1.2, sfx, .001); } },
+    boot(k = 1) { if (ctx) { const t = ctx.currentTime; tone(150, t, .13, 'sine', .5 * k, sfx, .001, 48); noise(t, .05, 'lowpass', 900, .4 * k, .7, sfx, .001); } },
+    stumps() { if (ctx) for (let i = 0; i < 5; i++) { const t = ctx.currentTime + i * .045 * (1 + Math.random()); tone(700 + Math.random() * 500, t, .06, 'triangle', .22, sfx, .001, 380); noise(t, .03, 'bandpass', 2600, .25, 1, sfx, .001); } },
+    whistle(n = 1) { if (ctx) for (let i = 0; i < n; i++) { const t = ctx.currentTime + i * .24, d = i === n - 1 ? .42 : .16; tone(2850, t, d, 'square', .05, sfx, .01, 2900); tone(3020, t, d, 'sine', .09, sfx, .01, 2960); } },
     chime(k = 0) { if (ctx) { const t = ctx.currentTime, n = 79 + Math.min(k, 8) * 2; tone(hz(n), t, .16, 'triangle', .18); tone(hz(n + 7), t + .07, .3, 'sine', .14); } },
     muted: false,
     setMuted(b) {
