@@ -202,7 +202,12 @@ body.fun-bus .subtitle{top:calc(104px + var(--sat));bottom:auto}body.fun-bus .to
   const setDoors = k => { if (!bus) return; const [a, b] = bus.m.userData.doors; a.rotation.y = -k * 1.5; b.rotation.y = k * 1.5; };
   const walking = () => S.pax.some(p => p.state === 'board' || p.state === 'alight');
   // is the bus in the yellow box of this stop?
-  function inBay(st) { const dx = bus.x - st.x, dz = bus.z - st.z, along = dx * st.f[0] + dz * st.f[1], lat = dx * st.o[0] + dz * st.o[1]; return Math.abs(along) < 4.2 && lat > -2 && lat < 1.3 && Math.abs(Math.sin(bus.h - st.h)) < .42; }
+  function inBay(st) { const dx = bus.x - st.x, dz = bus.z - st.z, along = dx * st.f[0] + dz * st.f[1], lat = dx * st.o[0] + dz * st.o[1]; return Math.abs(along) < 5.2 && lat > -2.6 && lat < 1.7 && Math.abs(Math.sin(bus.h - st.h)) < .5; }
+  // rolling slowly up to a stop, the conductor's hand on the wheel eases the bus in line with the kerb
+  function dock(dt) {
+    const sp = bus.speed; if (sp < .6 || sp > 6.5) return; const st = nextStop(); if (!st) return; const dx = bus.x - st.x, dz = bus.z - st.z, along = dx * st.f[0] + dz * st.f[1], lat = dx * st.o[0] + dz * st.o[1], turn = wrap(st.h - bus.h);
+    if (along < -13 || along > 4 || Math.abs(lat + .3) > 4 || Math.abs(turn) > .8) return; const k = Math.min(1, sp / 3) * dt; bus.h += turn * k * 1.1; const m = clamp(-.3 - lat, -1, 1) * k * .8; if (G.physics.blocked(bus.x + st.o[0] * m * 8, bus.z + st.o[1] * m * 8, 1.4)) return; bus.x += st.o[0] * m; bus.z += st.o[1] * m;
+  }
   const bayNow = () => stops.find(inBay) || null;
   function toggleDoors() {
     if (!S || S.done) return;
@@ -271,14 +276,14 @@ body.fun-bus .subtitle{top:calc(104px + var(--sat));bottom:auto}body.fun-bus .to
   function motion(dt) {
     const sp = bus.speed, step = Math.max(dt, .004), a = (sp - S.sp) / step, yaw = wrap(bus.h - S.h) / step; S.sp = sp; S.h = bus.h;
     S.acc += (a - S.acc) * Math.min(1, dt * 7); S.cool -= dt; S.quiet -= dt; S.silent -= dt;
-    if (S.cool <= 0 && Math.abs(sp) > 1 && -S.acc * Math.sign(sp) > 5) { S.cool = 2.2; jolt('brake', 6); }
-    S.latT = Math.abs(sp * yaw) > 3.6 ? S.latT + dt : Math.max(0, S.latT - dt);
+    if (S.cool <= 0 && Math.abs(sp) > 1 && -S.acc * Math.sign(sp) > 6.2) { S.cool = 2.2; jolt('brake', 6); }
+    S.latT = Math.abs(sp * yaw) > 4.4 ? S.latT + dt : Math.max(0, S.latT - dt);
     if (S.latT > .45 && S.cool <= 0) { S.latT = 0; S.cool = 2.4; jolt('turn', 5); }
     bumps ||= breakers.concat((G.street?.bumps || []).map(q => ({ x: q.x, z: q.z, hw: q.w, f: [Math.sin(q.h), Math.cos(q.h)], o: [Math.cos(q.h), -Math.sin(q.h)] })));
     bumps.forEach((b, i) => { const x = bus.x + Math.sin(bus.h) * 2.5 - b.x, z = bus.z + Math.cos(bus.h) * 2.5 - b.z, along = x * b.f[0] + z * b.f[1], side = x * b.o[0] + z * b.o[1], was = frontSide[i]; frontSide[i] = along > 0;
       if (was === undefined || was === along > 0 || Math.abs(side) > b.hw + 1 || Math.abs(along) > 2) return;
       bus.sq = -Math.min(2.2, Math.abs(sp) * .28); G.audio.thump?.();
-      if (Math.abs(sp) > 4.2) { jolt('bump', clamp((Math.abs(sp) - 3) * 1.6, 3, 11)); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .5); } });
+      if (Math.abs(sp) > 5) { jolt('bump', clamp((Math.abs(sp) - 4) * 1.6, 3, 11)); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .5); } });
     // a long smooth stretch earns some of it back
     if (Math.abs(sp) > 3) { S.smoothT += dt; if (S.smoothT > 9) { S.smoothT = 0; S.comfort = Math.min(100, S.comfort + 3); } }
   }
@@ -365,7 +370,7 @@ body.fun-bus .subtitle{top:calc(104px + var(--sat));bottom:auto}body.fun-bus .to
       if (S.open && !S.done && !walking() && (G.debug.keys.has('KeyW') || G.debug.keys.has('ArrowUp') || G.drive.pedal.gas)) S.open = false;
       const h = S.holdAt ||= { x: bus.x, z: bus.z, h: bus.h }; bus.x = h.x; bus.z = h.z; bus.h = h.h; bus.speed = bus.lat = bus.w = 0; bus.m.position.x = h.x; bus.m.position.z = h.z; P.pos.x = h.x; P.pos.z = h.z; S.sp = S.acc = 0;
     } else S.holdAt = null;
-    if (!S.done) { S.t += dt; motion(dt); }
+    if (!S.done) { S.t += dt; dock(dt); motion(dt); }
     // one at a time: off first, then on
     const here = S.open && S.door > .9 && !S.done ? bayNow() : null;
     S.gap -= dt;

@@ -189,7 +189,7 @@ export const createPenalty = F => {
   function shoot(s, h, speed, curve, power) {
     if (S.phase !== 'aim') return;
     // the harder you hit it the less it goes exactly where you meant, and it lifts
-    const wild = .05 + power * power * .3; s += rnd(-wild, wild); h += rnd(-wild * .5, wild * .5) + (power > .8 ? (power - .8) * rnd(1, 6) : 0);
+    const wild = .04 + power * power * .22; s += rnd(-wild, wild); h += rnd(-wild * .5, wild * .5) + (power > .86 ? (power - .86) * rnd(0, 6) : 0);
     S.shot = { s, h: Math.max(.11, h), speed, curve }; S.phase = 'run'; S.t = 0; K.tip(''); K.meter(null); keeperThinks();
   }
   // contact happens RUN seconds after the run-up starts
@@ -203,11 +203,11 @@ export const createPenalty = F => {
   }
   function strike() {
     const c = S.shot; S.curve = c.curve; S.v.copy(solve(c.s, c.h, c.speed, c.curve)); S.phase = 'flight'; S.clock = 0; S.t = 0; S.out = null; ball.trail = true; ball.spin = -18;
-    K.sound.boot(clamp(c.speed / 18, .6, 1.2)); crowd.cheer(.35);
+    K.sound.boot(clamp(c.speed / 18, .6, 1.2)); K.hit(clamp((c.speed - 10) / 16, .2, .9), W(0, .1, SPOT, a)); ball.hot = c.speed > 22 ? 1 : 0; crowd.cheer(.35);
     if (!mine()) { S.full = 0; const p = new THREE.Vector3().copy(S.p), w = S.v.clone(); while (p.z > 0 && S.full < 2) { fly(p, w, S.curve, 1 / 120); S.full += 1 / 120; } crossing(S.mark = new THREE.Vector3()); }
   }
   function result(kind, text) {
-    if (S.out) return; S.out = kind; const goal = kind === 'goal'; S.res[S.turn].push(goal);
+    if (S.out) return; S.out = kind; const goal = kind === 'goal'; S.res[S.turn].push(goal); if (goal === mine()) K.slow(.5, 650);
     K.big(text, mine() ? !goal : goal, 1.7); K.voice('warden', 'Referee', kind, REF[kind]); K.sound.whistle(goal ? 2 : 1); if (goal) { crowd.cheer(2.2); K.sound.cheer(); } else if (!mine()) { crowd.cheer(1.6); K.sound.clap(); }
     S.phase = 'after'; S.t = 0; score(); pathRing.visible = false;
   }
@@ -217,12 +217,12 @@ export const createPenalty = F => {
     // posts and crossbar
     for (const [ps, ph] of [[-hw, null], [hw, null], [null, GH]]) {
       const n = ph === null ? b.set(p.x - ps, 0, p.z) : b.set(0, p.y - ph, p.z), d = n.length();
-      if (d < BR + PR && (ph === null ? p.y < GH + PR : Math.abs(p.x) < hw)) { n.multiplyScalar(1 / (d || 1)); const vn = v.dot(n); if (vn < 0) { v.addScaledVector(n, -1.7 * vn).multiplyScalar(.82); p.addScaledVector(n, BR + PR - d); S.post = true; S.curve = 0; K.sound.knock(1.6); if (!S.out) K.big('POST!', false, .7); } }
+      if (d < BR + PR && (ph === null ? p.y < GH + PR : Math.abs(p.x) < hw)) { n.multiplyScalar(1 / (d || 1)); const vn = v.dot(n); if (vn < 0) { v.addScaledVector(n, -1.7 * vn).multiplyScalar(.82); p.addScaledVector(n, BR + PR - d); S.post = true; S.curve = 0; K.sound.knock(1.6); K.hit(.6); if (!S.out) K.big('POST!', false, .7); } }
     }
     if (!S.out || S.out === 'save') {
       const hit = S.saved ? null : block(S.keeper, b.set(wx, wy, wz));
       if (hit) {
-        S.saved = hit; const n = b.copy(hit.at).sub(hit.part).normalize(), sp = v.length();
+        S.saved = hit; K.hit(.7); const n = b.copy(hit.at).sub(hit.part).normalize(), sp = v.length();
         if (sp < 12 && /Spine|Forearm|Hand/.test(hit.name) && hit.gap < .22 && p.y < 1.7) { S.held = true; v.set(0, 0, 0); }
         else { const vn = v.dot(n); if (vn < 0) v.addScaledVector(n, -1.6 * vn); v.multiplyScalar(.4); v.z = Math.abs(v.z) * (/Hand/.test(hit.name) && hit.gap > .2 ? -.35 : 1) + (/Hand/.test(hit.name) && hit.gap > .2 ? 0 : 2); v.y += 1.2; p.copy(hit.at); }
         S.curve = 0; K.sound.pock(.9); K.sound.knock(.8);
@@ -256,7 +256,9 @@ export const createPenalty = F => {
   // the point of the goal mouth under a spot on the screen
   function onGoal(x, y) { ray.setFromCamera(ndc.set(x * 2 - 1, 1 - y * 2), G.camera); const o = local(ray.ray.origin, a), d0 = ray.ray.direction, dd = d0.x * out.x + d0.z * out.z; if (dd > -.05) return null; const t = -o.z / dd; return { s: o.x + (d0.x * lat.x + d0.z * lat.z) * t, h: o.y + d0.y * t }; }
   // the swipe is drawn from the ball, wherever the finger starts
-  function aimFrom(d) { proj.copy(W(0, BR, SPOT, a)).project(G.camera); const unit = Math.min(innerWidth, innerHeight), gain = 1.25; const q = onGoal((proj.x + 1) / 2 + d.dx * unit * gain / innerWidth, (1 - proj.y) / 2 + d.dy * unit * gain / innerHeight); return q && { s: clamp(q.s, -3.8, 3.8), h: clamp(q.h, .11, 3.2) }; }
+  function aimFrom(d) { proj.copy(W(0, BR, SPOT, a)).project(G.camera); const unit = Math.min(innerWidth, innerHeight), gain = 1.25; const q = onGoal((proj.x + 1) / 2 + d.dx * unit * gain / innerWidth, (1 - proj.y) / 2 + d.dy * unit * gain / innerHeight); if (!q) return null;
+    // a finger is not a foot: a little outside the frame still counts as the corner, a lot outside is a miss
+    const inS = GW / 2 - .32, inH = GH - .3, soft = (v, m) => v <= m ? v : m + Math.max(0, v - m - 1.1) * .8; return { s: Math.sign(q.s) * soft(Math.min(4.8, Math.abs(q.s)), inS), h: clamp(soft(q.h, inH), .11, 3.2) }; }
   function handlers() {
     K.on = {
       down() { if (!S) return; S.path = [[0, 0]]; },
@@ -264,6 +266,7 @@ export const createPenalty = F => {
         if (!S?.path) return; S.path.push([d.dx, d.dy]);
         if (S.phase === 'aim' && d.len > .05) { S.drag = aimFrom(d); }
       },
+      swipe(d) { if (S && !mine()) { const k = Math.max(.09, d.len); save(clamp(-d.dx / k * 2.35, -2.6, 2.6), d.dy / k < -.3 ? clamp(.9 - d.dy / k * 1.15, .9, 2) : d.dy / k > .45 ? .25 : .75); } },
       up(d) {
         if (!S?.path) return; const path = S.path; S.path = null; S.drag = null;
         if (S.phase === 'aim') {
@@ -272,10 +275,7 @@ export const createPenalty = F => {
           let bow = 0; const l = d.len; for (const [x, y] of path) { const k = (x * d.dy - y * d.dx) / l; if (Math.abs(k) > Math.abs(bow)) bow = k; }
           const pace = d.len / Math.max(.04, d.ms / 1000), power = clamp((pace - .5) / 3.6, 0, 1), curve = Math.abs(bow) < .025 ? 0 : clamp(-bow * 55, -7, 7);
           shoot(q.s, q.h, lerp(13, 25, power), curve, power);
-        } else if (!mine()) {
-          if (d.len < .04) save(0, .9);
-          else save(clamp(-d.dx / .28 * 2.3, -2.8, 2.8), d.dy < -.06 ? clamp(.9 - d.dy * 4, .9, 2.1) : d.dy > .07 ? .25 : .75);
-        }
+        } else if (!mine() && !d.swiped) save(0, .9);
       },
     };
   }
@@ -318,7 +318,7 @@ export const createPenalty = F => {
     },
     update(dt) {
       if (!S) return; K.tick(dt); crowd.update(dt);
-      const slow = !mine() && S.phase === 'flight' ? .6 : 1, t0 = S.t; S.t += dt * slow;
+      const slow = !mine() && S.phase === 'flight' ? (S.mode === 'hostel' ? .46 : S.mode === 'alumni' ? .52 : .58) : 1, t0 = S.t; S.t += dt * slow;
       const k = S.kicker, keep = S.keeper;
       for (const h of [...S.them, ...S.pals]) if (h !== k && h !== keep) h.setPose(S.phase === 'after' && (S.out === 'goal') === (S.pals.includes(h) === (S.turn === 0)) ? 'cheer' : 'idle', 0, dt);
       // the kicker

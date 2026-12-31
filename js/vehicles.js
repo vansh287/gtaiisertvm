@@ -58,7 +58,7 @@ export const SPEC = { bike: { max: 15, acc: 5.6, r: .52, turn: 2.75, len: 1.35, 
 SPEC.hatch = { max: 22, acc: 6.2, r: .95, turn: 1.75, len: 2.4, seat: [-.34, .12, -.28], name: 'Chhotu Hatchback', car: true };
 SPEC.saloon = { max: 20, acc: 5.2, r: 1.0, turn: 1.6, len: 2.9, seat: [-.34, .15, -.3], name: 'Campus Taxi', car: true };
 SPEC.auto.car = SPEC.jeep.car = true;
-SPEC.bus = { max: 12.5, acc: 2.2, r: 1.5, turn: 1.15, lock: .78, len: 9.4, nose: 5.1, seat: [-.66, .74, 3.5], name: 'Campus Shuttle', car: true, brake: 7.5, coast: .5, lean: 1.5 };
+SPEC.bus = { max: 12.5, acc: 2.9, r: 1.5, turn: 1.25, lock: .84, len: 9.4, nose: 5.1, seat: [-.66, .74, 3.5], name: 'Campus Shuttle', car: true, brake: 7.5, coast: .5, lean: 1.5 };
 export function vehicleModel(kind, color) {
   if (SPEC[kind]?.seat && (kind === 'hatch' || kind === 'saloon')) return carModel(kind, color);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const wheels = [], steer = [];

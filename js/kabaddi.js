@@ -19,14 +19,14 @@ const REF = {
 };
 const TEAMS = {
   hostel: { name: 'Hostel juniors', roles: [['student_m', 41], ['student_m', 42], ['student_m', 43], ['student_m', 44], ['student_m', 45], ['student_m', 46]], run: 3.1, dash: 4.6, keep: 2.1, attack: .35, tele: .48, back: .62, pounce: .25, grip: .1, hold: .25, home: .8, lead: .05, dodge: 1.0, feint: .25, pay: 60 },
-  alumni: { name: 'Alumni XI', roles: [['senior', 2], ['roomie', 3], ['student_m', 51], ['auto', 1], ['student_m', 52], ['roomie', 6]], run: 3.45, dash: 5.3, keep: 2.0, attack: .6, tele: .36, back: .46, pounce: .75, grip: .15, hold: .34, home: .98, lead: .22, dodge: 1.25, feint: .5, pay: 120 },
-  faculty: { name: 'Faculty XI', roles: [['prof_lemma', 1], ['prof_epsilon', 1], ['prof_trivial', 1], ['prof_infinity', 1], ['prof_curve', 1], ['prof_deadline', 1]], run: 3.7, dash: 5.8, keep: 1.9, attack: .85, tele: .29, back: .32, pounce: 1, grip: .2, hold: .42, home: 1.15, lead: .34, dodge: 1.45, feint: .7, pay: 200 },
+  alumni: { name: 'Alumni XI', roles: [['senior', 2], ['roomie', 3], ['student_m', 51], ['auto', 1], ['student_m', 52], ['roomie', 6]], run: 3.45, dash: 5.3, keep: 2.0, attack: .8, tele: .33, back: .46, pounce: .75, grip: .15, hold: .39, home: .98, lead: .28, dodge: 1.25, feint: .5, pay: 120 },
+  faculty: { name: 'Faculty XI', roles: [['prof_lemma', 1], ['prof_epsilon', 1], ['prof_trivial', 1], ['prof_infinity', 1], ['prof_curve', 1], ['prof_deadline', 1]], run: 3.7, dash: 5.8, keep: 1.9, attack: 1.15, tele: .25, back: .32, pounce: 1, grip: .2, hold: .42, home: 1.15, lead: .42, dodge: 1.45, feint: .7, pay: 200 },
 };
 const SLOT = [[-3.3, 3.5], [-1.9, 4.6], [0, 5.2], [1.9, 4.6], [3.3, 3.5]]; // the chain, corners forward (their half; mirrored for yours)
 
 export const createKabaddi = F => {
   const { G, el } = F;
-  let K = null, built = false, mats, rings, marker, crowd, S = null, C, fwd, right, btnA, btnB, breathBar, breathFill;
+  let K = null, built = false, mats, rings, marker, crowd, S = null, C, fwd, right, btnA, btnB, btnC, breathBar, breathFill;
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
   const court = () => G.data.pitches.find(p => p.n === 'Kabaddi Court');
   function frame() {
@@ -63,12 +63,12 @@ export const createKabaddi = F => {
     marker = K.add(new THREE.Mesh(new THREE.ConeGeometry(.14, .28, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffffff' })));
     const places = []; for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let d = -5; d <= 7; d += .8) { if (Math.random() < .3) continue; const a = s * (8.3 + r * .9), p = W(a, -.06, d + rnd(-.15, .15)); places.push([p.x, p.y, p.z, yawOf(-s, 0)]); }
     crowd = K.crowd(places);
-    btnA = K.button('TOUCH', () => { }, 'main'); btnB = K.button('TOE', () => { });
-    for (const [b, n] of [[btnA, 0], [btnB, 1]]) { b.style.touchAction = 'none'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); act(n); }); }
+    btnA = K.button('TOUCH', () => { }, 'main'); btnB = K.button('TOE', () => { }); btnC = K.button('DASH', () => { });
+    for (const [b, n] of [[btnA, 0], [btnB, 1], [btnC, 2]]) { b.style.touchAction = 'none'; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); n === 2 ? dash() : act(n); }); }
     breathBar = el('div', 'kb-breath', K.root); el('span', '', breathBar, 'BREATH'); breathFill = el('b', '', el('i', '', breathBar));
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.kb-breath{position:absolute;left:50%;bottom:calc(84px + var(--sab));transform:translateX(-50%);width:min(300px,42vw);display:flex;gap:7px;align-items:center;font-size:11px;font-weight:800;text-shadow:0 1px 3px #000}.kb-breath i{flex:1;height:14px;border-radius:7px;background:#0b1216d8;border:2px solid #f6e7c8;overflow:hidden}.kb-breath b{display:block;height:100%;background:#5fd0e0}@media (orientation:portrait){.kb-breath{bottom:calc(226px + var(--sab));width:74vw}}' }));
   }
-  const showBtns = (a, b) => { btnA.style.display = a ? '' : 'none'; btnB.style.display = b ? '' : 'none'; if (a) btnA.textContent = a; if (b) btnB.textContent = b; };
+  const showBtns = (a, b) => { btnA.style.display = a ? '' : 'none'; btnB.style.display = btnC.style.display = b ? '' : 'none'; if (a) btnA.textContent = a; if (b) btnB.textContent = b; };
 
   /* ---------- players ---------- */
   const mk = (h, team) => ({ h, team, a: 0, d: 0, va: 0, vd: 0, face: team ? Math.PI : 0, mode: 'free', t: 0, tagged: false, out: false, to: null, cool: 0 });
@@ -104,7 +104,7 @@ export const createKabaddi = F => {
     const list = S.log.slice(); while (list.length < RAIDS) list.push('\u00b7'); K.balls(list);
   }
   function begin() {
-    const you = yours(), side = you ? 1 : -1; S.phase = 'intro'; S.t = 0; S.holders = []; S.tags = []; S.bonus = S.baulk = S.started = false; S.breath = you ? BREATH : THEIR_BREATH; S.chant = 0; S.grip = .5; S.type = null; S.taps = 0; S.ai = { t: 0, mode: 'probe', target: null, cool: 1.2, lunge: null, touched: 0, dir: 1 };
+    const you = yours(), side = you ? 1 : -1; S.phase = 'intro'; S.t = 0; S.holders = []; S.tags = []; S.bonus = S.baulk = S.started = false; S.breath = you ? BREATH : THEIR_BREATH; S.chant = 0; S.grip = .5; S.type = null; S.taps = 0; S.dashCool = 0; S.dodged = false; S.me.dash = 0; S.ai = { t: 0, mode: 'probe', target: null, cool: 1.2, lunge: null, touched: 0, dir: 1 };
     const me = S.me, their = S.foes[0];
     for (const p of [...S.mates, ...S.foes, me]) { p.h.reset(); p.mode = 'free'; p.t = 0; p.tagged = false; p.cool = 0; p.va = p.vd = 0; p.lunge = null; }
     const defs = you ? S.foes.slice(1) : [me, ...S.mates], n = S.alive[you ? 1 : 0];
@@ -117,11 +117,11 @@ export const createKabaddi = F => {
     S.defs = defs.filter(p => !p.out);
     hud(); K.meter(null); showBtns(null, null); breathBar.style.display = 'none'; K.stick(true);
     K.big(you ? 'YOUR RAID' : 'DEFEND!', false, 1.4);
-    K.tip(you ? (G.isTouch ? 'Cross the line, TOUCH or TOE a defender, run home before your breath ends.' : 'WASD move \u00b7 Space hand touch \u00b7 E toe touch \u00b7 get home before your breath ends') : (G.isTouch ? 'You are the corner. When his ring turns GREEN: GRAB, or ANKLE from further out.' : 'WASD move \u00b7 when his ring turns GREEN: Space grab, E ankle hold (longer reach)'));
+    K.tip(you ? (G.isTouch ? 'Cross the line, TOUCH or TOE a defender, run home before your breath ends. Swipe: dash.' : 'WASD move \u00b7 Shift dash \u00b7 Space hand touch \u00b7 E toe touch \u00b7 get home before your breath ends') : (G.isTouch ? 'You are the corner. When his ring turns GREEN: GRAB, or ANKLE from further out.' : 'WASD move \u00b7 when his ring turns GREEN: Space grab, E ankle hold (longer reach)'));
     camera(true);
   }
   function end(kind, big, bad) {
-    if (S.phase === 'end') return; S.phase = 'end'; S.t = 0; S.kind = kind; const you = yours(), att = you ? 0 : 1, def = 1 - att; let pts = 0;
+    if (S.phase === 'end') return; S.phase = 'end'; S.t = 0; S.kind = kind; const you = yours(), att = you ? 0 : 1, def = 1 - att; let pts = 0; if (kind === 'caught' || (kind === 'points' && you)) K.slow(.5, 550);
     if (kind === 'points' || kind === 'empty') {
       const out = S.tags.length; pts = out + (S.bonus ? 1 : 0); S.score[att] += pts; S.alive[def] = Math.max(0, S.alive[def] - out); S.alive[att] = Math.min(SQUAD, S.alive[att] + out);
       if (you) S.log.push(String(pts));
@@ -143,9 +143,17 @@ export const createKabaddi = F => {
   }
 
   /* ---------- your moves ---------- */
+  function dash(da, dd) {
+    if (!S || S.phase !== 'raid') return; const me = S.me; if (me.mode !== 'free' || S.dashCool > 0) return; if (da === undefined) { const m = K.move(); da = m.x; dd = m.y; } const l = Math.hypot(da, dd); if (l < .2) { da = 0; dd = yours() ? -1 : 1; } else { da /= l; dd /= l; }
+    me.dash = .26; me.dda = da; me.ddd = dd; S.dashCool = 1.7; K.sound.boot(.35); K.hit(.1); if (!yours()) return;
+    // a defender who has already left the floor misses you
+    for (const p of S.defs) if (p.mode === 'dive' && !p.beaten && Math.hypot(p.a - me.a, p.d - me.d) < 2.6) { p.beaten = true; if (!S.dodged) { S.dodged = true; K.big('DODGED!', false, .6); crowd.cheer(.6); } }
+  }
+  // your own running: quick off the mark, with the dash on top
+  function run(me, mv, sp, dt, look) { S.dashCool -= dt; if (me.dash > 0) { me.dash -= dt; me.va = me.dda * 7.4; me.vd = me.ddd * 7.4; drive(me, me.va, me.vd, dt, null); return; } const l = Math.max(1, Math.hypot(mv.x, mv.y)); drive(me, mv.x / l * sp, mv.y / l * sp, dt, look); }
   function act(n) {
     if (!S) return;
-    if (S.phase === 'hold') { S.taps++; const you = yours(); S.grip = clamp(S.grip + (you ? .075 : .06), 0, 1); K.sound.pock(.25); return; }
+    if (S.phase === 'hold') { S.taps++; const you = yours(); S.grip = clamp(S.grip + (you ? .075 : .06), 0, 1); K.sound.pock(.25); K.hit(.12); return; }
     if (S.phase !== 'raid') return; const me = S.me; if (me.mode !== 'free') return;
     if (yours()) { // hand touch or toe touch at whoever is nearest in front
       const reach = n ? 2.15 : 1.75; let best = null, bd = 1e9; for (const p of S.defs) { if (p.mode === 'down') continue; const l = Math.hypot(p.a - me.a, p.d - me.d), ang = Math.abs(Math.atan2(Math.sin(Math.atan2(p.a - me.a, p.d - me.d) - me.face), Math.cos(Math.atan2(p.a - me.a, p.d - me.d) - me.face))), k = l + ang * .5; if (k < bd) { bd = k; best = p; } }
@@ -182,7 +190,7 @@ export const createKabaddi = F => {
         const ga = r.a + r.va * T.lead - p.a, gd = r.d + r.vd * T.lead - p.d, l = Math.hypot(ga, gd) || 1; p.lunge = { da: ga / l, dd: gd / l, dur: .42, speed: T.dash }; }
       return;
     }
-    if (p.mode === 'dive') { dive(p, p.type, dt); const l = Math.hypot(r.a - p.a, r.d - p.d); if (S.phase === 'raid' && l < (p.type === 'ankle' ? 1.12 : .85) && r.d > .15) return catchRaider(p); if (p.t >= p.lunge.dur) down(p, p.lunge.da * 2.2, p.lunge.dd * 2.2, p.type === 'ankle' ? .7 : .4, .5); return; }
+    if (p.mode === 'dive') { dive(p, p.type, dt); const l = Math.hypot(r.a - p.a, r.d - p.d); if (S.phase === 'raid' && !p.beaten && l < (p.type === 'ankle' ? 1.12 : .85) && r.d > .15) return catchRaider(p); if (p.t >= p.lunge.dur) down(p, p.lunge.da * 2.2, p.lunge.dd * 2.2, p.type === 'ankle' ? .7 : .4, .5); return; }
     // hold the chain: shift with the raider, keep just out of reach, circle
     const side = Math.sign(p.slot[0]) || 0; let ta = lerp(p.slot[0], r.a, .22) + Math.sin(S.clock * .9 + i * 2) * .3, td = p.slot[1] + Math.cos(S.clock * .7 + i) * .25 + clamp((r.d - 2.5) * .12, -.2, .4);
     if (p.tagged) { ta = lerp(ta, r.a, .4); td = lerp(td, r.d + .5, .3); }
@@ -194,7 +202,7 @@ export const createKabaddi = F => {
     if (S.phase !== 'raid' || busy || p.cool > 0 || r.d < .5 || dist > 2.5) return;
     const open = r.mode === 'touch' && r.t > r.lunge.hit, leaving = r.vd < -1 && p.d < r.d + .3;
     const rate = T.attack * (open ? 3.2 : 1) * (leaving ? 2.6 : 1) * (dist < 1.6 ? 2.4 : .5) * (p.tagged ? 1.4 : 1) * (S.time < 3 ? .25 : 1) * (r.d > 3.4 ? 1.5 : 1);
-    if (Math.random() < rate * dt) { p.mode = 'tele'; p.t = 0; p.type = p.d < r.d - .2 ? 'block' : Math.random() < .55 ? 'ankle' : 'waist'; }
+    if (Math.random() < rate * dt) { p.mode = 'tele'; p.t = 0; p.type = p.d < r.d - .2 ? 'block' : Math.random() < .55 ? 'ankle' : 'waist'; p.beaten = false; }
   }
   // a touch wakes the chain up: whoever is near and between you and home goes for you
   function pounce() { const r = S.me; for (const p of S.defs) if (p.mode === 'free' && Math.hypot(p.a - r.a, p.d - r.d) < 3 && Math.random() < S.team.pounce * (p.d < r.d ? 1 : .6)) { p.mode = 'tele'; p.t = S.team.tele * .25; p.type = p.d < r.d - .2 ? 'block' : Math.random() < .5 ? 'ankle' : 'waist'; } }
@@ -205,7 +213,7 @@ export const createKabaddi = F => {
   }
   function catchRaider(p) {
     const r = S.me; S.phase = 'hold'; S.type = p.type; S.grip = .42; S.t = 0; S.holders = [p]; p.mode = 'hold'; r.mode = 'held'; r.va = r.vd = 0; r.face = Math.PI + clamp(r.a * .03, -.2, .2);
-    K.big(p.type === 'ankle' ? 'ANKLE HOLD!' : p.type === 'waist' ? 'WAIST HOLD!' : 'BLOCKED!', true, .9); K.tip(G.isTouch ? 'TAP FAST! Drag them to the mid line!' : 'Mash SPACE! Drag them to the mid line!'); showBtns('PULL!', null); K.sound.knock(1.6); crowd.cheer(1);
+    K.hit(.9); K.big(p.type === 'ankle' ? 'ANKLE HOLD!' : p.type === 'waist' ? 'WAIST HOLD!' : 'BLOCKED!', true, .9); K.tip(G.isTouch ? 'TAP FAST! Drag them to the mid line!' : 'Mash SPACE! Drag them to the mid line!'); showBtns('PULL!', null); K.sound.knock(1.6); crowd.cheer(1);
   }
   function struggle(dt) {
     const you = yours(), T = S.team, r = S.raider, n = S.holders.length, ankle = S.type === 'ankle';
@@ -278,7 +286,7 @@ export const createKabaddi = F => {
       if (!open() && r.mode === 'free' && l < S.team.dodge) { L.done = true; L.dodged = true; const s = Math.random() < .5 ? -1 : 1; r.mode = 'dodge'; r.t = 0; r.lunge = { da: L.dd * s, dd: -L.da * s * .4 + .55 }; K.big('HE HOPPED OVER', true, .8); }
       else if (l < (L.kind === 'ankle' ? 1.05 : .8) && r.d < -.1) {
         L.done = true; S.phase = 'hold'; S.type = L.kind; S.holders = [me]; me.mode = 'hold'; r.mode = 'held'; r.va = r.vd = 0; S.grip = L.kind === 'waist' ? .55 : .47; if (r.d < -3) S.grip += .12; S.t = 0;
-        K.big(L.kind === 'ankle' ? 'ANKLE HOLD!' : 'GOT HIM!', false, .9); K.tip(G.isTouch ? 'TAP FAST! Hold him back from the line!' : 'Mash SPACE! Hold him back from the line!'); showBtns('HOLD!', null); K.sound.knock(1.6); crowd.cheer(1.4); return;
+        K.hit(1); K.big(L.kind === 'ankle' ? 'ANKLE HOLD!' : 'GOT HIM!', false, .9); K.tip(G.isTouch ? 'TAP FAST! Hold him back from the line!' : 'Mash SPACE! Hold him back from the line!'); showBtns('HOLD!', null); K.sound.knock(1.6); crowd.cheer(1.4); return;
       }
     }
     if (me.t >= L.dur) { down(me, L.da * 2, L.dd * 2, L.kind === 'ankle' ? .6 : .3, .5); }
@@ -315,14 +323,14 @@ export const createKabaddi = F => {
       S = { mode: TEAMS[mode] ? mode : 'hostel', team, raid: 0, score: [0, 0], alive: [SQUAD, SQUAD], log: [], clock: 0, me: mk(K.me, 0), mates: [['student_m', 31], ['student_m', 32], ['student_f', 33], ['student_m', 34], ['student_f', 35]].map(([r, n]) => mk(K.man(r, n), 0)), foes: team.roles.map(([r, n]) => mk(K.man(r, n), 1)), tags: [], defs: [], holders: [], time: 0 };
       // you hold the corner; only four team mates defend with you
       S.mates = S.mates.slice(0, SQUAD - 1);
-      K.on = { down: () => act(0) };
+      K.on = { down: () => { if (S?.phase === 'hold') act(0); }, swipe: d => dash(d.dx, -d.dy), up: d => { if (!d.swiped && S?.phase !== 'hold') act(0); } };
       begin(); K.voice('warden', 'Referee', 'start', REF.start);
     },
     stop() {
       if (!K) return; const g = K.me.group; if (S) for (const p of [S.me, ...S.mates, ...S.foes]) { p.h.group.rotation.set(0, 0, 0); p.h.group.userData.near = true; }
       S = null; K.close(); g.rotation.set(0, G.player.heading, 0); g.userData.near = true;
     },
-    key(code) { if (code === 'Space') act(0); else if (code === 'KeyE' || code === 'KeyF') act(1); },
+    key(code) { if (code === 'Space') act(0); else if (code === 'KeyE' || code === 'KeyF') act(1); else if (code === 'ShiftLeft' || code === 'KeyQ') dash(); },
     keyup() { },
     update(dt) {
       if (!S) return; dt = Math.min(dt, .05); K.tick(dt); crowd.update(dt); S.clock += dt; S.t += dt;
@@ -336,8 +344,8 @@ export const createKabaddi = F => {
         S.time += dt;
         if (you) {
           if (S.started) S.breath -= dt;
-          if (me.mode === 'touch') { const hit = touchPose(me, dt); if (hit && !S.tags.includes(hit)) { S.tags.push(hit); hit.tagged = true; K.big('TOUCH!', false, .9); K.tip('Now run home!'); pounce(); K.sound.clap(); K.sound.good(S.tags.length); crowd.cheer(.8); } }
-          else { const l = Math.max(1, Math.hypot(mv.x, mv.y)), sp = me.cool > 0 ? 2.2 : 3.9; me.cool -= dt; drive(me, mv.x / l * sp, mv.y / l * sp, dt, null); }
+          if (me.mode === 'touch') { const hit = touchPose(me, dt); if (hit && !S.tags.includes(hit)) { S.tags.push(hit); hit.tagged = true; K.hit(.6); K.big('TOUCH!', false, .9); K.tip(G.isTouch ? 'Now run home! Swipe to dash past them.' : 'Now run home! Shift to dash past them.'); pounce(); K.sound.clap(); K.sound.good(S.tags.length); crowd.cheer(.8); } }
+          else { const sp = me.cool > 0 ? 2.8 : 4.1; me.cool -= dt; run(me, mv, sp, dt, null); }
           me.a = clamp(me.a, -PW - .5, PW + .5); me.d = clamp(me.d, -2.5, HL - .1);
           if (!S.started && me.d > 0) { S.started = true; S.chant = 0; }
           if (S.started) {
@@ -357,7 +365,7 @@ export const createKabaddi = F => {
             if (me.mode === 'dive') myTackle(dt);
             else if (me.mode === 'down') fallen(me, dt);
             else if (me.mode === 'touch') touchPose(me, dt);
-            else { const l = Math.max(1, Math.hypot(mv.x, mv.y)); me.cool -= dt; drive(me, mv.x / l * 3.5, mv.y / l * 3.5, dt, S.raider); me.a = clamp(me.a, -PW, PW); me.d = clamp(me.d, -HL + .1, -.3); }
+            else { me.cool -= dt; run(me, mv, 3.7, dt, S.raider); me.a = clamp(me.a, -PW, PW); me.d = clamp(me.d, -HL + .1, -.3); }
             S.defs.forEach((p, i) => { if (p === me) return; if (fallen(p, dt)) return; const rr = S.raider; let ta = lerp(p.slot[0], rr.a, .2) + Math.sin(S.clock + i * 2) * .25, td = -p.slot[1]; const la = ta - rr.a, ld = td - rr.d, l = Math.hypot(la, ld) || 1; if (l < 2.2) { ta = rr.a + la / l * 2.2; td = rr.d + ld / l * 2.2; } goto(p, clamp(ta, -PW + .3, PW - .3), clamp(td, -HL + .3, -.5), 2.6, dt, rr); });
             if (S.phase === 'raid' && S.breath <= 0 && S.raider.d < 0) { down(S.raider, 0, -.6, 1.2, .2); end('breath', 'HE RAN OUT OF BREATH', false); }
           }

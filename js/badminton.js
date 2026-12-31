@@ -5,7 +5,7 @@ import { createKit, clamp, lerp, rnd } from './sportkit.js';
 import { OPPS, MODES, UMPIRE, enterHall, standCrowd, fitter, makeArm, pose, stroke, WIND, AFTER } from './racketkit.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const HW = 3.05, SW = 2.59, HL = 6.7, SHORT = 1.98, VT = 6.8, G0 = 9.81, H = 1 / 240, REACH = .48;
+const HW = 3.05, SW = 2.59, HL = 6.7, SHORT = 1.98, VT = 6.8, G0 = 9.81, H = 1 / 240, REACH = .48, TOP = 2.62;
 const netH = x => 1.524 + .026 * Math.min(1, (x / HW) ** 2);
 const rad = d => d * Math.PI / 180;
 
@@ -65,14 +65,15 @@ function hitPose(kind, c, dip) {
 
 const SHOT_BTN = [['clear', 'Clear', 'K'], ['drop', 'Drop', 'J'], ['smash', 'Smash', 'L']];
 const LEVEL = {
-  junior: { speed: 3.3, react: .3, slack: .6, err: .07, press: .14, smashErr: .28, smash: .22, max: 27, judge: .45, lazy: 1 },
-  sec: { speed: 4.2, react: .18, slack: .85, err: .06, press: .12, smashErr: .2, smash: .5, max: 36, judge: .2, lazy: .5 },
-  prof: { speed: 3.7, react: .18, slack: .8, err: 0, press: 0, smashErr: 0, smash: .04, max: 26, judge: 0, lazy: 0 },
+  // help: how fast you run to the shuttle by yourself when you leave the stick alone
+  junior: { speed: 4.7, react: .19, slack: .9, err: .045, press: .08, smashErr: .2, smash: .45, max: 30, judge: .45, lazy: 1, help: 3, dig: .78 },
+  sec: { speed: 5.2, react: .15, slack: .95, err: .03, press: .06, smashErr: .13, smash: .34, max: 33, judge: .2, lazy: .5, help: 3, dig: .8 },
+  prof: { speed: 5.4, react: .14, slack: 1, err: .012, press: .025, smashErr: .07, smash: .25, max: 32, judge: .05, lazy: .2, help: 2.9, dig: .86 },
 };
 
 export const createBadminton = F => {
   const { G } = F;
-  let K = null, R, court, ring, ball, crowd, rackets, S = null;
+  let K = null, R, court, ring, cue, ball, crowd, rackets, S = null;
   const arms = new Map(), fit = fitter(), mine = V();
   const armOf = h => { let a = arms.get(h); if (!a) arms.set(h, a = makeArm(h)); return a; };
   const W = (x, y, z) => mine.set(R.ox + x, R.y + y, R.oz + z);
@@ -119,6 +120,7 @@ export const createBadminton = F => {
     K = createKit(F, 'badminton');
     court = K.add(buildCourt());
     ring = K.add(new THREE.Mesh(new THREE.RingGeometry(.2, .29, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide })));
+    cue = K.cue(.2);
     ball = K.ball(.034, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .6, emissive: '#555550' }), shuttleGeo());
     rackets = [makeRacket('#ff6a2a'), makeRacket('#2a9bff')];
     for (const [k, name, key] of SHOT_BTN) { const b = K.button(G.isTouch ? name : `${name} [${key}]`, () => press(k), k === 'smash' ? 'main' : ''); b.dataset.shot = k; }
@@ -134,7 +136,7 @@ export const createBadminton = F => {
     mode = OPPS[mode] ? mode : 'junior';
     K.open(); R = enterHall(G); court.position.set(R.ox, R.y, R.oz);
     crowd ??= standCrowd(K, R); crowd.show(true);
-    K.on.up = d => press('auto', d.len > .05 && Math.abs(d.dx) > .04 ? clamp(d.dx * 4, -1, 1) : null);
+    K.on.swipe = d => { const u = d.dx / d.len, up = -d.dy / d.len; press(up > .35 ? 'clear' : up < -.35 ? 'down' : 'auto', Math.abs(u) > .25 ? clamp(u * 1.15, -1, 1) : null); }; K.on.up = d => { if (!d.swiped) press('auto'); };
     const O = OPPS[mode], them = K.man(O.role, O.seed); them.group.userData.near = false;
     S = { mode, O, L: LEVEL[mode], now: 0, pl: [person(0, K.me, Math.PI), person(1, them, 0)], score: [0, 0], server: 0, phase: 'pre', t: 0, rally: 0, path: null, flight: false, netted: false, last: -1, serveShot: false, armed: null, acc: 0, rallies: [], hits: 0 };
     ball.on(true); ball.trail = false; positions(true); hud(); K.stick(true);
@@ -176,19 +178,20 @@ export const createBadminton = F => {
   }
   function plan(me) {
     if (!S.armed || !S.path) return;
-    const a = S.armed, it = intercept(me, 4.8, .8, S.now + .07, a.shot === 'drop' ? 2.0 : 2.3);
+    const a = S.armed, it = intercept(me, 5.2, .8, S.now + .07, a.shot === 'drop' ? 2.0 : a.shot === 'smash' || a.shot === 'down' ? TOP : 2.3);
     if (!it) { me.sw = { t: -.14, kind: 'over', c: V(me.x + .3, 2, me.z - .3), air: true }; S.armed = null; return; }
     if (it.t - S.now > 1.1) return; // pressed early: wait for it
-    const lead = it.t - a.at; a.q = lead < .1 ? .65 : lead > 1.0 ? clamp(1 - (lead - 1) * .5, .65, 1) : 1;
+    // the best moment is while the shuttle is still high: too long before it, or once it has dropped, costs power and aim
+    const lead = it.t - a.at, best = S.best ?? it.t, late = Math.max(0, it.t - best - .1), early = Math.max(0, lead - .42); a.q = clamp(1 - early * .45 - late * .9, .62, 1); a.fine = !early && late < .05; if (S.phase === 'rally') K.timing(late > .02 ? .05 + late : early ? -.045 - early * .3 : 0, .05, .3);
     me.plan = it; S.armed = null;
-    me.plan.shot = a.shot; me.plan.aim = a.aim; me.plan.q = a.q;
-    me.sw = { t: Math.max(-WIND, S.now - it.t), kind: it.kind, c: it.c, T: it.t };
+    me.plan.shot = a.shot; me.plan.aim = a.aim; me.plan.q = a.q; me.plan.fine = a.fine;
+    me.sw = { t: Math.max(-WIND, S.now - it.t), kind: it.kind, c: it.c, T: it.t, hop: clamp(it.c.y - 2.25, 0, TOP - 2.25) };
   }
 
   /* ---------- serving and hitting ---------- */
   function serve(p, shot, aim) {
     if (p.sw) return;
-    p.sw = { t: -.34, kind: 'serve', serve: true, shot: shot === 'drop' ? 'serveLow' : 'serveHigh', aim, c: null }; S.phase = 'swing';
+    p.sw = { t: -.34, kind: 'serve', serve: true, shot: shot === 'drop' || shot === 'down' ? 'serveLow' : 'serveHigh', aim, c: null }; S.phase = 'swing';
   }
   function choose(p, c) {
     const depth = Math.abs(c.z), opp = other(p), od = Math.abs(opp.z);
@@ -198,14 +201,14 @@ export const createBadminton = F => {
   }
   function strike(p, shot, aim, q, err) {
     const s = side(p), opp = other(p), c = ball.p.clone().sub(W(0, 0, 0)), L = S.L;
-    let kind = shot, tx, tz, max = p.i ? L.max : 31, note = '';
+    const fine = !p.i && p.fine; let kind = shot === 'down' ? (c.y > 1.8 ? 'smash' : 'drop') : shot, tx, tz, max = p.i ? L.max : fine ? 37 : 28;
     if (kind === 'smash' && c.y < 1.8) { kind = 'clear'; if (!p.i) K.tip('Too low to smash. Smash only from above your head.'); }
     if (p.sw.serve) {
       const dir = -S.serveX; tx = dir * (aim == null ? rnd(.6, 1.9) : clamp(1.25 + aim * dir * .9, .35, 2.25));
       tz = -s * (kind === 'serveLow' ? rnd(2.35, 2.7) : rnd(5.3, 6.0));
     } else {
       const away = Math.abs(opp.x) > .25 ? -Math.sign(opp.x) : (Math.random() < .5 ? -1 : 1);
-      tx = aim != null ? aim * 2.05 : away * rnd(.4, p.i ? (S.mode === 'junior' ? 1.5 : 2.1) : 1.8);
+      tx = aim != null ? aim * 2.05 : away * rnd(.4, p.i ? (S.mode === 'junior' ? 1.9 : 2.2) : 1.8);
       const depth = kind === 'clear' ? (p.i && S.mode === 'junior' ? rnd(4.2, 5.6) : rnd(5.3, 6.05)) : kind === 'drop' ? (Math.abs(c.z) < 2.2 ? rnd(.55, 1.1) : rnd(.95, 1.7)) : rnd(3.1, 4.6);
       tz = -s * depth;
     }
@@ -217,9 +220,10 @@ export const createBadminton = F => {
     else if (err === 'long') ds = kind === 'drop' ? 1.9 : 1.45;
     else if (err === 'wide') dy += (tx >= 0 ? 1 : -1) * (p.sw.serve ? .3 : .32);
     const v = launch(sol, ds, dy, de);
-    S.v = v; S.from = from; S.path = path(from, v, S.now); S.flight = true; S.netted = false; S.last = p.i; S.serveShot = p.sw.serve; S.acc = 0; S.hits++; S.phase = 'rally'; S.kind = kind; S.kinds = (S.kinds || {}); S.kinds[kind] = (S.kinds[kind] || 0) + 1;
+    S.v = v; S.from = from; S.path = path(from, v, S.now); S.flight = true; S.netted = false; S.last = p.i; S.serveShot = p.sw.serve; S.acc = 0; S.hits++; S.phase = 'rally'; S.kind = kind; S.kinds = (S.kinds || {}); S.kinds[kind] = (S.kinds[kind] || 0) + 1; S.best = null;
     K.sound.pock(kind === 'smash' ? 1.9 : kind === 'drop' ? .55 : 1.1); K.tip(''); hud();
-    if (kind === 'smash') { K.sound.bat(.5); if (!p.i) K.big('SMASH!', false, .6); crowd.cheer(.5); }
+    if (kind === 'smash') { K.sound.bat(.5); if (!p.i) K.big(fine ? 'PERFECT SMASH!' : 'SMASH!', false, .6); crowd.cheer(.5); }
+    if (!p.i) { K.hit(kind === 'smash' ? 1 : kind === 'drop' ? .15 : .35, ball.p); ball.hot = kind === 'smash' ? 1 : 0; } else if (kind === 'smash') K.hit(.4);
     // the other side now thinks about it
     opp.plan = null; opp.sw = opp.sw?.t < AFTER && opp.sw.t > 0 ? opp.sw : null; S.armed = null;
     if (opp.i === 1) think(opp, kind);
@@ -231,7 +235,9 @@ export const createBadminton = F => {
     const outBy = S.serveShot ? Math.max(SHORT - Math.abs(end.z), Math.abs(end.z) - HL, Math.abs(end.x) - SW) : Math.max(Math.abs(end.x) - SW, Math.abs(end.z) - HL);
     if (outBy > L.judge || (outBy > .05 && Math.random() > L.lazy * .5)) return; // it is going out: leave it
     const tired = clamp(1 - (S.hits - 14) * .022, .55, 1); // long rallies wear them down
-    const it = intercept(p, L.speed * tired, L.slack * tired, p.react + (1 - tired) * .5, S.mode === 'prof' ? 2.2 : 2.3); if (!it) return;
+    // a smash is dug out on instinct: a lunge from where they stand, if it comes near enough. Aim it away from them to beat it
+    const dig = kind === 'smash' && Math.random() < L.dig; if (dig) p.react = S.now + .06;
+    const it = intercept(p, L.speed * tired * (dig ? 1.35 : 1), L.slack * tired + (dig ? .75 : 0), dig ? S.now + .27 : p.react + (1 - tired) * .5, S.mode === 'prof' ? 2.2 : 2.3); if (!it) return; it.dig = dig;
     // a serve may not be volleyed back before it is a fair one, so wait until it has crossed
     p.plan = it; p.plan.smashed = kind === 'smash';
   }
@@ -245,20 +251,20 @@ export const createBadminton = F => {
     }
     if (!pl || sw.air) { K.sound.boot(.25); return; }
     const at = W(pl.c.x, pl.c.y, pl.c.z), gap = p.arm.head.distanceTo(at);
-    if (gap > .62 || S.phase !== 'rally' || S.last === p.i) { if (!p.i && S.phase === 'rally') K.big('Missed!', true, .7); p.plan = null; return; }
+    if (gap > (pl.dig ? 1.05 : .62) || S.phase !== 'rally' || S.last === p.i) { if (!p.i && S.phase === 'rally') K.big('Missed!', true, .7); p.plan = null; return; }
     let err = null, q = pl.q ?? 1, shot = pl.shot;
     if (p.i) {
-      const L = S.L, stretched = pl.d > 1.7 || pl.c.y < .55, risk = L.err + (stretched ? L.press : 0) + (pl.smashed ? L.smashErr : 0) + (L.err && S.hits > 14 ? .06 : 0);
+      const L = S.L, stretched = pl.d > 1.7 || pl.c.y < .55, risk = L.err + (stretched ? L.press : 0) + (pl.smashed ? L.smashErr : 0) + (S.pl[0].fine ? .025 : 0) + clamp((S.hits - 10) * .01, 0, .1);
       if (Math.random() < risk) { err = ['net', 'long', 'wide'][Math.random() * 3 | 0]; }
-      shot = pl.c.y > 1.9 && Math.abs(pl.c.z) < 4.6 && Math.random() < L.smash ? 'smash' : S.mode === 'prof' ? (Math.random() < (other(p).z > 3.2 ? .65 : .25) ? 'drop' : 'clear') : choose(p, pl.c);
+      shot = pl.c.y > 1.9 && Math.abs(pl.c.z) < 4.6 && Math.random() < L.smash ? 'smash' : S.mode === 'prof' ? (Math.random() < (other(p).z > 3.2 ? .42 : .2) ? 'drop' : 'clear') : choose(p, pl.c);
       if (shot === 'smash' && S.mode !== 'sec' && S.mode !== 'prof' && pl.d > 1.2) shot = 'clear';
     } else {
-      if (shot === 'auto') shot = choose(p, pl.c);
-      if (pl.d > 2.6) q = Math.min(q, .82);
+      if (shot === 'auto') shot = choose(p, pl.c); if (shot === 'down') shot = pl.c.y > 1.8 ? 'smash' : 'drop';
+      if (pl.d > 2.6) q = Math.min(q, .85);
       // an awkward or rushed stroke sometimes goes astray
-      if (Math.random() < (1 - q) * .5 + (S.kind === 'smash' ? .12 : 0) + (pl.c.y < .4 ? .08 : 0)) err = ['net', 'long', 'wide'][Math.random() * 3 | 0];
+      if (Math.random() < (1 - q) * .4 + (S.kind === 'smash' ? .08 : 0) + (pl.c.y < .4 ? .06 : 0) + (shot === 'smash' ? clamp((Math.abs(pl.c.z) - 3.4) * .11, .02, .3) * (pl.fine ? .5 : 1) : 0)) err = ['net', 'long', 'wide'][Math.random() * 3 | 0];
     }
-    c.copy(p.arm.head); p.plan = null;
+    if (gap < .62) c.copy(p.arm.head); else c.copy(at); p.plan = null; p.fine = !!pl.fine;
     strike(p, shot, p.i ? null : pl.aim ?? aimHeld(), q, err);
   }
   const aimHeld = () => { const m = K.move(); return Math.abs(m.x) > .45 ? Math.sign(m.x) : null; };
@@ -277,7 +283,7 @@ export const createBadminton = F => {
     point(winner, call);
   }
   function point(winner, call) {
-    S.flight = false; S.phase = 'point'; S.t = 1.8; S.score[winner]++; S.server = winner; S.armed = null;
+    S.flight = false; S.phase = 'point'; S.t = 1.8; S.score[winner]++; S.server = winner; S.best = null; if (winner === 0 && call === 'IN!' && S.kind === 'smash') K.slow(.45, 500); S.armed = null;
     const rally = S.hits; S.rallies.push(rally); for (const p of S.pl) p.plan = null; K.best.set(rally, 'rally');
     const mineP = winner === 0; K.big(call === 'IN!' ? (mineP ? 'YOUR POINT!' : `${S.O.name.split(' ')[0] === 'Prof.' ? 'PROF\u2019S' : 'THEIR'} POINT`) : call, !mineP, 1.3);
     hud(); S.hits = 0;
@@ -295,19 +301,19 @@ export const createBadminton = F => {
   /* ---------- every frame ---------- */
   function move(p, tx, tz, speed, dt) {
     const s = side(p); tx = clamp(tx, -3.7, 3.7); tz = s * clamp(tz * s, .4, 7.5);
-    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), m = Math.min(d, speed * dt); if (d > .02) { p.x += dx / d * m; p.z += dz / d * m; }
-    p.mx = d > .04 ? dx / d * m / dt : 0; p.mz = d > .04 ? dz / d * m / dt : 0;
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz) || 1e-6, want = d > .02 ? Math.min(speed, d * 14) : 0, k = Math.min(1, dt * (p.i ? 22 : 13));
+    p.sx = (p.sx || 0) + (dx / d * want - (p.sx || 0)) * k; p.sz = (p.sz || 0) + (dz / d * want - (p.sz || 0)) * k; p.x += p.sx * dt; p.z += p.sz * dt; const go = Math.hypot(p.sx, p.sz) > .15; p.mx = go ? p.sx : 0; p.mz = go ? p.sz : 0;
   }
   function animate(p, dt) {
     const h = p.h, sw = p.sw, v = Math.hypot(p.mx || 0, p.mz || 0), back = (p.mz || 0) * side(p) > .5;
-    h.group.position.set(R.ox + p.x, R.y + .014, R.oz + p.z); h.group.rotation.set(0, p.face, 0);
+    const hop = sw?.hop ? sw.hop * Math.max(0, 1 - (Math.min(0, sw.t) / WIND) ** 2) * Math.max(0, 1 - (Math.max(0, sw.t) / .26) ** 2) : 0; h.group.position.set(R.ox + p.x, R.y + .014 + hop, R.oz + p.z); h.group.rotation.set(0, p.face, 0);
     h.setPose(v > 2.9 ? 'run' : v > .2 ? 'walk' : 'idle', back ? -v : v, dt);
     let st, dip = 0, stp = 0, left;
     if (sw) {
       const S2 = STROKES[sw.kind], t = sw.t;
       let c = null;
       if (sw.serve) c = tmpC.set(...S2.at);
-      else { const [lx, lz] = toLocal(sw.c.x - p.x, sw.c.z - p.z, p.face); c = tmpC.set(lx, sw.c.y, lz); }
+      else { const [lx, lz] = toLocal(sw.c.x - p.x, sw.c.z - p.z, p.face); c = tmpC.set(lx, sw.c.y - hop, lz); }
       const low = sw.kind === 'under' ? 1 : sw.c && !sw.serve && sw.c.y < 1.3 && Math.hypot(c.x, c.z) > 1 ? .6 : 0;
       const env = clamp(Math.min((t + .3) / .2, (AFTER - t) / .25), 0, 1); dip = low * .26 * env; stp = low * .42 * env;
       if (sw.kind === 'over') dip = .05 * env;
@@ -330,7 +336,7 @@ export const createBadminton = F => {
     S.now += dt;
     if (S.phase === 'pre' || S.phase === 'serve') {
       for (const p of S.pl) move(p, p.home[0], p.home[1], 3, dt);
-      if (S.phase === 'pre' && (S.t -= dt) <= 0 && S.pl.every(p => Math.hypot(p.x - p.home[0], p.z - p.home[1]) < .1)) { S.phase = 'serve'; S.t = 1.1; K.tip(S.server === 0 ? (G.isTouch ? 'Your serve: tap (Drop = short). Swipe aims.' : 'Your serve: Space or K high, J short. A / D aims.') : `${S.O.name} to serve.`); }
+      if (S.phase === 'pre' && (S.t -= dt) <= 0 && S.pl.every(p => Math.hypot(p.x - p.home[0], p.z - p.home[1]) < .1)) { S.phase = 'serve'; S.t = 1.1; K.tip(S.server === 0 ? (G.isTouch ? 'Your serve: swipe up for a long one, down for a short one.' : 'Your serve: Space or K high, J short. A / D aims.') : `${S.O.name} to serve.`); }
       else if (S.phase === 'serve' && S.server === 1 && (S.t -= dt) <= 0) serve(opp, Math.random() < (S.mode === 'prof' ? .5 : .25) ? 'drop' : 'clear', null);
     } else if (S.phase === 'point') {
       me.mx = me.mz = opp.mx = opp.mz = 0;
@@ -374,26 +380,26 @@ export const createBadminton = F => {
     const incoming = S.phase === 'rally' && S.last === 1;
     if (incoming) {
       const end = S.path[S.path.length - 1], out = Math.abs(end.x) > SW + .12 || Math.abs(end.z) > HL + .12 || (S.serveShot && Math.abs(end.z) < SHORT - .12);
-      const it = me.plan || (out || S.path.net ? null : intercept(me, 4.2, .5, S.now + .05, 2.3));
-      if (it) { tx = it.x; tz = it.z; sp2 = me.plan ? 5 : 2.7; }
+      const it = me.plan || (out || S.path.net ? null : intercept(me, 4.6, .5, S.now + .05, 2.3));
+      if (it) { tx = it.x; tz = it.z; sp2 = me.plan ? 5.4 : L.help; }
     } else if (S.phase === 'rally') { tx = 0; tz = 3.4; sp2 = 1.7; }
-    if (moving && !(me.plan && me.sw?.t > -.2)) { const gx = m.x * 4.3, gz = -m.y * 4.3, d = Math.hypot(tx - me.x, tz - me.z), pull = incoming && d > .05 ? (me.plan ? 2.5 : 1.1) : 0; const vx = gx + (tx - me.x) / (d || 1) * pull, vz = gz + (tz - me.z) / (d || 1) * pull, v = Math.hypot(vx, vz); move(me, me.x + vx, me.z + vz, Math.min(v, 4.8), dt); }
+    if (moving && !(me.plan && me.sw?.t > -.2)) { const gx = m.x * 4.8, gz = -m.y * 4.8, d = Math.hypot(tx - me.x, tz - me.z), pull = incoming && d > .05 ? (me.plan ? 2.5 : 1.1) : 0; const vx = gx + (tx - me.x) / (d || 1) * pull, vz = gz + (tz - me.z) / (d || 1) * pull, v = Math.hypot(vx, vz); move(me, me.x + vx, me.z + vz, Math.min(v, 5.4), dt); }
     else if (S.phase === 'swing' && S.server === 0) { me.mx = me.mz = 0; }
     else move(me, tx, tz, sp2, dt);
     // them
-    if (opp.plan && S.now >= opp.react) move(opp, opp.plan.x, opp.plan.z, L.speed * (opp.plan.d > 1 ? 1.15 : 1) * clamp(1 - (S.hits - 14) * .022, .55, 1), dt);
+    if (opp.plan && S.now >= opp.react) move(opp, opp.plan.x, opp.plan.z, L.speed * (opp.plan.dig ? 1.9 : opp.plan.d > 1 ? 1.15 : 1) * clamp(1 - (S.hits - 14) * .022, .55, 1), dt);
     else if (S.phase === 'rally' && S.last === 1) move(opp, 0, -3.3, L.speed * .6, dt);
     else opp.mx = opp.mz = 0;
   }
   function marker() {
     const live = S.phase === 'rally' && S.flight && S.path;
-    ring.visible = !!live; let go = false, smash = false;
+    ring.visible = !!live; cue.off(); let go = false, smash = false;
     if (live) {
       const e = S.path[S.path.length - 1], mineR = e.z > 0 && S.last === 1, out = Math.abs(e.x) > SW + .03 || Math.abs(e.z) > HL + .03 || (S.serveShot && Math.abs(e.z) < SHORT - .03);
       ring.position.copy(W(e.x, .03, e.z));
-      if (mineR && !out && !S.pl[0].sw) { const it = intercept(S.pl[0], 4.2, .7, S.now + .07, 2.3); if (it && !it.miss) { const lead = it.t - S.now; go = lead < .75; smash = it.c.y > 1.85; } }
+      if (mineR && !out && !S.pl[0].sw) { const it = intercept(S.pl[0], 4.2, .7, S.now + .07, 2.3); if (it && !it.miss) { const lead = it.t - S.now; if (lead > .08) S.best = Math.min(S.best ?? 9e9, it.t); go = lead < .5; smash = it.c.y > 1.85; const w = W(it.c.x, it.c.y, it.c.z); cue.at(w.x, w.y, w.z, lead - .24, .2); } }
       ring.material.color.set(out ? '#ff4a3a' : go ? '#46ff7a' : mineR ? '#ffd23a' : '#ffffff'); ring.material.opacity = mineR ? .95 : .45; ring.scale.setScalar(go ? 1.6 + Math.sin(S.now * 18) * .14 : 1.25);
-      if (go && S.score[0] + S.score[1] < 3) K.tip(G.isTouch ? 'NOW! Tap anywhere to hit.' : 'NOW! Space, or K / J / L.');
+      if (go && S.score[0] + S.score[1] < 3) K.tip(G.isTouch ? 'Swipe up: far. Down: smash.' : 'NOW! Space, or K / J / L.');
       else if (mineR && out && !S.netted) K.tip('Red ring: it is going out. Leave it.');
     }
     for (const b of K.buttons) b.classList.toggle('go', go && (b.dataset.shot !== 'smash' || smash));
@@ -407,7 +413,7 @@ export const createBadminton = F => {
     K.cam(x + f.pos.x, R.y + f.pos.y, R.oz + f.pos.z, x, R.y + f.target.y, R.oz + f.target.z, 4, f.vf / (cam.aspect > 1 ? 1 : 1.45)); K.eye(cam);
   }
   return {
-    id: 'badminton', name: 'Badminton', sport: true, how: 'Singles to 11. Get to the ring, then tap (or K / J / L) as the shuttle arrives.', color: 0x2fbf71, room: 'stadium', seated: true, modes: MODES,
+    id: 'badminton', name: 'Badminton', sport: true, how: 'Singles to 11. Get to the ring, then swipe (or K / J / L) as the shuttle arrives.', color: 0x2fbf71, room: 'stadium', seated: true, modes: MODES,
     at: () => { const p = G.places.stadium; return { x: p.x - 6, z: p.z + 4 }; },
     icon: () => [[new THREE.ConeGeometry(.34, .6, 14, 1, true).translate(0, 1.75, 0), '#f4f4ee'], [new THREE.SphereGeometry(.17, 14, 10).translate(0, 1.42, 0), '#2fbf71'], [new THREE.CylinderGeometry(.05, .05, 1.1, 8).translate(0, .65, 0), '#2fbf71']],
     start, stop, update, eye,
