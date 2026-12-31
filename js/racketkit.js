@@ -27,7 +27,7 @@ export const UMPIRE = {
 let styled = false;
 // into the hall; gives back the room (ox, oz, y)
 export function enterHall(G) {
-  if (!styled) { styled = true; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '@media (pointer:coarse) and (orientation:landscape){body.fun-badminton .sk-top,body.fun-tt .sk-top{left:auto;right:calc(8px + var(--sar));transform:none}}@media (pointer:coarse) and (orientation:portrait){body.fun-badminton .sk-top,body.fun-tt .sk-top{top:calc(52px + var(--sat))}body.fun-badminton .subtitle,body.fun-tt .subtitle{top:calc(108px + var(--sat));bottom:auto}body.fun-badminton .toasts,body.fun-tt .toasts{top:calc(176px + var(--sat))}}' })); }
+  if (!styled) { styled = true; document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '@media (pointer:coarse) and (orientation:landscape){body.fun-badminton .sk-top,body.fun-tt .sk-top{left:auto;right:calc(8px + var(--sar));transform:none}}' })); }
   G.enter('stadium', 'stadium'); return G.interiors.current; }
 
 // a few spectators on the first three rows of both stands, built once per game and reused

@@ -22,7 +22,7 @@ const TEAMS = {
 export const createPenalty = F => {
   const { G } = F;
   // on a phone held sideways the score strip would sit under the pause and map buttons
-  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '@media (max-height:430px){body.fun-penalty .sk-top,body.fun-kabaddi .sk-top{left:auto;right:calc(8px + var(--sar));transform:none}}@media (orientation:portrait){body.fun-penalty .sk-top,body.fun-kabaddi .sk-top{top:calc(56px + var(--sat))}body.fun-sport.fun-penalty .subtitle,body.fun-sport.fun-kabaddi .subtitle{top:calc(118px + var(--sat));bottom:auto}}' }));
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '@media (max-height:430px){body.fun-penalty .sk-top,body.fun-kabaddi .sk-top{left:auto;right:calc(8px + var(--sar));transform:none}}' }));
   let K = null, B = null, ball, net, netG, netBase, netDir, aimRing, pathRing, crowd, props, S = null, O, out, lat, floor = 0, goalYaw = 0, faceOut = 0;
   const v3 = new THREE.Vector3(), tmp = new THREE.Vector3(), proj = new THREE.Vector3();
   const court = () => G.data.pitches.find(p => p.n === 'Futsal Court');
