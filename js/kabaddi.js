@@ -112,6 +112,7 @@ export const createKabaddi = F => {
     defs.forEach((p, i) => { p.out = i >= n; p.slot = SLOT[[0, 4, 1, 3, 2][i]]; if (p.out) { p.a = (you ? 1 : -1) * 6.2; p.d = side * (1.2 + i * .9); p.face = you ? -Math.PI / 2 : Math.PI / 2; } else { p.a = p.slot[0]; p.d = side * p.slot[1]; p.face = you ? Math.PI : 0; } place(p); });
     // the other team waits at the side
     const waiting = you ? S.mates : S.foes.slice(1), here = you ? S.alive[0] - 1 : S.alive[1]; waiting.forEach((p, i) => { p.out = i >= here; p.a = (you ? -1 : 1) * 6.2; p.d = -side * (1.2 + i * .9); p.face = you ? Math.PI / 2 : -Math.PI / 2; place(p); });
+    if (you) { their.out = true; their.a = 6.2; their.d = 6; their.face = -Math.PI / 2; place(their); } // their raider rests by the side line
     S.raider = you ? me : their; const r = S.raider; r.out = false; r.a = 0; r.d = you ? -1.2 : 1.2; r.face = you ? 0 : Math.PI; place(r);
     S.defs = defs.filter(p => !p.out);
     hud(); K.meter(null); showBtns(null, null); breathBar.style.display = 'none'; K.stick(true);
