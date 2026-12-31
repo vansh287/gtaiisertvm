@@ -5,7 +5,7 @@ import { clamp, rng } from './tex.js';
 
 // campus traffic: keeps left on the road centre lines, brakes, honks, goes round, never overlaps
 const ROADS = ['service', 'unclassified', 'residential', 'tertiary'];
-const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.27, .72, 1.05], [.52, .74, -1.22]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.68, 1.45, 3.9], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
+const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.27, .72, 1.05], [.52, .74, -1.22]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.66, 1.3, 3.5], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = 1.5, N = 24;
 
 function driver(body, [x, y, z]) {
@@ -60,7 +60,7 @@ export function createTraffic(G) {
   function gather() {
     nb = 0; const p = G.player, ride = G.debug?.ride;
     for (const a of list) if (!a.off) for (const k of a.at) blob(a.x + Math.sin(a.h) * k, a.z + Math.cos(a.h) * k, a.r, 'car', a);
-    for (const v of G.debug?.vehicles || []) { const d = DIM[v.kind], L = d ? d.L : 1.4, r = d ? d.W / 2 : .35, type = v === ride ? 'player' : 'still'; for (let k = -1; k < 2; k += 2) blob(v.x + Math.sin(v.h) * k * (L / 2 - r), v.z + Math.cos(v.h) * k * (L / 2 - r), r, type); }
+    for (const v of G.debug?.vehicles || []) { const d = DIM[v.kind], L = d ? d.L : 1.4, r = d ? d.W / 2 : .35, type = v === ride ? 'player' : 'still'; for (let k = -1; k < 2; k += v.kind === 'bus' ? .5 : 2) blob(v.x + Math.sin(v.h) * k * (L / 2 - r), v.z + Math.cos(v.h) * k * (L / 2 - r), r, type); }
     if (!ride && !p.inside) blob(p.pos.x, p.pos.z, p.human?.down ? .9 : .4, 'player');
     for (const n of G.people?.list || []) if (n.human.group.visible || n.human.down) blob(n.pos.x, n.pos.z, .4, 'person');
     for (const q of G.missions?.scene || []) blob(q.x, q.z, 12, 'mission');
@@ -167,8 +167,10 @@ export function createTraffic(G) {
   function touch(a, dt) {
     const p = G.player, ride = G.debug?.ride, fx = Math.sin(a.h), fz = Math.cos(a.h); a.bumpT -= dt;
     if (ride) {
-      for (const k of a.at) { const dx = ride.x - a.x - fx * k, dz = ride.z - a.z - fz * k, d = Math.hypot(dx, dz), min = a.r + (DIM[ride.kind] ? DIM[ride.kind].W / 2 : .45); if (d >= min || d < .01) continue; ride.x += dx / d * (min - d); ride.z += dz / d * (min - d);
-        if (a.bumpT < 0) { a.bumpT = .8; const s = Math.abs(ride.speed) + a.speed; ride.speed *= .4; a.speed *= .3; if (s > 3) { G.audio.crash(); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .6); G.emit('crash', { speed: s }); } } else if (Math.abs(ride.speed) > 3) ride.speed *= .9; break; }
+      for (const j of ride.kind === 'bus' ? [-3.5, -1.75, 0, 1.75, 3.5] : [0]) for (const k of a.at) { const dx = ride.x + Math.sin(ride.h) * j - a.x - fx * k, dz = ride.z + Math.cos(ride.h) * j - a.z - fz * k, d = Math.hypot(dx, dz), min = a.r + (DIM[ride.kind] ? DIM[ride.kind].W / 2 : .45); if (d >= min || d < .01) continue; // a car that runs into the standing or slower bus backs off by itself: only the bus driving into it counts as a crash
+        if (ride.kind === 'bus' && !(((a.x + fx * k - ride.x) * Math.sin(ride.h) + (a.z + fz * k - ride.z) * Math.cos(ride.h)) * ride.speed > 0 && Math.abs(ride.speed) > 1)) { a.speed = 0; a.s -= a.dir * Math.min(.5, min - d + .05); place(a, a.l, a.s, a.dir, a.o); return; }
+        const wx = ride.x, wz = ride.z; ride.x += dx / d * (min - d); ride.z += dz / d * (min - d); if (ride.kind === 'bus' && G.physics.blocked(ride.x, ride.z, 1.2)) { ride.x = wx; ride.z = wz; }
+        if (a.bumpT < 0) { a.bumpT = .8; const s = Math.abs(ride.speed) + a.speed; ride.speed *= .4; a.speed *= .3; if (s > 3) { G.audio.crash(); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .6); G.emit('crash', { speed: s }); } } else if (Math.abs(ride.speed) > 3) ride.speed *= .9; return; }
       return;
     }
     if (p.human.down) return; const dx = p.pos.x - a.x, dz = p.pos.z - a.z, al = dx * fx + dz * fz, side = dx * fz - dz * fx, hl = a.D.L / 2 + .3, hw = a.r + .3;
