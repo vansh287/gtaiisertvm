@@ -119,7 +119,7 @@ export function createLeak(F) {
     }
     if (S.phase === 'seen') { if ((S.gap -= dt) <= 0) close('caught', 'CAUGHT!', `${CAUGHT[Math.random() * CAUGHT.length | 0]}\n\nCGPA -0.05`, 0, -.05); return; }
     if (S.phase !== 'play') return;
-    S.t -= dt; S.alert = seen ? S.alert + dt / .55 : Math.max(0, S.alert - dt * 1.2);
+    S.t -= dt; if (S.t < 10 && S.t + dt >= 10) G.audio.meme?.('cooker', { vol: .7 }); S.alert = seen ? S.alert + dt / .55 : Math.max(0, S.alert - dt * 1.2);
     if ((S.chat -= dt) <= 0) { S.chat = 9; F.say('guard2', NAMES[Math.random() * 2 | 0], 'idle', LINES.idle); }
     if (!S.got && Math.hypot(P.pos.x - OX, P.pos.z + 8.9) < 1.35) { S.got = true; G.audio.pickup(); F.say('friend', 'You', 'grab', LINES.grab); }
     if (S.got) env.position.set(P.pos.x - OX, 2.15 + Math.sin(t * 5) * .08, P.pos.z); else env.position.y = 1 + Math.sin(t * 3) * .1;

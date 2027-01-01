@@ -81,6 +81,19 @@ export function createUI(G) {
   btn(topBtns, 'II', () => pause(true), 'chip', 'Pause');
   btn(topBtns, 'PHONE', () => phone(), 'chip', 'Open phone');
   btn(topBtns, 'MAP', () => bigMap(true), 'chip', 'Open map');
+  // one tap to night, the next tap back to day; a friend online gets the same sky
+  function nightToggle() {
+    const on = !G.state.night; G.state.clock = on ? 22 * 60 + 30 : 10 * 60; G.setNight?.(on, true); G.net?.sky(); nightShow();
+    toast((on ? 'Night mode on.' : 'Day mode on.') + (G.player.inside ? ' You will see it outside.' : ''));
+  }
+  const ICON = p => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${p}</svg>`;
+  const SUN = ICON('<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>'), MOON = ICON('<path d="M20 14.6A8.4 8.4 0 0 1 9.4 4 8.4 8.4 0 1 0 20 14.6Z" fill="currentColor"/>');
+  const nightBtn = btn(topBtns, '', nightToggle, 'chip night', 'Night mode'); let nightPause = null, nightWas;
+  function nightShow() {
+    const n = !!G.state?.night; if (n === nightWas) return; nightWas = n; nightBtn.innerHTML = n ? MOON : SUN; nightBtn.title = n ? 'Night. Tap for day' : 'Day. Tap for night';
+    nightBtn.setAttribute('aria-label', 'Night mode ' + (n ? 'on, tap for day' : 'off, tap for night')); nightBtn.setAttribute('aria-pressed', n);
+    if (nightPause) { nightPause.textContent = 'Night mode: ' + (n ? 'on' : 'off'); nightPause.setAttribute('aria-pressed', n); }
+  }
   const D = document, fsOn = () => !!(D.fullscreenElement || D.webkitFullscreenElement), fsBtns = [];
   // must run straight from a tap, click or key press, or the browser refuses
   function fullscreen() {
@@ -111,7 +124,7 @@ export function createUI(G) {
 
   /* ---------- touch ---------- */
   const touch = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, held: new Set(), sprint: false };
-  let useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
+  let stealBtn = null, stealT = '', useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
   if (G.isTouch) {
     const layer = el('div', 'touch', hud);
     const look = el('div', 'look', layer);
@@ -149,6 +162,7 @@ export function createUI(G) {
     };
     footBtns = [key('punch', 'PUNCH', 'Punch'), key('jump', 'JUMP', 'Jump'), key('block', 'BLOCK', 'Hold to block')];
     rideBtns = [key('brake', 'BRAKE', 'Brake'), key('horn', 'HORN', 'Horn'), key('ride', 'GET OFF', 'Get off the vehicle')];
+    stealBtn = key('steal', 'STEAL', 'Stop the nearest car and take it'); show(stealBtn, false);
     useBtn = key('use', 'USE', 'Use, talk, enter or ride'); show(useBtn, false);
     layer.addEventListener('contextmenu', e => e.preventDefault());
     el('div', 'rotate', layer, 'Rotate your phone to landscape, bhai.');
@@ -529,6 +543,7 @@ export function createUI(G) {
   el('p', '', pz, 'Attendance is still being counted.');
   btn(pz, 'Resume', () => pause(false), 'btn big');
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
+  nightPause = btn(pz, 'Night mode: off', nightToggle, 'btn'); nightWas = undefined;
   fsButton(pz, 'btn'); fsLabel();
   btn(pz, "Today's trial", () => { pause(false); G.share.daily(); });
   btn(pz, 'Fun missions', () => { pause(false); G.fun.menu(); });
@@ -573,7 +588,7 @@ export function createUI(G) {
       const answer = k => {
         if (answered) return;
         answered = true; clearInterval(iv);
-        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : 'wrong', { vol: .8 });
+        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : Math.random() < .4 ? 'kya' : 'wrong', { vol: .8 });
         if (ok) right++;
         buttons.forEach((b, j) => { b.disabled = true; if (j === item.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
         burn.textContent = (k < 0 ? 'Time up. ' : ok ? 'Correct. ' : 'Wrong. ') + (item.burn || '');
@@ -646,6 +661,7 @@ export function createUI(G) {
     subT = setTimeout(() => show(sub, false), secs * 1000);
   }
   // on phones one button changes with what is in front of you
+  function steal(t) { if (!stealBtn || t === stealT) return; stealT = t; stealBtn.textContent = t; show(stealBtn, !!t); }
   function prompt(text) { if (useBtn) { const riding = !!G.player?.vehicle, w = text && !riding ? text.split(' ')[0].toUpperCase() : ''; setText(useBtn, w === 'GO' ? 'GO' : w === 'GET' ? 'OFF' : w); show(useBtn, !!w); if (riding) text = null; } setText(promptEl, text || ''); if (isOpen(promptEl) !== !!text) show(promptEl, !!text); }
   function mission(title, obj) {
     if (!title && !obj) return show(objective, false);
@@ -653,7 +669,7 @@ export function createUI(G) {
   }
   function timer(secs) {
     if (secs == null) { if (isOpen(timerEl)) show(timerEl, false); return; }
-    const s = Math.max(0, Math.ceil(secs));
+    const s = Math.max(0, Math.ceil(secs)); if (s === 10 && cache.get('secs') > 10) G.audio.meme?.('cooker', { vol: .7, every: 20 }); cache.set('secs', s);
     setText(timerEl, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     if (!isOpen(timerEl)) show(timerEl, true);
     if (timerEl.classList.contains('low') !== s <= 15) timerEl.classList.toggle('low', s <= 15);
@@ -686,6 +702,7 @@ export function createUI(G) {
     setMeter(mCaf, caf, 100, String(Math.round(caf)), false);
     const w = Math.round(s.warnings || 0);
     if (w !== lastWarn) { lastWarn = w; envs.forEach((e, i) => e.classList.toggle('on', i < w)); envRow.classList.toggle('wanted', w >= 5); }
+    nightShow();
     const riding = !!G.player?.vehicle;
     if (riding !== lastRiding) { lastRiding = riding; footBtns.forEach(b => show(b, !riding)); rideBtns.forEach(b => show(b, riding)); touch.held.clear(); }
     const P = G.player?.pos;
@@ -707,7 +724,7 @@ export function createUI(G) {
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
     lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && (panelEl.dataset.which === 'online' || panelEl.dataset.which === 'friend') && ptitle.textContent !== 'CONNECTING') panel(panelEl.dataset.which); gotFriend(); }); if (invite()) setTimeout(() => { if (!playing) panel('friend'); }, 400); },
-    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, steal, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading, district,
     get waypoint() { return waypoint; }, get targets() { return targets; },
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },

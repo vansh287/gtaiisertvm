@@ -166,7 +166,8 @@ export function createDuel(G, net) {
     PROTO, stats, pick, setup, invite, recv, chat, computer,
     get active() { return !!M; }, get match() { return M; },
     hides: () => !!M && G.fun?.active, // friends' walking figures stay off the field during a match
-    seen(p) { if (M && M.needResume && !M.resumed && p.name === M.foe.name) resume(); },
+    // the same name back under a new identity is a reopened page; the same identity answers our pings with 'gone' if it forgot
+    seen(p) { const m = M; if (!m || !m.lost || m.left || m.over || p.name !== m.foe.name) return; if (p.id !== m.foe.id) m.needResume = true; resume(); },
     lost(p, why) { if (pend?.uid === p.id) { pend = null; closeCard(); } if (asked?.uid === p.id) { asked = null; closeCard(); } if (M && M.foe.id === p.id && why === 'quit') lostMatch(M, 'quit'); else if (M && M.foe.id === p.id) lostMatch(M, 'quiet'); },
     woke() { if (M) { M.seen = performance.now(); for (const it of M.out) it.last = 0; ping(M); } },
     closed() { M && G.fun.end(true); pend = asked = M = null; closeCard(); noWait(); noChat(); },
