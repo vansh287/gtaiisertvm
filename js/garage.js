@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvas, tex, rng } from './tex.js';
 
-await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=64ccea16'; s.onload = s.onerror = done; document.head.appendChild(s); });
+await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=23f44835'; s.onload = s.onerror = done; document.head.appendChild(s); });
 // if the shapes cannot be fetched or unpacked (a very old browser), vehicles.js draws its own simple ones instead
 let HEAD = {}, BIN = null;
 try {

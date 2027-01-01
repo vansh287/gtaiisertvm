@@ -4,7 +4,7 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 from lib import *
 ROOT = os.path.dirname(os.path.dirname(here))
-KINDS = ['auto', 'hatch', 'bike', 'cycle', 'saloon', 'jeep', 'bus']      # the kinds that are finished; others keep the old shapes until they are (or name them on the command line)
+KINDS = ['auto', 'hatch']      # the kinds that are finished; others keep the old shapes until they are (or name them on the command line)
 
 blob = bytearray()
 def put(a):
