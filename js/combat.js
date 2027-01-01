@@ -75,7 +75,7 @@ export function createCombat(G, { room, onDown, fx, props }) {
   function bump(n, vx, vz) {
     const s = st(n.human), sp = Math.hypot(vx, vz); if (time - s.bump < 1.1 || n.human.down || !n.human.knock) return; s.bump = time; const t = { h: n.human, npc: n }, dx = vx / (sp || 1), dz = vz / (sp || 1);
     if (sp < 3.4) { if (n.behaviour !== 'sit' && n.behaviour !== 'chase') { s.kx = dx * 1.1; s.kz = dz * 1.1; s.stun = n.stunT = .45; s.sway = s.spin = 0; n.human.flinch(dx, dz, .25); join(t); } return; }
-    free(t); n.human.head.getWorldPosition(v); pop('bump', v); G.audio.thump?.(); buzz(25); player.speed *= .35; player.human.flinch(-dx, -dz, .7);
+    free(t); n.human.head.getWorldPosition(v); pop('bump', v); G.audio.thump?.(); G.audio.meme?.('arre', { chance: .5, every: 20 }); buzz(25); player.speed *= .35; player.human.flinch(-dx, -dz, .7);
     if (deck('bumpfall', [0, 1, 0, 0, 1])) { fell(t, dx, dz, 2.6, deck('fall', FALL)); cheer(t); } else { s.kx = dx * 2.6; s.kz = dz * 2.6; s.stun = n.stunT = .8; s.spin = deck('bumpspin', [0, 11, -11]); s.sway = 0; n.human.flinch(dx, dz, .8); join(t); } speak(t, 'bump', 1.2);
   }
   function mood(n) {

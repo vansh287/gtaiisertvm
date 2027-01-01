@@ -281,7 +281,7 @@ export function createQuick(G) {
       const [label, lo, hi] = EFFECT[key], was = G.state[key]; G.state[key] = clamp(was + fx[key], lo, hi);
       const d = +(G.state[key] - was).toFixed(2); if (d) done.push(key === 'money' ? `${d > 0 ? '+' : '-'}₹${Math.abs(d)}` : `${d > 0 ? '+' : ''}${d} ${label}`);
     }
-    if (fx.cgpa < 0 || fx.attendance < 0 || fx.money < 0) G.audio.meme?.('bruh', { chance: .7, every: 20 });
+    G.audio.meme?.(fx.cgpa < 0 || fx.attendance < 0 || fx.money < 0 ? 'bruh' : Math.random() < .5 ? 'accha' : 'tabla', { chance: .7, every: 20 });
     moment = null; momT = 3; txt(momQ, reply + (done.length ? ` (${done.join(', ')})` : '')); show(momRow, false); G.audio?.ui();
   }
 

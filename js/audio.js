@@ -211,7 +211,7 @@ export function createAudio(G) {
 
   function crash() {
     if (!ctx) return;
-    clips.meme(/cycle|scooter|bike/.test(G.player.vehicle?.kind) ? 'slip' : 'glass', { vol: .8, chance: .7, every: 20 });
+    const fall = /cycle|scooter|bike/.test(G.player.vehicle?.kind); clips.meme(fall || Math.random() < .5 ? 'ayyo' : 'glass', { vol: .9, chance: .8, every: 20 }); if (fall) clips.meme('slip', { vol: .6, chance: .4, every: 20 });
     const t = ctx.currentTime;
     noise(t, 0.45, 'lowpass', 2800, 0.5, 0.7, sfx, 0.002, 200);
     tone(110, t, 0.3, 'sine', 0.45, sfx, 0.003, 38);
@@ -256,7 +256,7 @@ export function createAudio(G) {
   function bell(n = 1) { if (!ctx) return; for (let i = 0; i < n; i++) { const t = ctx.currentTime + i * .22; tone(880, t, .7, 'triangle', .25); tone(2090, t, .35, 'sine', .08); } }
   function missionPass() {
     if (!ctx) return;
-    music.duck(2.2); if (clips.meme('victory', { vol: .9, every: 20 })) return;
+    music.duck(2.2); if (clips.meme(Math.random() < .4 ? 'dhol' : 'victory', { vol: .9, every: 20 })) return;
     const t = ctx.currentTime + 0.02;
     // original sting: D major lift, C to E resolve
     const chords = [[0, 0.22, [50, 62, 66, 69]], [0.24, 0.22, [52, 64, 67, 72]], [0.48, 1.5, [52, 64, 68, 71, 76]]];
@@ -291,9 +291,22 @@ export function createAudio(G) {
     tone(52, t + 0.1, 1.6, 'sine', 0.3, sfx, 0.1, 28);
   }
 
+  // moments worth a noise that no single game announces
+  let chased = false, motor = false, foes = [];
+  function moments() {
+    const chase = (G.heat?.level || 0) > 1 || !!G.ui?.targets?.some(t => t.color === '#ff4a3a');
+    if (chase && !chased) clips.meme('hero', { every: 40 });
+    const on = /scooter|bike|jeep|hatch|saloon/.test(G.player?.vehicle?.kind);
+    if (on && !motor) clips.meme('swag', { chance: .6, every: 45 });
+    const now = G.fight?.brawl?.foes || [];
+    if (foes.length && !now.length && foes.some(f => f.t.h.down) && !G.player.human.down) clips.meme('hero', { every: 20 });
+    chased = chase; motor = on; if (now.length) foes = now.slice(); else if (foes.length) foes = [];
+  }
+
   function update(dt) {
     music.update(dt);
     if (!ctx || ctx.state !== 'running') return;
+    if (G.ui?.playing) moments();
     const t = ctx.currentTime;
     const st = G.state || {};
     const inside = G.player && G.player.inside;

@@ -573,7 +573,7 @@ export function createUI(G) {
       const answer = k => {
         if (answered) return;
         answered = true; clearInterval(iv);
-        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : 'wrong', { vol: .8 });
+        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : Math.random() < .4 ? 'kya' : 'wrong', { vol: .8 });
         if (ok) right++;
         buttons.forEach((b, j) => { b.disabled = true; if (j === item.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
         burn.textContent = (k < 0 ? 'Time up. ' : ok ? 'Correct. ' : 'Wrong. ') + (item.burn || '');
@@ -653,7 +653,7 @@ export function createUI(G) {
   }
   function timer(secs) {
     if (secs == null) { if (isOpen(timerEl)) show(timerEl, false); return; }
-    const s = Math.max(0, Math.ceil(secs));
+    const s = Math.max(0, Math.ceil(secs)); if (s === 10 && cache.get('secs') > 10) G.audio.meme?.('cooker', { vol: .7, every: 20 }); cache.set('secs', s);
     setText(timerEl, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     if (!isOpen(timerEl)) show(timerEl, true);
     if (timerEl.classList.contains('low') !== s <= 15) timerEl.classList.toggle('low', s <= 15);

@@ -49,7 +49,7 @@ export function createFun(G, I) {
     saved = { inside: P.inside, pos: P.pos.clone(), h: P.heading, caffeine: G.state.caffeine };
     G.leaveVehicle(); free(); G.ui.clearWaypoint?.();
     cur = g; mode = m; duel = two || null; api.active = true; document.body.classList.add('fun-on', 'fun-' + id);
-    G.guide?.skip?.(); g.start(m, duel, duel?.resume); api.offer = null;
+    G.guide?.skip?.(); g.start(m, duel, duel?.resume); api.offer = null; if (g.sport) G.audio.meme?.('chalo', { chance: .6, every: 30 });
     return true;
   }
   // restore: back to where it began (not when a mission or a trial has already taken the player elsewhere)
@@ -61,7 +61,7 @@ export function createFun(G, I) {
     if (saved.inside) G.enter(saved.inside); else if (P.inside) G.enter(null);
     if (saved.inside) { P.pos.copy(saved.pos); P.heading = saved.h; } else G.teleport(saved.pos.x, saved.pos.z, saved.h);
   }
-  const quit = () => { if (!cur) return; const sport = cur.sport, two = duel?.alive; end(true); G.ui.toast(two ? 'You left the match.' : sport ? 'Walked off. It goes in the books as rain.' : 'Caper abandoned. Nobody saw anything.'); };
+  const quit = () => { if (!cur) return; const sport = cur.sport, two = duel?.alive; end(true); G.audio.meme?.('tata', { every: 20 }); G.ui.toast(two ? 'You left the match.' : sport ? 'Walked off. It goes in the books as rain.' : 'Caper abandoned. Nobody saw anything.'); };
   addEventListener('keydown', e => {
     if (!cur || e.repeat || !G.ui.playing || G.state.paused) return;
     if (e.code === 'Backspace') quit(); else if (!card) cur.key?.(e.code, e); else if (e.code === 'Enter') { e.preventDefault(); card.querySelector('button')?.click(); }

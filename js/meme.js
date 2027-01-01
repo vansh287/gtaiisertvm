@@ -6,7 +6,11 @@ export const CLIPS = {
   gasp: [1.25, 0.58], laugh: [1.78, 1.91], applause: [2.56, 2.4], aww: [1.78, 1.57], bruh: [0.58, 0.58],
   wow: [0.94, 0.78], kaching: [1.44, 0.84], alarm: [1.91, 1.8], siren: [2.33, 2.61], slip: [1.18, 0.84],
   pop: [0.39, 0.18], whoosh: [0.6, 0.18], glass: [0.45, 0.73], chew: [2.06], wrong: [0.97, 1.2],
-  ding: [0.58, 1.31], fail: [2.46, 2.4], victory: [2.22, 2.22], drumroll: [1.8, 1.73], suspense: [2.51, 2.51],
+  ding: [0.58, 1.31, 1.02], fail: [2.46, 2.4], victory: [2.22, 2.22], drumroll: [1.8, 1.73], suspense: [2.51, 2.51],
+  dhol: [1.7, 1.49], tabla: [2.14, 1.36], shehnai: [2.43, 2.3], hero: [2.87, 2.69], swag: [1.73, 1.25],
+  cooker: [1.96, 1.8], tata: [1.36, 1.15], arre: [0.45, 0.37, 0.81], wah: [0.81, 0.58, 0.55], accha: [0.58, 0.73, 0.65],
+  chalo: [0.47, 0.39], ayyo: [0.52, 0.58, 0.52, 0.6], kya: [0.39, 0.37], bas: [0.78], chhee: [0.63],
+  enna: [0.5, 0.76, 0.42], adipoli: [0.68, 0.65],
 };
 
 // clips: decoded once and played through WebAudio; from a double-clicked file (no fetch) they fall back to audio elements
