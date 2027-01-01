@@ -39,9 +39,9 @@ export function createCrash(G) {
       if (!g.userData.own) { g = o.geometry = g.clone(); g.userData = { own: true, p: g.attributes.position.array.slice(), n: g.attributes.normal?.array.slice() }; }
       const p = g.attributes.position, n = g.attributes.normal; let hit = false;
       for (let i = 0; i < p.count; i++) {
-        v3.fromBufferAttribute(p, i); const d = v3.distanceTo(lp); if (d > RR) continue; hit = true; const k = (1 - d / RR) ** 1.5, q = Math.sin(v3.x * 23 + v3.y * 31 + v3.z * 17);
+        v3.fromBufferAttribute(p, i); const d = v3.distanceTo(lp); if (d > RR) continue; hit = true; const k = (1 - d / RR) ** 1.5, q = Math.sin(v3.x * 10 + v3.y * 13 + v3.z * 8);   // broad creases: finer ones turn the smooth bodywork to tinfoil
         p.setXYZ(i, v3.x + dirv.x * depth * k * (1 + q * .7), v3.y - depth * k * .25 * q, v3.z + dirv.z * depth * k * (1 + q * .7));
-        if (n) { v3.fromBufferAttribute(n, i); v3.x += Math.sin(q * 40) * k * .8; v3.y += Math.sin(q * 71) * k * .8; v3.z += Math.sin(q * 97) * k * .8; v3.normalize(); n.setXYZ(i, v3.x, v3.y, v3.z); }
+        if (n) { v3.fromBufferAttribute(n, i); v3.x += Math.sin(q * 4) * k * .25; v3.y += Math.sin(q * 7) * k * .25; v3.z += Math.sin(q * 9) * k * .25; v3.normalize(); n.setXYZ(i, v3.x, v3.y, v3.z); }
       }
       if (hit) { p.needsUpdate = true; if (n) n.needsUpdate = true; }
     });

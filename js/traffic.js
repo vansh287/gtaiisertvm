@@ -6,7 +6,7 @@ import { clamp, rng } from './tex.js';
 
 // campus traffic: keeps left on the road centre lines, brakes, honks, goes round, never overlaps
 const ROADS = ['service', 'unclassified', 'residential', 'tertiary'];
-const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.27, .72, 1.05], [.52, .74, -1.22]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.66, 1.3, 3.5], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
+const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.3, .66, 1.17], [.52, .75, -1.33]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.66, 1.3, 3.5], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = 1.5, N = 24;
 
 // the far-away driver: a few plain shapes, origin at the seat
@@ -45,7 +45,7 @@ export function createTraffic(G) {
   const kinds = G.lite ? ['auto', 'jeep', 'bus', 'hatch'] : ['auto', 'bus', 'jeep', 'auto', 'jeep', 'hatch', 'hatch'];
   const list = kinds.map((kind, i) => {
     const D = DIM[kind], m = vehicleModel(kind, kind === 'jeep' ? (i > 2 ? '#3a5578' : '#8a6a2a') : undefined), body = m.userData.body;
-    if (kind === 'hatch') { } else if (G.lite || kind === 'bus') { fuse([m]); m.userData.wheels.length = m.userData.steer.length = 0; } else fuse([body]);
+    if (kind === 'hatch' || m.userData.sync) { /* light already, and its wheels must stay */ } else if (G.lite || kind === 'bus') { fuse([m]); m.userData.wheels.length = m.userData.steer.length = 0; } else fuse([body]);
     group.add(m);
     const r = D.W / 2, n = Math.max(2, Math.ceil((D.L - D.W) / (r * 1.4)) + 1), at = Array.from({ length: n }, (_, j) => -(D.L / 2 - r) + (D.L - D.W) * j / (n - 1));
     return { kind, m, D, r, at, color: kind === 'jeep' ? (i > 2 ? '#3a5578' : '#8a6a2a') : undefined, trait: MOODS[(i * 3 + 1) % MOODS.length], noDriver: false, real: false, held: false, stun: 0, honkT: 0, x: 0, z: 0, y: 0, h: 0, ex: 0, ez: 0, eh: 0, pitch: 0, roll: 0, l: lines[0], s: 0, dir: 1, o: 0, to: 0, hold: 0, speed: 0, wait: 0, honked: false, turn: null, bumpT: 0, seen: 0, off: true, path: new Float32Array(N * 2) };
