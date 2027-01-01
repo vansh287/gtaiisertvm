@@ -18,7 +18,7 @@ const one = a => a[Math.random() * a.length | 0];
 
 export function createCarjack(G, kit) {
   const P = G.player, drivers = new Map(), out = [], stolen = [];
-  let cand = null, job = null, seat = null, pax = null, paxT = 0, nearT = 0, petrol = false, bumpCool = 0;
+  let far = null, dash = null, cand = null, job = null, seat = null, pax = null, paxT = 0, nearT = 0, petrol = false, bumpCool = 0;
   const doorM = new THREE.MeshStandardMaterial({ color: '#c9382e', roughness: .35 }), hinge = new THREE.Group(), door = new THREE.Mesh(new THREE.BoxGeometry(.06, .6, 1), doorM); door.position.z = -.5; hinge.add(door); hinge.visible = false; G.scene.add(hinge);
 
   // traffic cars keep an offset while they turn a corner; this is where one really is
@@ -42,6 +42,23 @@ export function createCarjack(G, kit) {
     cand = null; if (job || P.inside || G.debug?.ride || P.human.down || kit.busy || !G.traffic) return;
     let best = 2.1; for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.speed > 3.5) continue; const d = gap(a); if (d < best) { best = d; cand = a; } }
     if (cand && G.debug.vehicles.some(v => Math.hypot(v.x - P.pos.x, v.z - P.pos.z) < 1.8)) cand = null;
+  }
+  // STEAL from a distance: the car brakes for you and you run to its door by yourself
+  const REACH = 14, free = () => !(job || dash || P.inside || G.debug?.ride || P.human.down || kit.busy || !G.traffic || G.fun?.active || G.ring?.live);
+  function spotFar() {
+    far = null; if (cand) { far = cand.kind === 'bus' ? null : cand; return; } if (!free()) return;
+    let best = REACH; for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.kind === 'bus') continue; const d = gap(a) + (Math.abs(Math.atan2(Math.sin(Math.atan2(a.x - P.pos.x, a.z - P.pos.z) - P.heading), Math.cos(Math.atan2(a.x - P.pos.x, a.z - P.pos.z) - P.heading))) > 1.9 ? 5 : 0); if (d < best && G.physics.ray(P.pos.x, P.pos.z, a.x, a.z) >= .8) { best = d; far = a; } }
+  }
+  function steal() {
+    if (dash) { dash = null; return true; } if (cand) return take(); if (!far || !free()) return false;
+    dash = { a: far, t: 0, x: P.pos.x, z: P.pos.z }; far.stun = Math.max(far.stun, 7); G.audio.horn(far.kind); G.ui.toast(one(['Ruk! Gaadi rok! (Stop the vehicle!)', 'Oye! Side mein laga! (Pull over!)', 'Bhaiya, ek minute! (One minute, brother!)'])); return true;
+  }
+  function sprint(dt) {
+    const d = dash, a = d.a, m = G.ui.touch.move; d.t += dt;
+    if (d.t > .4 && Math.hypot(m.x, m.y) > .6 || d.t > 5 || P.human.down || P.inside || G.debug.ride || a.off || a.noDriver) { dash = null; return; } // the stick takes over at any time
+    a.stun = Math.max(a.stun, 2); if (gap(a) < 1.9) { dash = null; cand = a; take(); return; }
+    const q = pose(a), s = Math.sign((d.x - q.x) * Math.cos(q.h) - (d.z - q.z) * Math.sin(q.h)) || 1, to = at(q, s * (a.D.W / 2 + .8), a.D.seat[2]), h = Math.atan2(to.x - d.x, to.z - d.z), r = G.physics.resolve(d.x + Math.sin(h) * 5.2 * dt, d.z + Math.cos(h) * 5.2 * dt, .35);
+    d.x = r.x; d.z = r.z; P.heading = h; P.speed = 5.2; P.pos.set(d.x, G.heightAt(d.x, d.z), d.z); P.human.group.position.copy(P.pos); P.human.group.rotation.y = h;
   }
   const offer = () => !cand ? null : cand.kind === 'bus' ? { text: 'Ask for the bus', key: 'F', fn: take } : { text: 'Pull the driver out', key: 'F', fn: take };
 
@@ -136,8 +153,8 @@ export function createCarjack(G, kit) {
   G.on('swing', () => { for (const e of out) { if (e.actor.down || e.state === 'driveoff') continue; const dx = e.x - P.pos.x, dz = e.z - P.pos.z, d = Math.hypot(dx, dz); if (d < 1.7 && (dx * Math.sin(P.heading) + dz * Math.cos(P.heading)) > 0) { e.actor.knock(dx / d * 3, 2.4, dz / d * 3, undefined, 2); kit.meme('boom', { vol: .6 }); G.ui.pop('DHISHOOM!', e.actor.group.position.clone().setY(e.actor.group.position.y + 1.6), true); if (e.state !== 'hang') next(e, 'flee'); break; } } });
 
   function update(dt) {
-    if (P.inside) { unseat(); if (job) cancel(); return; }
-    bumpCool -= dt; find();
+    if (P.inside) { dash = far = null; G.ui.steal?.(''); unseat(); if (job) cancel(); return; }
+    bumpCool -= dt; if (dash) sprint(dt); else find(); spotFar(); G.ui.steal?.(dash ? 'STOP' : far ? 'STEAL' : '');
     // a car the player is standing at stays put for a while and complains
     let sitter = null, sd = 10;
     if (!job && !G.debug.ride && G.traffic) for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.speed > 5) continue; const d = gap(a); if (d < 1.9 && nearT < 12 && !P.human.down) { a.stun = Math.max(a.stun, .25); nearT += dt; } if (d < sd && a.speed < 4 && a.kind !== 'bus') { sd = d; sitter = a; } }
@@ -149,7 +166,7 @@ export function createCarjack(G, kit) {
     if (pax) { pax.actor.setPose('sit', 0, dt); if (G.debug.ride === pax.v && (paxT -= dt) < 0) { paxT = 9 + Math.random() * 7; kit.say('student_f', 'Passenger', one(RIDERS), 3.6); } }
   }
   return {
-    update, take, get offer() { return offer(); }, get busy() { return !!job; }, out, stolen,
+    update, take, steal, get far() { return far; }, get offer() { return offer(); }, get busy() { return !!job; }, out, stolen,
     bumped(a, s) { if (s > 11 && bumpCool < 0) { bumpCool = 20; kit.heat.crime('crash', 1, { why: 'Dangerous driving.' }); } }
   };
 }

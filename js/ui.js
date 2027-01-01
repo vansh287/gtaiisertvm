@@ -111,7 +111,7 @@ export function createUI(G) {
 
   /* ---------- touch ---------- */
   const touch = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, held: new Set(), sprint: false };
-  let useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
+  let stealBtn = null, stealT = '', useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
   if (G.isTouch) {
     const layer = el('div', 'touch', hud);
     const look = el('div', 'look', layer);
@@ -149,6 +149,7 @@ export function createUI(G) {
     };
     footBtns = [key('punch', 'PUNCH', 'Punch'), key('jump', 'JUMP', 'Jump'), key('block', 'BLOCK', 'Hold to block')];
     rideBtns = [key('brake', 'BRAKE', 'Brake'), key('horn', 'HORN', 'Horn'), key('ride', 'GET OFF', 'Get off the vehicle')];
+    stealBtn = key('steal', 'STEAL', 'Stop the nearest car and take it'); show(stealBtn, false);
     useBtn = key('use', 'USE', 'Use, talk, enter or ride'); show(useBtn, false);
     layer.addEventListener('contextmenu', e => e.preventDefault());
     el('div', 'rotate', layer, 'Rotate your phone to landscape, bhai.');
@@ -646,6 +647,7 @@ export function createUI(G) {
     subT = setTimeout(() => show(sub, false), secs * 1000);
   }
   // on phones one button changes with what is in front of you
+  function steal(t) { if (!stealBtn || t === stealT) return; stealT = t; stealBtn.textContent = t; show(stealBtn, !!t); }
   function prompt(text) { if (useBtn) { const riding = !!G.player?.vehicle, w = text && !riding ? text.split(' ')[0].toUpperCase() : ''; setText(useBtn, w === 'GO' ? 'GO' : w === 'GET' ? 'OFF' : w); show(useBtn, !!w); if (riding) text = null; } setText(promptEl, text || ''); if (isOpen(promptEl) !== !!text) show(promptEl, !!text); }
   function mission(title, obj) {
     if (!title && !obj) return show(objective, false);
@@ -707,7 +709,7 @@ export function createUI(G) {
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
     lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && (panelEl.dataset.which === 'online' || panelEl.dataset.which === 'friend') && ptitle.textContent !== 'CONNECTING') panel(panelEl.dataset.which); gotFriend(); }); if (invite()) setTimeout(() => { if (!playing) panel('friend'); }, 400); },
-    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, steal, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading, district,
     get waypoint() { return waypoint; }, get targets() { return targets; },
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },
