@@ -843,6 +843,8 @@ export const MEME = {
     Jaldi wahan se hato, dobara karega! | Move, he will do it again!
     Gaadi: tata, bye bye. | The vehicle says goodbye.`),
   fight: S(`
+    Aise kaise? Shant raho yaar! | How can this be? Calm down, friends!
+    Ek dum se scene badal diya! | The scene changed all at once!
     Arre bhai bhai bhai! Dangal! | Brother! A wrestling match!
     Control, bhai, control! | Control, brothers, control!
     Aayein? Lecture chhod ke ye? | Huh? Skipping class for this?
@@ -854,6 +856,7 @@ export const MEME = {
     Bas karo, ab rulaoge kya? | Enough, will you make me cry?
     Utha le re baba... dono ko utha le! | Lord, take both of them away!`),
   punched: S(`
+    Aise kaise maar sakte ho? | How can you just hit someone?
     Aayein? Bina notice ke? | Huh? Without any notice?
     Mujhe kyun toda? | Why did you break me?
     Pehli fursat mein nikal yahan se! | Get out of here, first thing!
@@ -866,6 +869,9 @@ export const MEME = {
     Dosti khatam, tata, bye bye. | Friendship over, goodbye.
     Arre bhai bhai bhai, chashma! | Brother, brother, my glasses!`),
   rain: S(`
+    Khatam. Hairstyle, tata, bye bye. | Finished. Goodbye, hairstyle.
+    Arre bhai bhai bhai, baadal phat gaya! | Brother, the sky has burst!
+    Pehli fursat mein chhata kharido. | Buy an umbrella, first thing.
     Ek dum se mausam badal diya! | The weather changed all at once!
     Utha le re baba... baadal utha le! | Lord, take the clouds away!
     Kapde? Khatam, tata, bye bye. | The laundry? Finished, goodbye.
@@ -876,6 +882,9 @@ export const MEME = {
     Kehna kya chahte ho, aasmaan? | What are you trying to say, sky?
     Mausam mast hai. Sirf reel ke liye. | Lovely weather. For reels only.`),
   exam: S(`
+    Aayein? Open book tha? | Huh? It was open book?
+    Jaldi wahan se hato, invigilator aa raha! | Move, the invigilator is coming!
+    Aise kaise? Poora out of syllabus! | How can this be? All of it out of syllabus!
     Kehna kya chahte ho, question paper? | What are you trying to say, question paper?
     Ek dum se syllabus badal diya! | The syllabus changed all at once!
     Utha le re baba... backlog ko utha le! | Lord, take away my backlog!
@@ -887,6 +896,9 @@ export const MEME = {
     Paisa hi paisa hoga... fellowship aane do. | Riches await... let the fellowship arrive.
     Arre bhai bhai bhai, surprise test! | Brother! A surprise test!`),
   mess: S(`
+    Khatam. Dosa, tata, bye bye. | Finished. Goodbye, dosa.
+    Pehli fursat mein line mein lago! | Get in line, first thing!
+    Aise kaise? Chai mein bhi sambar? | How can this be? Sambar in the tea too?
     Sambar dekha. Aayein? | Saw the sambar. Huh?
     Ek dum se menu badal diya! | The menu changed all at once!
     Paneer hi paneer hoga... Sunday aane do. | Paneer everywhere... just wait for Sunday.
@@ -897,6 +909,8 @@ export const MEME = {
     Utha le re baba... aaj ka tinda utha le! | Lord, take away today's tinda!
     Arre bhai bhai bhai, biryani! | Brother, brother, biryani!`),
   sports: S(`
+    Aise kaise out? Replay dikhao! | How is that out? Show the replay!
+    Khatam, over, tata, bye bye. | Over over. Goodbye.
     Arre bhai bhai bhai! Kya shot! | Brother! What a shot!
     Jaldi wahan se hato, ball aa rahi hai! | Move, ball coming!
     Kehna kya chahte ho, umpire? | What are you saying, umpire?

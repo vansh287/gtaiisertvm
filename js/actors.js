@@ -144,7 +144,8 @@ const ROLE = { annan: ['Male_Adult_16', 0, 'cool'], cook: ['Chef_Female_01', 0, 
   prof_deadline: ['Male_Adult_14', 'f_deadline', 'stroll', 2, '#dfe8f5'], prof_quiz: ['Female_Adult_05', 0, 'walkf', 1, '#d9a8c4'], prof_attendance: ['Business_Male_07', 'f_attend', 'brisk', 2], prof_curve: ['Business_Male_07', 'f_curve', 'slow', 1, '#d8c9a4'] };
 const FACE = { Male_Adult_16: ['', 'f_stu1', 'f_auto'], Male_Adult_01: ['', 'f_stu2'], Male_Adult_09: ['', 'f_stu3'] };
 // the same id and seed always give the same person (online friends and sports rely on it); `crowd` adds bags, caps and the like
-export function castSpec(id, seed = 1, crowd = false) { let s = seed * 9301 + 49297; for (let i = 0; i < id.length; i++) s = (s * 31 + id.charCodeAt(i)) % 233280; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, pick = a => a[r() * a.length | 0]; r(); r(); r();
+export function castSpec(id, seed = 1, crowd = false) { let s = seed * 9301 + 49297; for (let i = 0; i < id.length; i++) s = (s * 31 + id.charCodeAt(i)) % 233280; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, pick = a => a[r() * a.length | 0]; r(); // one warm-up: gives the six online friends (net.js LOOKS) six different bodies
+ 
   const R = ROLE[id], model = R ? R[0] : id === 'student_f' ? pick(STU_F) : id === 'student_m' ? pick(STU_M) : pick([...STU_M, ...STU_F]), fem = /Female/.test(model), face = R ? R[1] : pick(FACE[model] || ['']);
   const plain = id === 'player' || id === 'vansh', cast = R && !/^(annan|cook|cleaner|shopkeeper|clerk|banker|uncle)$/.test(id); // the named cast keep their own clothes and spectacles
   const look = plain ? null : makeLook(model, r, R ? id : fem ? 'student_f' : 'student_m', crowd, cast ? { tint: R[4] || '#ffffff', re: 0, bot: null, pat: 0, tone: '#ffffff', hair: null, fh: [0, 0, 0, 0], build: id === 'warden' ? 1 : 0, acc: { glasses: R[3] || undefined, gc: '#15120f' } } : {});

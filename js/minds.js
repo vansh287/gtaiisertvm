@@ -136,9 +136,9 @@ export function createMinds(G, K) {
       return say('talk', at);
     }
     if (trait === 'strict') {
-      if (a.stage === 1) { if (dist > 2.6 && t < 4) { if (!go(n, q.x, q.z, 2.2, dt, 1, 2.4)) return out; } a.stage = 2; a.mark = t; if (dist < 7) speak(n, deck('see-strict', TRAIT.strict.see), true); }
-      if (a.stage === 2) { if (t - a.mark < 3) return say('talk', at); a.stage = 3; a.mark = t; speak(n, deck('call', SIT.call)); }
-      hold(n, 'call'); if (t - a.mark > 4) { report(n); finish(n); } return say('talk', at);
+      if (a.stage === 1) { if (dist > 2.6 && t < 2.5) { if (!go(n, q.x, q.z, 2.2, dt, 1, 2.4)) return out; } a.stage = 2; a.mark = t; if (dist < 7) speak(n, deck('see-strict', TRAIT.strict.see), true); }
+      if (a.stage === 2) { if (t - a.mark < 2) return say('talk', at); a.stage = 3; a.mark = t; speak(n, deck('call', SIT.call)); }
+      hold(n, 'call'); if (t - a.mark > 3.5) { report(n); finish(n); } return say('talk', at);
     }
     if (trait === 'joker') {
       if (t > 7) { finish(n); return say('idle', at); }

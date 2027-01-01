@@ -143,10 +143,10 @@ export function headMat(map, name, L) {
 }
 export function clothMat(T, name, bipY, L) {
   const M = META[name] || {};
-  return keep('b' + name + L.tint + L.re + L.bot + L.tone + L.pat + L.pc, () => {
+  return keep('b' + name + L.tint + (L.re || 0) + (L.bot || '') + L.tone + (L.pat || 0) + L.pc, () => {
     const a = new THREE.MeshStandardMaterial({ map: T.body, roughness: .88, envMapIntensity: .7 }); if (!T.mask) return a;
     a.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uM: { value: T.mask }, uT: { value: colA(L.tint, L.re) }, uB: { value: L.bot ? colA(L.bot, 1) : colA(L.re ? '#ffffff' : L.tint, 0) }, uS: { value: new THREE.Color(L.tone) }, uPC: { value: new THREE.Color(L.pc) }, uP: { value: v4([L.pat, [0, 7, 5, 9, 6, 1, 1][L.pat] || 1, [0, .8, .7, .55, .85, .95, .9][L.pat] || 0, M.waist || bipY + 10]) } });
+      Object.assign(s.uniforms, { uM: { value: T.mask }, uT: { value: colA(L.tint, L.re || 0) }, uB: { value: L.bot ? colA(L.bot, 1) : colA(L.re ? '#ffffff' : L.tint, 0) }, uS: { value: new THREE.Color(L.tone) }, uPC: { value: new THREE.Color(L.pc) }, uP: { value: v4([L.pat || 0, [0, 7, 5, 9, 6, 1, 1][L.pat] || 1, [0, .8, .7, .55, .85, .95, .9][L.pat] || 0, M.waist || bipY + 10]) } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + CLOTH_FN).replace('#include <map_fragment>', CLOTH_MAP).replace('#include <lights_fragment_end>', SKIN('texture2D(uM,vMapUv).r'));
     };
