@@ -376,7 +376,7 @@ export function createAudio(G) {
   const music = createMusic(G, { ctx: () => ctx, muted: () => muted, out: () => musicBus });
   // nothing plays on behind a hidden page
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { stopSay(); music.hide(); ctx?.suspend?.(); } else ctx?.resume?.();
+    if (document.hidden) { stopSay(); music.hide(); ctx?.suspend?.(); } else { ctx?.resume?.(); music.unlock(); }
   });
 
   const api = {

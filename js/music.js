@@ -15,7 +15,7 @@ const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AA
 export function createMusic(G, io) {
   const local = typeof location !== 'undefined' && location.protocol === 'file:'; // files cannot go through WebAudio
   let choice = get('mm-music', 'auto'); if (!ORDER.includes(choice)) choice = 'auto';
-  let vol = Math.max(0, Math.min(1, +get('mm-music-vol', .6) || 0));
+  let vol = Math.max(0, Math.min(1, +get('mm-music-vol', .5) || 0));
   let decks = null, cur = 0, mood = 'calm', pend = '', pendT = 0, duckT = 0, duck = 1, shuffled = null;
   const turn = {}, at = {};
 
@@ -126,8 +126,8 @@ export function createMusic(G, io) {
 }
 
 /* ---------- the Music panel and the sound credits ---------- */
-const CSS = `.stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:5px}.stations button{display:block;text-align:left;margin:0;padding:5px 10px;line-height:1.25;border-radius:8px}.stations small{display:block;font-weight:400;opacity:.75;font-size:11px}
-.kv input[type=range]{width:min(230px,46vw);accent-color:var(--gold);padding:0;border:0;background:none;min-height:32px}.credits p{margin:3px 0;font-size:13px}.credits a{color:var(--gold)}`;
+const CSS = `.stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:5px}.stations button{display:block;text-align:left;margin:0;padding:5px 10px;line-height:1.25;border-radius:8px}.stations small{display:block;font-weight:400;opacity:.75;font-size:11px}
+.kv input[type=range]{width:min(230px,46vw);accent-color:var(--gold);padding:0;border:0;background:none;min-height:32px}.credits{max-height:56vh}.credits p{margin:3px 0;font-size:13px}.credits a{color:var(--gold)}`;
 let styled = false;
 
 export function audioMenu(G, which, box, el, btn, panel) {
