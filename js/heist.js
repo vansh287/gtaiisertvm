@@ -83,8 +83,8 @@ export function createHeist(G, { ROOM }) {
   }
 
   // ---------- the loot sack on your back
-  const sack = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: '#c9b183', roughness: .95 }), a = new THREE.Mesh(new THREE.SphereGeometry(.23, 12, 10), m), b = new THREE.Mesh(new THREE.CylinderGeometry(.06, .11, .14, 8), m), c = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: tex(canvas(64, 64, g => { g.fillStyle = '#c9b183'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#2f5c40'; g.font = '900 52px Arial'; g.textAlign = 'center'; g.fillText('₹', 32, 51); }), { repeat: false }) })); b.position.y = .26; c.position.z = -.235; c.rotation.y = Math.PI; a.scale.set(1, 1.15, .95); sack.add(a, b, c); }
-  sack.position.set(0, 1.18, -.27); sack.visible = false; P.human.group.add(sack);
+  const sack = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: '#c9b183', roughness: .95 }), a = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), m), b = new THREE.Mesh(new THREE.CylinderGeometry(.06, .11, .14, 8), m), c = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ map: tex(canvas(64, 64, g => { g.fillStyle = '#c9b183'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#2f5c40'; g.font = '900 52px Arial'; g.textAlign = 'center'; g.fillText('₹', 32, 51); }), { repeat: false }) })); b.position.y = .23; c.position.z = -.205; c.rotation.y = Math.PI; a.scale.set(1, 1.15, .95); sack.add(a, b, c); }
+  sack.position.set(0, 1.08, -.25); sack.visible = false; P.human.group.add(sack);
   const bagHud = el('div', 'hx-bag'); bagHud.hidden = true; let bagText = '', wasDown = false;
 
   // ---------- people who belong to the rooms
@@ -147,7 +147,7 @@ export function createHeist(G, { ROOM }) {
     const s = atmState.get(m); s.mt -= dt;
     if (s.mt <= 0) { s.mood = s.mood === 'sleep' ? 'stir' : s.mood === 'stir' ? 'awake' : 'sleep'; s.mt = s.mood === 'sleep' ? rnd(1.8, 3.4) : s.mood === 'stir' ? .9 : rnd(.8, 1.3); if (loud && s.mood === 'stir') meme('suspense', { vol: .4 }); }
     const A = s.actor; if (A.down) { s.mood = 'sleep'; A.setPose('idle', 0, dt); return s; }
-    A.setPose('sit', 0, dt); A.group.position.set(m.guard.x, m.y, m.guard.z); A.group.rotation.y = m.guard.h + (s.mood === 'awake' ? Math.sin(t * 5) * .25 : 0); return s;
+    const up = s.cool > 168; A.setPose(up ? 'talk' : 'sit', 0, dt); A.group.position.set(m.guard.x, m.y, m.guard.z); A.group.rotation.y = m.guard.h + (s.mood === 'awake' ? Math.sin(t * 5) * .25 : 0); return s;
   }
   function atmMenu(m) {
     const s = atmState.get(m);
@@ -167,13 +167,13 @@ export function createHeist(G, { ROOM }) {
       if (game !== g || k > 2) return;
       if (s.mood === 'awake') { noise += .55; meme('gasp'); } else if (s.mood === 'stir') noise += .15;
       const off = Math.abs(((pos[k] - want[k] + 5) % 10 + 10) % 10 - 5);
-      if (off < .62) { got[k] = true; pos[k] = want[k]; reels[k].classList.add('got'); meme('ding'); k++; } else { noise += .26; meme('wrong'); }
+      if (off < .66) { got[k] = true; pos[k] = want[k]; reels[k].classList.add('got'); meme('ding'); k++; } else { noise += .26; meme('wrong'); }
     };
     const btns = el('div', 'hx-row', g.root); press(btns, 'Stop (Space)', stop); press(btns, 'Give up', closeGame, 'hx-btn alt'); g.key = c => { if (c === 'Space' || c === 'KeyE' || c === 'Enter') stop(); };
     const woke = why => { closeGame(); s.actor.emote?.('surprise', 2); say('guard', 'Guard Uncle', 'Arre! Chor! (Hey! Thief!)', 3); meme('alarm'); s.cool = 60; heat.crime('robbery', 2, { alarm: true, why }); };
     g.tick = dt => {
       left -= dt; noise = Math.max(0, noise - dt * .02);
-      for (let i = 0; i < 3; i++) { if (!got[i] && i >= k) pos[i] = (pos[i] + dt * (2.8 + i * .6) * (i === k ? 1 : .5)) % 10; strips[i].style.top = (28 - (pos[i] + 1) * 28) + 'px'; reels[i].classList.toggle('cur', i === k); }
+      for (let i = 0; i < 3; i++) { if (!got[i] && i >= k) pos[i] = (pos[i] + dt * (3 + i * .55) * (i === k ? 1 : .5)) % 10; strips[i].style.top = (28 - (pos[i] + 1) * 28) + 'px'; reels[i].classList.toggle('cur', i === k); }
       look.textContent = s.mood === 'sleep' ? '😴 Guard: Zzz...' : s.mood === 'stir' ? '😑 Guard: hmm...?' : '👀 GUARD IS LOOKING. Wait!'; noiseBar(noise); timeBar(left / 15);
       if (noise >= 1) return woke('The guard woke up.');
       if (left <= 0) return woke('Too slow. The machine beeped for help.');
