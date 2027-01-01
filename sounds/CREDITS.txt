@@ -1,7 +1,8 @@
 SOUND AND MUSIC CREDITS
 
-MUSIC (folder sounds/music). All by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0
+MUSIC (folder sounds/music). The tracks by Kevin MacLeod (incompetech.com) are licensed under Creative Commons: By Attribution 4.0
 http://creativecommons.org/licenses/by/4.0/   Changes made: cut to a loop of at most 100 seconds, made mono, quieter, re-encoded.
+Canteen Kuthu was synthesised for this game and is free to use (CC0).
 
 music/duck.mp3
   "Fluffing a Duck" - Kevin MacLeod (incompetech.com) - CC BY 4.0
@@ -15,6 +16,8 @@ music/sitar.mp3
 music/bolly.mp3
   "Naraina" - Kevin MacLeod (incompetech.com) - CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400053
+music/kuthu.mp3
+  "Canteen Kuthu" - made for this game (synthesised) - CC0
 music/lofi.mp3
   "Lobby Time" - Kevin MacLeod (incompetech.com) - CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054
@@ -34,184 +37,312 @@ music/win.mp3
   "Take a Chance" - Kevin MacLeod (incompetech.com) - CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300024
 
-SOUND CLIPS (folder sounds). All from freesound.org, each dedicated to the public domain (CC0 1.0,
-https://creativecommons.org/publicdomain/zero/1.0/). Changes made: trimmed, levelled, made mono, re-encoded; deep hits
-given extra overtones so that phone speakers play them.
+SOUND CLIPS AND VOICES (folder sounds). Changes made: trimmed, levelled, made mono, re-encoded; deep hits given extra
+overtones for phone speakers; some voice words also slowed or pitched for comedy.
+Licences: CC0 https://creativecommons.org/publicdomain/zero/1.0/   CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ : each voice file marked CC BY-SA, including our trimmed and
+altered version of it, is shared under that same licence.
 
 boom_1.mp3
-  "Cinematic Boom, Deep Synth Hit Stab" - DanJFilms - CC0
+  Cinematic Boom, Deep Synth Hit Stab - DanJFilms - CC0
   https://freesound.org/people/DanJFilms/sounds/845165/
 boom_2.mp3
-  "Deep Boom Hit" - Ontrar-dd - CC0
+  Deep Boom Hit - Ontrar-dd - CC0
   https://freesound.org/people/Ontrar-dd/sounds/882994/
 dun_1.mp3
-  "Dun Dun Duuun v.01.mp3" - divenorth - CC0
+  Dun Dun Duuun v.01.mp3 - divenorth - CC0
   https://freesound.org/people/divenorth/sounds/215558/
 dun_2.mp3
-  "Dun Dun Dun Timpani" - Qvantor - CC0
+  Dun Dun Dun Timpani - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/879277/
 sad_1.mp3
-  "Fail Sound (Wa-Wa-Wah, with Staccato)" - YoshikaMiyafuji - CC0
+  Fail Sound (Wa-Wa-Wah, with Staccato) - YoshikaMiyafuji - CC0
   https://freesound.org/people/YoshikaMiyafuji/sounds/835112/
 sad_2.mp3
-  "wah wah sad trombone.wav" - kirbydx - CC0
+  wah wah sad trombone.wav - kirbydx - CC0
   https://freesound.org/people/kirbydx/sounds/175409/
 rimshot_1.mp3
-  "Musical, Percussion, Drums, Ba-Dum-Tss" - Vein_Adams - CC0
+  Musical, Percussion, Drums, Ba-Dum-Tss - Vein_Adams - CC0
   https://freesound.org/people/Vein_Adams/sounds/713649/
 rimshot_2.mp3
-  "Joke Drums" - dilly_deelin - CC0
+  Joke Drums - dilly_deelin - CC0
   https://freesound.org/people/dilly_deelin/sounds/748181/
 scratch_1.mp3
-  "record_scratch.wav" - ludvique - CC0
+  record_scratch.wav - ludvique - CC0
   https://freesound.org/people/ludvique/sounds/71853/
 scratch_2.mp3
-  "record_scratch.wav" - simkiott - CC0
+  record_scratch.wav - simkiott - CC0
   https://freesound.org/people/simkiott/sounds/43404/
 crickets_1.mp3
-  "cricket.wav" - ceich93 - CC0
+  cricket.wav - ceich93 - CC0
   https://freesound.org/people/ceich93/sounds/263865/
 airhorn_1.mp3
-  "Airhorn" - jacksonacademyashmore - CC0
+  Airhorn - jacksonacademyashmore - CC0
   https://freesound.org/people/jacksonacademyashmore/sounds/414208/
 airhorn_2.mp3
-  "Industrial Air Horn" - mcpable - CC0
+  Industrial Air Horn - mcpable - CC0
   https://freesound.org/people/mcpable/sounds/131930/
 boing_1.mp3
-  "Boing 2" - magnuswaker - CC0
+  Boing 2 - magnuswaker - CC0
   https://freesound.org/people/magnuswaker/sounds/540790/
 boing_2.mp3
-  "Cartoon Boing.wav" - reelworldstudio - CC0
+  Cartoon Boing.wav - reelworldstudio - CC0
   https://freesound.org/people/reelworldstudio/sounds/161122/
 fart_1.mp3
-  "Nasty fart" - SamsterBirdies - CC0
+  Nasty fart - SamsterBirdies - CC0
   https://freesound.org/people/SamsterBirdies/sounds/645339/
 fart_2.mp3
-  "Fart #005" - bassimat - CC0
+  Fart #005 - bassimat - CC0
   https://freesound.org/people/bassimat/sounds/840755/
 scream_1.mp3
-  "Weirdo Scream.wav" - GreatNate98 - CC0
+  Weirdo Scream.wav - GreatNate98 - CC0
   https://freesound.org/people/GreatNate98/sounds/353086/
 scream_2.mp3
-  "Short male scream" - ihitokage - CC0
+  Short male scream - ihitokage - CC0
   https://freesound.org/people/ihitokage/sounds/823246/
 scream_3.mp3
-  "Short Scream" - riippumattog - CC0
+  Short Scream - riippumattog - CC0
   https://freesound.org/people/riippumattog/sounds/788867/
 gasp_1.mp3
-  "Crowd gasp.wav" - RadioCounseling - CC0
+  Crowd gasp.wav - RadioCounseling - CC0
   https://freesound.org/people/RadioCounseling/sounds/635110/
 gasp_2.mp3
-  "Shocked gasp.wav" - GentlemanWalrus - CC0
+  Shocked gasp.wav - GentlemanWalrus - CC0
   https://freesound.org/people/GentlemanWalrus/sounds/180005/
 laugh_1.mp3
-  "ShortStockLaughter2.wav" - ehohnke - CC0
+  ShortStockLaughter2.wav - ehohnke - CC0
   https://freesound.org/people/ehohnke/sounds/242244/
 laugh_2.mp3
-  "laghf.ogg" - behesht1 - CC0
+  laghf.ogg - behesht1 - CC0
   https://freesound.org/people/behesht1/sounds/381818/
 applause_1.mp3
-  "Voice_Crowd_Small_Expression_Applause_Cheer_Stereo" - Nox_Sound - CC0
+  Voice_Crowd_Small_Expression_Applause_Cheer_Stereo - Nox_Sound - CC0
   https://freesound.org/people/Nox_Sound/sounds/752709/
 applause_2.mp3
-  "Crowd.Yay.Applause.25ppl.Short.wav" - jessepash - CC0
+  Crowd.Yay.Applause.25ppl.Short.wav - jessepash - CC0
   https://freesound.org/people/jessepash/sounds/139972/
 aww_1.mp3
-  "aww.wav" - phmiller42 - CC0
+  aww.wav - phmiller42 - CC0
   https://freesound.org/people/phmiller42/sounds/124996/
 aww_2.mp3
-  "Voice_Crowd_Small_Expression_Awww_Stereo" - Nox_Sound - CC0
+  Voice_Crowd_Small_Expression_Awww_Stereo - Nox_Sound - CC0
   https://freesound.org/people/Nox_Sound/sounds/752706/
 bruh_1.mp3
-  "bruh.m4a" - ivar.nohre - CC0
+  bruh.m4a - ivar.nohre - CC0
   https://freesound.org/people/ivar.nohre/sounds/506582/
 bruh_2.mp3
-  "Bruh Sound Effect #1" - Autellaem - CC0
+  Bruh Sound Effect #1 - Autellaem - CC0
   https://freesound.org/people/Autellaem/sounds/534387/
 wow_1.mp3
-  "WOW male voice" - ahab2000 - CC0
+  WOW male voice - ahab2000 - CC0
   https://freesound.org/people/ahab2000/sounds/398933/
 wow_2.mp3
-  "Surprised - Wowahh" - Sadiquecat - CC0
+  Surprised - Wowahh - Sadiquecat - CC0
   https://freesound.org/people/Sadiquecat/sounds/801213/
 kaching_1.mp3
-  "Cash Register Purchase" - Zott820 - CC0
+  Cash Register Purchase - Zott820 - CC0
   https://freesound.org/people/Zott820/sounds/209578/
 kaching_2.mp3
-  "Purchase Ka-Ching" - Qvantor - CC0
+  Purchase Ka-Ching - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/878619/
 alarm_1.mp3
-  "SFX HIGH PITCH ALARM INCREASING FREQ 01.wav" - Oddworld - CC0
+  SFX HIGH PITCH ALARM INCREASING FREQ 01.wav - Oddworld - CC0
   https://freesound.org/people/Oddworld/sounds/125103/
 alarm_2.mp3
-  "House fire or burglar alarm with ending" - syntheffects - CC0
+  House fire or burglar alarm with ending - syntheffects - CC0
   https://freesound.org/people/syntheffects/sounds/563284/
 siren_1.mp3
-  "police2.wav" - guitarguy1985 - CC0
+  police2.wav - guitarguy1985 - CC0
   https://freesound.org/people/guitarguy1985/sounds/70938/
 siren_2.mp3
-  "Two-Tone Siren Hi-Lo" - Qvantor - CC0
+  Two-Tone Siren Hi-Lo - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/882917/
 slip_1.mp3
-  "FX swanee whistle down.wav" - v0idation - CC0
+  FX swanee whistle down.wav - v0idation - CC0
   https://freesound.org/people/v0idation/sounds/497093/
 slip_2.mp3
-  "classic dizzy take slide whistle.wav" - martian - CC0
+  classic dizzy take slide whistle.wav - martian - CC0
   https://freesound.org/people/martian/sounds/403002/
 pop_1.mp3
-  "S24-24 Comedy cartoon cork pop.wav" - craigsmith - CC0
+  S24-24 Comedy cartoon cork pop.wav - craigsmith - CC0
   https://freesound.org/people/craigsmith/sounds/676000/
 pop_2.mp3
-  "Cartoon Pop (Distorted)" - unfa - CC0
+  Cartoon Pop (Distorted) - unfa - CC0
   https://freesound.org/people/unfa/sounds/245646/
 whoosh_1.mp3
-  "Whoosh Fast Pass-By" - Qvantor - CC0
+  Whoosh Fast Pass-By - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/877978/
 whoosh_2.mp3
-  "quick woosh" - florianreichelt - CC0
+  quick woosh - florianreichelt - CC0
   https://freesound.org/people/florianreichelt/sounds/683101/
 glass_1.mp3
-  "Glass Break" - unfa - CC0
+  Glass Break - unfa - CC0
   https://freesound.org/people/unfa/sounds/221528/
 glass_2.mp3
-  "Hard Glass Break 3" - ElevatorFan2020 - CC0
+  Hard Glass Break 3 - ElevatorFan2020 - CC0
   https://freesound.org/people/ElevatorFan2020/sounds/861044/
 chew_1.mp3
-  "Chewing Crunch Cornflakes Knuspern Schnurpsen Eating Essen Munch" - Borgory - CC0
+  Chewing Crunch Cornflakes Knuspern Schnurpsen Eating Essen Munch - Borgory - CC0
   https://freesound.org/people/Borgory/sounds/548367/
 wrong_1.mp3
-  "Wrong Answer" - -Andreas - CC0
+  Wrong Answer - -Andreas - CC0
   https://freesound.org/people/-Andreas/sounds/648462/
 wrong_2.mp3
-  "Buzzer sounds (Wrong answer / Error)" - Breviceps - CC0
+  Buzzer sounds (Wrong answer / Error) - Breviceps - CC0
   https://freesound.org/people/Breviceps/sounds/493163/
 ding_1.mp3
-  "Correct.mp3" - LittleRainySeasons - CC0
+  Correct.mp3 - LittleRainySeasons - CC0
   https://freesound.org/people/LittleRainySeasons/sounds/335908/
 ding_2.mp3
-  "Correct Bell" - Fupicat - CC0
+  Correct Bell - Fupicat - CC0
   https://freesound.org/people/Fupicat/sounds/538147/
+ding_3.mp3
+  ding (comicbell) - synthesised for this game - CC0
 fail_1.mp3
-  "Fail Jingle Party Horn" - qubodup - CC0
+  Fail Jingle Party Horn - qubodup - CC0
   https://freesound.org/people/qubodup/sounds/825292/
 fail_2.mp3
-  "Cartoon Falling Whistle" - Qvantor - CC0
+  Cartoon Falling Whistle - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/882284/
 victory_1.mp3
-  "Ta-Da Fanfare" - Qvantor - CC0
+  Ta-Da Fanfare - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/878609/
 victory_2.mp3
-  "Game Success Fanfare Short" - el_boss - CC0
+  Game Success Fanfare Short - el_boss - CC0
   https://freesound.org/people/el_boss/sounds/677858/
 drumroll_1.mp3
-  "buzz roll.wav" - bigjoedrummer - CC0
+  buzz roll.wav - bigjoedrummer - CC0
   https://freesound.org/people/bigjoedrummer/sounds/77305/
 drumroll_2.mp3
-  "drum roll" - owowowwo - CC0
+  drum roll - owowowwo - CC0
   https://freesound.org/people/owowowwo/sounds/197763/
 suspense_1.mp3
-  "Suspense Sting Cellos" - Qvantor - CC0
+  Suspense Sting Cellos - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/879275/
 suspense_2.mp3
-  "Dramatic Reveal Rising Brass" - Qvantor - CC0
+  Dramatic Reveal Rising Brass - Qvantor - CC0
   https://freesound.org/people/Qvantor/sounds/879278/
+dhol_1.mp3
+  dhol (dhol1) - synthesised for this game - CC0
+dhol_2.mp3
+  dhol (dhol2) - synthesised for this game - CC0
+tabla_1.mp3
+  tabla (tabla1) - synthesised for this game, with CC0 tabla samples freesound 689550 (Shōtotsu) and 418377 (Ninad_P) - CC0
+tabla_2.mp3
+  tabla (tabla2) - synthesised for this game, with CC0 tabla samples freesound 689550 and 418377 - CC0
+shehnai_1.mp3
+  shehnai (shehnai1) - synthesised for this game - CC0
+shehnai_2.mp3
+  shehnai (shehnai2) - synthesised for this game - CC0
+hero_1.mp3
+  hero (hero1) - synthesised for this game, with CC0 mridangam phrase freesound 194579 (ajaysm) - CC0
+hero_2.mp3
+  hero (hero2) - synthesised for this game, with CC0 konnakol recording freesound 176275 (ajaysm) - CC0
+swag_1.mp3
+  swag (swag1) - synthesised for this game, with CC0 whip freesound 615761 (JayRom01) - CC0
+swag_2.mp3
+  swag (swag2) - synthesised for this game, with CC0 whip freesound 529925 (SciFiSounds) - CC0
+cooker_1.mp3
+  cooker (cooker1) - synthesised for this game, over CC0 pressure cooker freesound 383368 (eduardogon) - CC0
+cooker_2.mp3
+  cooker (cooker2) - synthesised for this game - CC0
+tata_1.mp3
+  tata (tata) - synthesised for this game - CC0
+tata_2.mp3
+  BEEP BEEP.mp3 - Anzbot - CC0
+  https://freesound.org/people/Anzbot/sounds/563346/
+arre_1.mp3
+  "अरे" said by Manjusha Gore (Lingua Libre / Wikimedia Commons) - Manjusha Gore - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1571_(mar)-Manjusha_Gore-%E0%A4%85%E0%A4%B0%E0%A5%87.wav
+arre_2.mp3
+  "अरे" said by Manjusha Gore (Lingua Libre / Wikimedia Commons) - Manjusha Gore - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1571_(mar)-Manjusha_Gore-%E0%A4%85%E0%A4%B0%E0%A5%87.wav
+arre_3.mp3
+  "అరెరే" said by V Bhavya (Lingua Libre / Wikimedia Commons) - V Bhavya - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q8097_(tel)-V_Bhavya-%E0%B0%85%E0%B0%B0%E0%B1%86%E0%B0%B0%E0%B1%87.wav
+wah_1.mp3
+  "वा" said by नंदिनी रानडे (Lingua Libre / Wikimedia Commons) - नंदिनी रानडे - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1571_(mar)-%E0%A4%A8%E0%A4%82%E0%A4%A6%E0%A4%BF%E0%A4%A8%E0%A5%80_%E0%A4%B0%E0%A4%BE%E0%A4%A8%E0%A4%A1%E0%A5%87-%E0%A4%B5%E0%A4%BE.wav
+wah_2.mp3
+  "मस्त" said by Manjusha Gore (Lingua Libre / Wikimedia Commons) - Manjusha Gore - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1571_(mar)-Manjusha_Gore-%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4.wav
+wah_3.mp3
+  "సూపర్" said by V Bhavya (Lingua Libre / Wikimedia Commons) - V Bhavya - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q8097_(tel)-V_Bhavya-%E0%B0%B8%E0%B1%82%E0%B0%AA%E0%B0%B0%E0%B1%8D.wav
+accha_1.mp3
+  "अच्छा" said by AryamanA (Lingua Libre / Wikimedia Commons) - AryamanA - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1568_(hin)-AryamanA-%E0%A4%85%E0%A4%9A%E0%A5%8D%E0%A4%9B%E0%A4%BE.wav
+accha_2.mp3
+  "अच्छा" said by EditorFX (Lingua Libre / Wikimedia Commons) - EditorFX - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q1568_(hin)-EditorFX-%E0%A4%85%E0%A4%9A%E0%A5%8D%E0%A4%9B%E0%A4%BE.wav
+accha_3.mp3
+  "अच्छा" said by Goutam1962 (Lingua Libre / Wikimedia Commons) - Goutam1962 - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q1568_(hin)-Goutam1962-%E0%A4%85%E0%A4%9A%E0%A5%8D%E0%A4%9B%E0%A4%BE.wav
+chalo_1.mp3
+  "চলো" said by Titodutta (Lingua Libre / Wikimedia Commons) - Titodutta - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q9610_(ben)-Titodutta-%E0%A6%9A%E0%A6%B2%E0%A7%8B.wav
+chalo_2.mp3
+  "চলো" said by Titodutta (Lingua Libre / Wikimedia Commons) - Titodutta - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q9610_(ben)-Titodutta-%E0%A6%9A%E0%A6%B2%E0%A7%8B.wav
+ayyo_1.mp3
+  "అయ్యో" said by V Bhavya (Lingua Libre / Wikimedia Commons) - V Bhavya - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q8097_(tel)-V_Bhavya-%E0%B0%85%E0%B0%AF%E0%B1%8D%E0%B0%AF%E0%B1%8B.wav
+ayyo_2.mp3
+  "അയ്യോ" said by Vis M (Lingua Libre / Wikimedia Commons) - Vis M - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q36236_(mal)-Vis_M-%E0%B4%85%E0%B4%AF%E0%B5%8D%E0%B4%AF%E0%B5%8B.wav
+ayyo_3.mp3
+  "ஐயோ" said by Sriveenkat (Lingua Libre / Wikimedia Commons) - Sriveenkat - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q5885_(tam)-Sriveenkat-%E0%AE%90%E0%AE%AF%E0%AF%8B.wav
+ayyo_4.mp3
+  "అయ్యో" said by V Bhavya (Lingua Libre / Wikimedia Commons) - V Bhavya - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q8097_(tel)-V_Bhavya-%E0%B0%85%E0%B0%AF%E0%B1%8D%E0%B0%AF%E0%B1%8B.wav
+kya_1.mp3
+  "क्या" said by AryamanA (Lingua Libre / Wikimedia Commons) - AryamanA - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1568_(hin)-AryamanA-%E0%A4%95%E0%A5%8D%E0%A4%AF%E0%A4%BE.wav
+kya_2.mp3
+  "क्या" said by EditorFX (Lingua Libre / Wikimedia Commons) - EditorFX - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q1568_(hin)-EditorFX-%E0%A4%95%E0%A5%8D%E0%A4%AF%E0%A4%BE.wav
+bas_1.mp3
+  "बस" said by JayashreeVI (Lingua Libre / Wikimedia Commons) - JayashreeVI - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1571_(mar)-JayashreeVI-%E0%A4%AC%E0%A4%B8.wav
+chhee_1.mp3
+  "छी" said by नंदिनी रानडे (Lingua Libre / Wikimedia Commons) - नंदिनी रानडे - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q1571_(mar)-%E0%A4%A8%E0%A4%82%E0%A4%A6%E0%A4%BF%E0%A4%A8%E0%A5%80_%E0%A4%B0%E0%A4%BE%E0%A4%A8%E0%A4%A1%E0%A5%87-%E0%A4%9B%E0%A5%80.wav
+enna_1.mp3
+  "என்ன" said by StarlitNocturne (Lingua Libre / Wikimedia Commons) - StarlitNocturne - CC BY 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q5885_(tam)-StarlitNocturne-%E0%AE%8E%E0%AE%A9%E0%AF%8D%E0%AE%A9.wav
+enna_2.mp3
+  "என்ன" said by Sriveenkat (Lingua Libre / Wikimedia Commons) - Sriveenkat - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q5885_(tam)-Sriveenkat-%E0%AE%8E%E0%AE%A9%E0%AF%8D%E0%AE%A9.wav
+enna_3.mp3
+  "എന്താ" said by BhagyaMohan (Lingua Libre / Wikimedia Commons) - BhagyaMohan - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q36236_(mal)-BhagyaMohan-%E0%B4%8E%E0%B4%A8%E0%B5%8D%E0%B4%A4%E0%B4%BE.wav
+adipoli_1.mp3
+  "അടിപൊളി" said by Netha Hussain (Lingua Libre / Wikimedia Commons) - Netha Hussain - CC0
+  https://commons.wikimedia.org/wiki/File:LL-Q36236_(mal)-Netha_Hussain-%E0%B4%85%E0%B4%9F%E0%B4%BF%E0%B4%AA%E0%B5%8A%E0%B4%B3%E0%B4%BF.wav
+adipoli_2.mp3
+  "അടിപൊളി" said by Vis M (Lingua Libre / Wikimedia Commons) - Vis M - CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:LL-Q36236_(mal)-Vis_M-%E0%B4%85%E0%B4%9F%E0%B4%BF%E0%B4%AA%E0%B5%8A%E0%B4%B3%E0%B4%BF.wav
+
+PARTY SONGS (DJ Night and Club Night in the Indoor Stadium, files sounds/club_*.mp3)
+Changes made to all: a part of the song was cut out, made mono, levelled, faded and re-encoded.
+The drum loop was also repeated to make it longer; that new version is shared under CC BY-SA 3.0 too.
+
+club_werq.mp3
+  "Werq" - Kevin MacLeod (incompetech.com) - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800005
+club_edm.mp3
+  "EDM Detection Mode" - Kevin MacLeod (incompetech.com) - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500026
+club_house.mp3
+  "House Music Instrumental" - Antti Luode - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://commons.wikimedia.org/wiki/File:House_Music_Instrumental_(Antti_Luode).mp3
+club_trap.mp3
+  "[FREE] TRAP Type Beat - Dark Time" - tenxsound - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://freesound.org/people/tenxsound/sounds/703568/
+club_dhol.mp3
+  "Dhol Bounce 3" - Johnnydhol - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://freesound.org/people/Johnnydhol/sounds/169109/
+club_kuthu.mp3
+  "Tamil Folk Drum beats (thappu / parai)" - Sudharsun Jayaraj - CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+  https://commons.wikimedia.org/wiki/File:Tamil_Folk_Drum_beats.WAV

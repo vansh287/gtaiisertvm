@@ -105,6 +105,7 @@ export function createHeat(G, kit) {
   // o: x, z, radius, cctv, alarm, why, indoor witnesses are handled by the room itself
   function crime(kind, n = 1, o = {}) {
     const x = o.x ?? P.pos.x, z = o.z ?? P.pos.z, q = { kind, n, t: 0, why: o.why, report: false };
+    if ((o.alarm || o.cctv) && !P.inside) G.people?.alarm?.(x, z, o.radius || 22, kind === 'assault' ? 'fight' : kind, 'player'); // bystanders react even when the camera or the siren reports it
     if (o.alarm) return apply(n, o.why || 'The alarm is ringing.');
     if (!P.inside && units.some(u => u.on && sees(u))) return apply(n, o.why || 'A guard saw that.');
     if (o.cctv) { pend.push({ ...q, t: 2, why: 'It is on CCTV.' }); return; }

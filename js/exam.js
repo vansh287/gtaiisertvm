@@ -95,7 +95,7 @@ export function createExam(F) {
     const peeking = S.phase === 'play' && (held || G.debug.keys.has('KeyE'));
     let pose = 'idle', sp = 0;
     if (S.phase === 'play') {
-      S.t -= dt; S.mt -= dt;
+      S.t -= dt; S.mt -= dt; if (S.t < 6 && S.t + dt >= 6) G.audio.meme?.('cooker', { vol: .7 });
       if (S.mode === 'walk') {
         const w = WALK[S.wp], x = room.ox + w[0], z = room.oz + w[1], d = Math.hypot(x - S.x, z - S.z);
         if (d < .15) S.wp = (S.wp + 1) % WALK.length; else { sp = S.R.v; const k = Math.min(d, sp * dt) / d; S.x += (x - S.x) * k; S.z += (z - S.z) * k; turn(x, z, dt); pose = 'walk'; }
