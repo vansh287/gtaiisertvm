@@ -32,7 +32,7 @@ const KEYS = { ArrowLeft: 0, KeyA: 0, ArrowDown: 1, KeyS: 1, ArrowUp: 2, KeyW: 2
 const CSS = `.cl-menu{position:absolute;right:calc(8px + var(--sar));top:calc(48px + var(--sat));display:grid;grid-template-columns:1fr 1fr;gap:5px;width:236px}.cl-menu .fun-btn{padding:4px 8px;font-size:12px;min-height:34px;background:#1c1533e0;border-color:#b08cff99}.cl-menu.off{display:none!important}body.fun-club .sk-btns{max-width:200px}body.fun-club .sk-btns .fun-btn{min-width:92px}
 .cl-now{position:absolute;left:50%;bottom:calc(14px + var(--sab));transform:translateX(-50%);max-width:min(430px,46vw);background:#0b0816e6;border:1px solid #5ef2ff99;border-radius:10px;padding:6px 12px;text-align:center;font-size:12px;color:#d9fbff}.cl-now b{display:block;font-size:14px;color:#fff}
 .cl-lane{position:absolute;pointer-events:auto;touch-action:none;border-radius:12px;background:#0b0816b8;border:1px solid #b08cff77;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sab));width:min(360px,94vw);height:min(330px,40vh)}
-@media (orientation:landscape){.cl-lane{left:auto;transform:none;right:calc(10px + var(--sar));width:min(340px,34vw);height:min(420px,calc(100vh - 66px))}}
+@media (orientation:landscape){.cl-lane{left:auto;transform:none;right:calc(10px + var(--sar));width:min(340px,34vw);height:min(420px,calc(100vh - 104px))}}
 .cl-dj{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sab));width:min(620px,96vw);display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:end;pointer-events:auto}
 .cl-fader{position:relative;height:min(210px,46vh);border-radius:12px;background:#0b0816e0;border:1px solid #b08cff77;touch-action:none;cursor:ns-resize}.cl-fader i{position:absolute;left:8px;right:8px;height:22px;margin-bottom:-11px;border-radius:6px;background:#f6e7c8;box-shadow:0 2px 6px #000}.cl-fader u{position:absolute;left:2px;right:2px;height:4px;margin-bottom:-2px;background:#2ee6a6;border-radius:2px}.cl-fader span{position:absolute;left:0;right:0;top:4px;text-align:center;font:800 11px system-ui;color:#d9fbff;pointer-events:none}
 .cl-mid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cl-mid .fun-btn{min-height:46px;touch-action:manipulation;background:#2b1d55}.cl-mid .fun-btn.main{background:#c2261d;border-color:#ffd27a;font-size:18px}
@@ -94,8 +94,8 @@ export function createClub(F) {
       S.lamps = [[r.ox, r.y + 5, r.oz - 9, 30, 16], [r.ox, r.y + 4.5, r.oz - 2, 22, 15]]; r.lights = S.lamps;
     }
     const club = style === 'club';
-    if (hemi) { hemi.intensity = club ? .34 : .62; hemi.color.set(club ? '#6a5cff' : '#ffd9ae'); hemi.groundColor.set(club ? '#220a33' : '#4a2c20'); }
-    G.scene.environmentIntensity = club ? .06 : .13; if (G.scene.fog) { G.scene.fog.density = club ? .017 : .007; G.scene.fog.color.set(club ? '#150a2e' : '#1d1018'); }
+    if (hemi) { hemi.intensity = club ? .55 : .7; hemi.color.set(club ? '#6a5cff' : '#ffd9ae'); hemi.groundColor.set(club ? '#220a33' : '#4a2c20'); }
+    G.scene.environmentIntensity = club ? .1 : .15; if (G.scene.fog) { G.scene.fog.density = club ? .017 : .007; G.scene.fog.color.set(club ? '#150a2e' : '#1d1018'); }
     for (const [mat, c] of S.was.lit) mat.color.copy(c).multiplyScalar(club ? .16 : .34);
     lamps(true);
   }
@@ -210,7 +210,7 @@ export function createClub(F) {
   }
   function hero() { if (S.slow > 0) return; S.slow = 3.2; S.shot = false; S.move = 'freeze'; S.moveT = 3.2; menu.classList.add('off'); K.btns.classList.add('off'); G.audio.meme?.('wow'); }
   function snap() {
-    S.shot = true; let url = ''; try { G.renderer.render(G.scene, G.camera); url = G.renderer.domElement.toDataURL('image/jpeg', .86); } catch { }
+    S.shot = true; let url = ''; const hemi = S.was?.hemi, was = hemi?.intensity; if (hemi) { hemi.intensity = 2.1; hemi.color.set('#fff2e6'); } try { G.renderer.render(G.scene, G.camera); url = G.renderer.domElement.toDataURL('image/jpeg', .86); } catch { } if (hemi) { hemi.intensity = was; hemi.color.set(S.style === 'club' ? '#6a5cff' : '#ffd9ae'); }
     F.showCard('Hero pose', url ? 'For the family group. Or never.' : 'The camera was shy this time.', [['Back to the party', null]]);
     const c = F.hud.querySelector('.fun-card>div'); if (c && url) { const i = el('img', 'cl-photo'); i.src = url; i.alt = 'Your hero pose'; c.insertBefore(i, c.querySelector('button')); const a = el('a', 'fun-btn', null, 'Save photo'); a.href = url; a.download = 'hero-pose.jpg'; a.style.textDecoration = 'none'; c.appendChild(a); S.photo = url.length; }
   }
@@ -229,6 +229,7 @@ export function createClub(F) {
       const put = at => { let l = R() * 4 | 0; if (l === last && ++run > 1) l = (l + 1 + (R() * 3 | 0)) % 4; if (l !== last) run = 0; last = l; notes.push({ b: at, l, v: 0 }); };
       if ((lv === 1 || duel) && R() < .22 && b > b0) continue; put(b); if (lv === 2 && !duel && R() < .3) put(b + .5);
     }
+    if (!duel) btn(menu, 'Back to the party', () => party());
     const B = S.B = { r, per, b0, b1, notes, i: 0, ri: 0, score: 0, combo: 0, best: 0, rs: 0, rc: 0, n: [0, 0, 0], say: '', sayT: 0, done: 0, rMove: 'two', rT: 0, mT: 0, sent: 0, end: null, theirs: null, from: r.from * 240 / s.bpm, at: opt.at ?? null };
     const look = duel ? LOOKS[duel.foe.look] || LOOKS[0] : [r.role, r.seed], h = K.man(look[0], look[1]); h.group.userData.near = false; h.group.traverse(o => { if (o.isMesh) o.castShadow = false; });
     S.rival = dancer(h, ...W(1.05, -3), 0); B.name = duel ? duel.foe.name : r.n; K.untag(); K.tag(h, B.name);
@@ -249,7 +250,7 @@ export function createClub(F) {
   function stepBattle(dt) {
     const B = S.B, D = S.duel, t = clock, bt = beat();
     // against a friend both phones follow the shared clock: `at` is when the first bar of the battle begins
-    if (D) { if (B.at === null) return void (on && seek(B.from - 4 * B.per)); const want = B.from - (B.at - D.now()); if (Math.abs(want - t) > .14 && !document.hidden && want > 0) seek(want); }
+    if (D) { if (B.at === null) return void (on && seek(B.from - 4 * B.per)); const want = B.from - (B.at - D.now()); if (Math.abs(want - t) > .09 && !document.hidden && want > 0) seek(want); }
     while (B.i < B.notes.length && (B.notes[B.i].v || t - B.notes[B.i].b * B.per > .18)) { const n = B.notes[B.i++]; if (!n.v) judge(3, n); }
     if (!D) while (B.ri < B.notes.length && t >= B.notes[B.ri].b * B.per) { const n = B.notes[B.ri++], x = Math.random(); if (x < B.r.p + B.r.g) { B.rc++; B.rs += Math.round((x < B.r.p ? 100 : 60) * (1 + Math.min(B.rc, 30) / 30)); S.rival.move = LANE[n.l][0]; } else { B.rc = 0; S.rival.move = 'stumble'; } }
     if ((B.mT -= dt) <= 0 && !B.done) S.move = 'two';
@@ -300,7 +301,7 @@ export function createClub(F) {
   function desk() {
     S.mode = 'dj'; clearUI(); show(now, false); K.tip(''); place(true); S.move = 'deck';
     const s = song('edm'), J = S.J = { a: .3, b: .3, ta: .3, meter: 45, n: 0, hits: 0, rolled: false, horn: false, scr: 0, lastPad: -9, drops: [96, 128, 160], fired: 0, done: 0, note: 0 };
-    load('edm', 64 * 60 / s.bpm, false); txt(nowB, '\u266A Now playing: ' + s.t); txt(nowS, `${s.by} \u00b7 ${s.lic}`); show(now, true); nowT = 3.5;
+    btn(menu, 'Back to the party', () => party()); load('edm', 64 * 60 / s.bpm, false); txt(nowB, '\u266A Now playing: ' + s.t); txt(nowS, `${s.by} \u00b7 ${s.lic}`); show(now, true); nowT = 3.5;
     const d = S.desk = el('div', 'cl-dj', K.root);
     const fader = (name, key) => { const f = el('div', 'cl-fader'), cap = el('span', '', f, name), mark = el('u', '', f), knob = el('i', '', f); let id = null; const at = e => { const q = f.getBoundingClientRect(); J[key] = clamp(1 - (e.clientY - q.top - 18) / (q.height - 30), 0, 1); };
       f.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; try { f.setPointerCapture(id); } catch { } at(e); }); f.addEventListener('pointermove', e => { if (e.pointerId === id) at(e); }); for (const n of ['pointerup', 'pointercancel']) f.addEventListener(n, () => id = null); f.setAttribute('aria-label', name + ' fader'); J['k' + key] = knob; J['m' + key] = mark; return f; };
@@ -411,7 +412,7 @@ export function createClub(F) {
   function camera() {
     const r = S.room, tall = innerHeight > innerWidth, at = (x, y, z, tx, ty, tz, rate, fov) => K.cam(r.ox + x, r.y + y, r.oz + z, r.ox + tx, r.y + ty, r.oz + tz, rate, fov);
     const sway = calm ? 0 : Math.sin(S.t * .21) * .5;
-    if (S.mode === 'battle' || S.mode === 'result' && S.B) { const ph = S.B?.done ? Math.min(1, S.B.done / 2.5) : 0; if (tall) at(sway * .4, 2.5, 2.9 - ph, 0, .35, -3.4, 4, 64); else at(1 + sway * .4 - ph, 1.9, 1.7 - ph * .5, .95 * (1 - ph), .85, -3.4, 4, 55); }
+    if (S.mode === 'battle' || S.mode === 'result' && S.B) { const ph = S.B?.done ? Math.min(1, S.B.done / 2.5) : 0; if (tall) at(sway * .3, 2.15, 1.25 - ph * .6, 0, .5, -3.2, 4, 62); else at(1 + sway * .4 - ph, 1.9, 1.7 - ph * .5, .95 * (1 - ph), .85, -3.4, 4, 55); }
     else if (S.mode === 'dj') at(sway, 3.1, tall ? -5.2 : -6, 0, tall ? .7 : 1.05, -11.4, 3, tall ? 68 : 54);
     else if (S.slow > 0) { const a = (3.2 - S.slow) * .45 - .6; at(S.x + Math.sin(a) * 2.5, .75, S.z - Math.cos(a) * 2.5, S.x, 1.15, S.z, 6, tall ? 62 : 50); }
     else if (S.intro > 0) { const k = Math.max(0, S.intro) / 3; at(k * 6, 2.9 + k * 2.4, 4 + k * 3, 0, 1.3 + k, -8, 3, tall ? 72 : 60); }
