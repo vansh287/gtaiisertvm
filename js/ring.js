@@ -167,7 +167,7 @@ export function createRing(G) {
     const L = live, p = PROFS[L.i]; card.classList.remove('intro'); closeCard(); L.state = 'on'; flash('FIGHT!', .7); G.audio.bell?.(1); cheer();
     const t = { h: L.h, bout: { name: NAMES[L.i], s: { ...p.s, downs: 99 } } }; L.f = G.fight.brawl.start(t, true); L.hp = L.f.hp; L.f.tm = .9; L.back = 1.4; L.next = 6; L.drip = 3; L.blink = 2; L.seenPunch = false;
   }
-  function win() { const L = live; L.state = 'ko'; L.won = true; L.f.hp = 0; const h = L.h; if (!h.down) { const dx = h.group.position.x - P.pos.x, dz = h.group.position.z - P.pos.z, d = Math.hypot(dx, dz) || 1; h.knock(dx / d * 2.4, 2.4, dz / d * 2.4, undefined, 3); } finish(); }
+  function win() { const L = live; G.audio.meme?.('hero', { every: 20 }); L.state = 'ko'; L.won = true; L.f.hp = 0; const h = L.h; if (!h.down) { const dx = h.group.position.x - P.pos.x, dz = h.group.position.z - P.pos.z, d = Math.hypot(dx, dz) || 1; h.knock(dx / d * 2.4, 2.4, dz / d * 2.4, undefined, 3); } finish(); }
   function lose() { const L = live; if (!L || L.mode !== 'fight' || L.state !== 'on') return; L.state = 'ko'; L.won = false; if (!P.human.down) { const q = L.h.group.position, dx = P.pos.x - q.x, dz = P.pos.z - q.z, d = Math.hypot(dx, dz) || 1; G.fight.brawl.hp = 0; P.human.knock(dx / d * 2.4, 2.4, dz / d * 2.4, undefined, 3); } finish(); }
   function finish() {
     const L = live; L.after = 1.5; show(comboEl, false); cheer(3); G.audio.bell?.(3);

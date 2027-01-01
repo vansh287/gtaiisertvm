@@ -124,7 +124,7 @@ export function createUI(G) {
 
   /* ---------- touch ---------- */
   const touch = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, held: new Set(), sprint: false };
-  let useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
+  let stealBtn = null, stealT = '', useBtn = null, rideBtns = [], footBtns = [], lastRiding = null;
   if (G.isTouch) {
     const layer = el('div', 'touch', hud);
     const look = el('div', 'look', layer);
@@ -162,6 +162,7 @@ export function createUI(G) {
     };
     footBtns = [key('punch', 'PUNCH', 'Punch'), key('jump', 'JUMP', 'Jump'), key('block', 'BLOCK', 'Hold to block')];
     rideBtns = [key('brake', 'BRAKE', 'Brake'), key('horn', 'HORN', 'Horn'), key('ride', 'GET OFF', 'Get off the vehicle')];
+    stealBtn = key('steal', 'STEAL', 'Stop the nearest car and take it'); show(stealBtn, false);
     useBtn = key('use', 'USE', 'Use, talk, enter or ride'); show(useBtn, false);
     layer.addEventListener('contextmenu', e => e.preventDefault());
     el('div', 'rotate', layer, 'Rotate your phone to landscape, bhai.');
@@ -588,7 +589,7 @@ export function createUI(G) {
       const answer = k => {
         if (answered) return;
         answered = true; clearInterval(iv);
-        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : 'wrong', { vol: .8 });
+        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : Math.random() < .4 ? 'kya' : 'wrong', { vol: .8 });
         if (ok) right++;
         buttons.forEach((b, j) => { b.disabled = true; if (j === item.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
         burn.textContent = (k < 0 ? 'Time up. ' : ok ? 'Correct. ' : 'Wrong. ') + (item.burn || '');
@@ -661,6 +662,7 @@ export function createUI(G) {
     subT = setTimeout(() => show(sub, false), secs * 1000);
   }
   // on phones one button changes with what is in front of you
+  function steal(t) { if (!stealBtn || t === stealT) return; stealT = t; stealBtn.textContent = t; show(stealBtn, !!t); }
   function prompt(text) { if (useBtn) { const riding = !!G.player?.vehicle, w = text && !riding ? text.split(' ')[0].toUpperCase() : ''; setText(useBtn, w === 'GO' ? 'GO' : w === 'GET' ? 'OFF' : w); show(useBtn, !!w); if (riding) text = null; } setText(promptEl, text || ''); if (isOpen(promptEl) !== !!text) show(promptEl, !!text); }
   function mission(title, obj) {
     if (!title && !obj) return show(objective, false);
@@ -668,7 +670,7 @@ export function createUI(G) {
   }
   function timer(secs) {
     if (secs == null) { if (isOpen(timerEl)) show(timerEl, false); return; }
-    const s = Math.max(0, Math.ceil(secs));
+    const s = Math.max(0, Math.ceil(secs)); if (s === 10 && cache.get('secs') > 10) G.audio.meme?.('cooker', { vol: .7, every: 20 }); cache.set('secs', s);
     setText(timerEl, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     if (!isOpen(timerEl)) show(timerEl, true);
     if (timerEl.classList.contains('low') !== s <= 15) timerEl.classList.toggle('low', s <= 15);
@@ -716,14 +718,14 @@ export function createUI(G) {
   // comic word that jumps out of a hit
   function pop(text, at, big) {
     const v = at.clone().project(G.camera); if (v.z > 1) return;
-    const e = el('div', 'pow' + (big ? ' big' : ''), hud, text); e.style.left = Math.min(88, Math.max(12, (v.x + 1) * 50)) + '%'; e.style.top = Math.min(80, Math.max(14, (1 - v.y) * 50 - 7)) + '%'; e.style.setProperty('--r', (Math.random() * 20 - 10 | 0) + 'deg');
+    const e = el('div', 'pow' + (big ? ' big' : ''), hud, text); const wide = innerWidth; if (e.offsetWidth * 1.2 > wide) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * wide / (e.offsetWidth * 1.25)) + 'px'; const half = e.offsetWidth * .59 + 4; e.style.left = Math.max(half, Math.min(wide - half, (v.x + 1) / 2 * wide)) + 'px'; e.style.top = Math.min(80, Math.max(14, (1 - v.y) * 50 - 7)) + '%'; e.style.setProperty('--r', (Math.random() * 20 - 10 | 0) + 'deg');
     setTimeout(() => e.remove(), big ? 1000 : 600);
   }
 
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
-    lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && (panelEl.dataset.which === 'online' || panelEl.dataset.which === 'friend') && ptitle.textContent !== 'CONNECTING') panel(panelEl.dataset.which); gotFriend(); }); if (invite()) setTimeout(() => { if (!playing) panel('friend'); }, 400); },
-    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip say-btn hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && (panelEl.dataset.which === 'online' || panelEl.dataset.which === 'friend') && ptitle.textContent !== 'CONNECTING') panel(panelEl.dataset.which); gotFriend(); }); if (invite()) setTimeout(() => { if (!playing) panel('friend'); }, 400); },
+    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, steal, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading, district,
     get waypoint() { return waypoint; }, get targets() { return targets; },
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },

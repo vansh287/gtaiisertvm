@@ -35,7 +35,7 @@ export function createBrawl(G, K) { // K: helpers shared with combat.js
   api.hurt = (k, dx, dz, dmg = HURT[k] || 9) => {
     const me = player.human; if (me.down || player.vehicle) return null; if (G.ring?.dodging) { G.ui.pop('DODGED!', me.head.getWorldPosition(K.v)); return 'miss'; } calm = 0; const front = Math.abs(wrap(Math.atan2(-dx, -dz) - player.heading)) < 1.5; me.head.getWorldPosition(K.v);
     if (api.blocking && front) {
-      if (time - since < .28) { K.pop('parry', K.v, true); K.fx.stars(me, .5); G.audio.knock?.(1); K.api.stop = .07; return 'parry'; }
+      if (time - since < .28) { K.pop('parry', K.v, true); G.audio.meme?.('bas', { chance: .5, every: 25 }); K.fx.stars(me, .5); G.audio.knock?.(1); K.api.stop = .07; return 'parry'; }
       wear += dmg; if (wear < 62) { api.hp -= dmg * .1; me.flinch(dx, dz, .22); K.api.back = [dx * 1.5, dz * 1.5]; K.pop('block', K.v); G.audio.knock?.(.7); K.api.shake = Math.max(K.api.shake, .25); K.buzz(12); return 'block'; }
       wear = 0; held = false; K.pop('broken', K.v, true);
     }
