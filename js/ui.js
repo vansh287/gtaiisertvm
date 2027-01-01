@@ -439,6 +439,7 @@ export function createUI(G) {
     feed.textContent = '';
     btn(feed, 'Campus sports', () => { show(phoneEl, false); G.fun.sports(); }, 'btn big');
     btn(feed, 'Quick Fun', () => { show(phoneEl, false); G.quick.menu(); }, 'btn big');
+    btn(feed, 'Party night: Indoor Stadium', () => { show(phoneEl, false); G.fun.start('club'); }, 'btn big');
     btn(feed, 'Crime (fictional)', () => { show(phoneEl, false); G.heist.menu(); }, 'btn big');
     btn(feed, 'Radio: next station', () => toast('Radio: ' + G.audio.radio(true)), 'btn'); btn(feed, 'Music', () => { show(phoneEl, false); panel('music'); }, 'btn');
     const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
