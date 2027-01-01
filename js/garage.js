@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvas, tex, rng } from './tex.js';
 
-await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=81897e15'; s.onload = s.onerror = done; document.head.appendChild(s); });
+await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=23f44835'; s.onload = s.onerror = done; document.head.appendChild(s); });
 // if the shapes cannot be fetched or unpacked (a very old browser), vehicles.js draws its own simple ones instead
 let HEAD = {}, BIN = null;
 try {
@@ -12,7 +12,7 @@ try {
   HEAD = P.h; P.b = '';
 } catch (e) { console.warn('vehicle shapes not loaded', e); }
 
-const COLOR = { auto: '#f2b40c', hatch: '#b8241f', saloon: '#f1eee4', jeep: '#3f5c3a', bike: '#8d1420', cycle: '#175a3a', bus: '#b3221c' };
+const COLOR = { auto: '#f2b40c', hatch: '#b8241f', saloon: '#f0b81a', jeep: '#3f5c3a', bike: '#8d1420', cycle: '#175a3a', bus: '#b3221c' };
 
 /* ---------- one picture for every painted word, tread, weave and number plate ---------- */
 let ATLAS = null, BUMP = null;
@@ -63,7 +63,7 @@ function bump() { // the raised weave, ribs and tread, taken from the same pictu
 /* ---------- materials ---------- */
 const SKY = { value: 1 }, low = () => globalThis.G?.quality === 'low' || globalThis.G?.lite;
 const VERT = `#include <common>
-attribute vec4 mm; varying vec4 vMm; uniform float uSteer, uFork, uCrank; uniform vec3 uPivot, uFPivot, uFAxis, uBB;
+attribute vec4 mm; varying vec4 vMm; uniform float uSteer, uFork, uCrank, uNoSign; uniform vec3 uPivot, uFPivot, uFAxis, uBB;
 vec3 mmRot(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1. - cos(a)); }`;
 const REFLECT = `{ vec3 wn = inverseTransformDirection(normal, viewMatrix), wv = inverseTransformDirection(normalize(vViewPosition), viewMatrix), rf = reflect(-wv, wn);
   float fr = .045 + .955 * pow(1. - saturate(dot(wn, wv)), 5.), gl = 1. - roughnessFactor; gl *= gl;
@@ -79,7 +79,7 @@ vMm = mm; int mmId = int(mm.w * 255. + .5); vec3 mmAxis = vec3(0., .4078, .9131)
 if (mmId == 5) objectNormal = mmRot(objectNormal, mmAxis, uSteer); if (mmId == 7) objectNormal = mmRot(objectNormal, uFAxis, uFork); if (mmId == 9) objectNormal = mmRot(objectNormal, vec3(1., 0., 0.), uCrank);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 if (mmId == 5) transformed = uPivot + mmRot(transformed - uPivot, mmAxis, uSteer); if (mmId == 7) transformed = uFPivot + mmRot(transformed - uFPivot, uFAxis, uFork);
-if (mmId == 9) transformed = uBB + mmRot(transformed - uBB, vec3(1., 0., 0.), uCrank); if (mmId > 9) transformed.yz += (mmId == 10 ? .17 : -.17) * vec2(cos(uCrank) - 1., sin(uCrank));`);
+if (mmId == 9) transformed = uBB + mmRot(transformed - uBB, vec3(1., 0., 0.), uCrank); if (mmId == 8 && uNoSign > .5) transformed = vec3(0.); if (mmId > 9 && mmId < 12) transformed.yz += (mmId == 10 ? .17 : -.17) * vec2(cos(uCrank) - 1., sin(uCrank));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMm; uniform vec3 uPaint; uniform vec4 uLamp; uniform float uDial, uSky;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor *= vColor; diffuseColor.rgb *= mix(vec3(1.), uPaint, vMm.z);' + (glass ? '' : '\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.03, .027, .025);'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gl_FrontFacing ? vMm.x : .95;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gl_FrontFacing ? vMm.y : 0.;')
@@ -93,7 +93,7 @@ ${REFLECT}${glass ? 'totalEmissiveRadiance += sky * uSky * (.08 + fr * .9); diff
 }
 function uniforms(color, P) {
   const v = a => new THREE.Vector3(...(a || [0, 0, 0]));
-  return { uPaint: { value: new THREE.Color(color) }, uLamp: { value: new THREE.Vector4() }, uDial: { value: 0 }, uSteer: { value: 0 }, uFork: { value: 0 }, uCrank: { value: 0 }, uBB: { value: v(P.crank) }, uPivot: { value: v(P.wheel) }, uFPivot: { value: v(P.fork) }, uFAxis: { value: v(P.forkaxis || [0, 1, 0]).normalize() } };
+  return { uPaint: { value: new THREE.Color(color) }, uLamp: { value: new THREE.Vector4() }, uDial: { value: 0 }, uSteer: { value: 0 }, uFork: { value: 0 }, uCrank: { value: 0 }, uNoSign: { value: 0 }, uBB: { value: v(P.crank) }, uPivot: { value: v(P.wheel) }, uFPivot: { value: v(P.fork) }, uFAxis: { value: v(P.forkaxis || [0, 1, 0]).normalize() } };
 }
 function solid(U) {
   const o = { vertexColors: true, map: atlas(), side: THREE.DoubleSide, roughness: 1, metalness: 1 };
@@ -126,6 +126,7 @@ function mesh(g, m, cast = true) { const o = new THREE.Mesh(g, [m]); o.castShado
 
 export function build(kind, color) {
   const S = shapes(kind), d = S.d, U = uniforms(color || COLOR[kind], d.pivot), mat = solid(U), two = kind === 'bike' || kind === 'cycle';
+  U.uNoSign.value = color && color !== COLOR[kind] ? 1 : 0;     // a taxi painted another colour has no taxi sign
   const g = new THREE.Group(), near = new THREE.Group(), body = new THREE.Group(); near.add(body);
   const shell = mesh(S.body, mat); body.add(shell);
   if (S.glass) { const o = mesh(S.glass, glassMat(), false); o.renderOrder = 2; body.add(o); }
@@ -139,7 +140,8 @@ export function build(kind, color) {
   if (!two) {
     im = new THREE.InstancedMesh(S.wheel, wheelMat(), hubs.length); im.castShadow = im.receiveShadow = true; near.add(im);
     const o = new THREE.Object3D(); o.rotation.order = 'YXZ';
-    sync = () => { for (let i = 0; i < hubs.length; i++) { o.position.copy(hubs[i].position); o.rotation.set(spins[i][0].rotation.x, hubs[i].rotation.y, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.instanceMatrix.needsUpdate = true; };
+    const H = hubs.slice(), T = spins.map(s => s[0]);   // own lists: other code may empty the ones in userData
+    sync = () => { for (let i = 0; i < H.length; i++) { o.position.copy(H[i].position); o.rotation.set(T[i].rotation.x, H[i].rotation.y, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.instanceMatrix.needsUpdate = true; };
     sync(); im.computeBoundingSphere();
   }
   const far = mesh(S.far, mat), lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(far, low() ? 28 : 40); g.add(lod);
@@ -158,8 +160,8 @@ export function build(kind, color) {
   shell.onBeforeRender = far.onBeforeRender = light;
 
   g.userData = {
-    kind, wheels: spins, steer, hubs, body, car: true, ownWheel: kind !== 'bus', sync: () => sync?.(),
-    lamps: (brake, head) => { L.drive = performance.now(); L.brake = brake; L.head = head; if (!brake && !head) L.drive = -1e9; },
+    paint: color || COLOR[kind], kind, wheels: spins, steer, hubs, r: d.wheels[0][3], body, car: true, ownWheel: kind !== 'bus', sync: () => sync?.(),
+    lamps: (brake, head) => { L.drive = performance.now(); L.brake = brake; L.head = head; },
     anim: s => { L.at = performance.now(); L.turn = s; U.uSteer.value = -Math.max(-.95, Math.min(.95, s * 1.7)); U.uFork.value = s * (two ? .3 : .5); }
   };
   if (doors) g.userData.doors = doors;

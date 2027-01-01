@@ -179,7 +179,7 @@ export function createDrive(G, ctx) {
   const glowTex = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.3, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), { repeat: false });
   const gp = new Float32Array(12), gc = new Float32Array(12), gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gg.setAttribute('color', new THREE.BufferAttribute(gc, 3));
   const glows = new THREE.Points(gg, new THREE.PointsMaterial({ size: .55, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); glows.frustumCulled = false; glows.visible = false; G.scene.add(glows);
-  const LAMP = { bus: [[.82, .95, 4.76], [.92, 1.05, -4.77]], auto: [[.3, .66, 1.18], [.52, .75, -1.34]], jeep: [[.48, .83, 1.79], [.6, .86, -1.83]], hatch: [[.48, .67, 1.76], [.57, .86, -1.8]], saloon: [[.5, .76, 2.08], [.5, .72, -2.11]] };
+  const LAMP = { bus: [[.82, .95, 4.76], [.92, 1.05, -4.77]], auto: [[.3, .66, 1.18], [.52, .75, -1.34]], jeep: [[.48, .83, 1.79], [.6, .86, -1.83]], hatch: [[.6, .7, 1.81], [.69, .8, -1.77]], saloon: [[.5, .76, 2.08], [.5, .72, -2.11]] };
   const BX = 6, BZ = 9, beamG = new THREE.PlaneGeometry(1, 1, BX, BZ), bp = beamG.attributes.position, buv = beamG.attributes.uv;
   const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, side: THREE.DoubleSide, map: tex(canvas(64, 128, g => { for (let y = 0; y < 128; y++) { const k = y / 127, a = Math.min(1, (1 - k) * 5) * k ** .7, q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, y, 64, 1); } }), { repeat: false }) })); beam.frustumCulled = false; beam.visible = false; G.scene.add(beam);
   const lit = () => lightsOn ?? !!(G.state.night || G.state.rain);
@@ -206,7 +206,7 @@ export function createDrive(G, ctx) {
   const ng = new THREE.BoxGeometry(.007, .068, .004).translate(0, .026, 0), nm = new THREE.MeshBasicMaterial({ color: '#ff5533' });
   for (const s of [-1, 1]) needles.push(part(gauges, ng, nm, s * .085, 0, .008));
   function fit(v) {
-    const s = SPEC[v.kind].seat, { cy = 0, cz = 0 } = CAR[v.kind]; v.m.userData.body.add(cockpit); rim.visible = !v.m.userData.ownWheel; column.position.set(s[0], s[1] + .9 + cy, s[2] + .5 + cz); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + 1.02 + cy, s[2] + .62 + cz); dash.scale.x = v.kind === 'bus' ? 1.85 : v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08; rim.scale.setScalar(CAR[v.kind].rim || 1);
+    const s = SPEC[v.kind].seat, { cy = 0, cz = 0 } = CAR[v.kind]; v.m.userData.body.add(cockpit); rim.visible = !v.m.userData.ownWheel; gauges.scale.setScalar(v.m.userData.ownWheel ? .72 : 1); column.position.set(s[0], s[1] + .9 + cy, s[2] + .5 + cz); dash.position.set(0, s[1] + .83, s[2] + .72); gauges.position.set(s[0], s[1] + (v.m.userData.ownWheel ? .95 : 1.02) + cy, s[2] + .62 + cz); dash.scale.x = v.kind === 'bus' ? 1.85 : v.kind === 'jeep' || v.kind === 'saloon' ? 1.2 : v.kind === 'auto' ? .8 : 1.08; rim.scale.setScalar(CAR[v.kind].rim || 1);
   }
 
   /* ---------- camera ---------- */
