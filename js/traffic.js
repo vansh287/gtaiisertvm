@@ -52,6 +52,7 @@ export function createTraffic(G) {
   });
 
   const drivers = new THREE.InstancedMesh(driverGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), list.length), M4 = new THREE.Matrix4(), S4 = new THREE.Matrix4(); drivers.frustumCulled = false; group.add(drivers);
+  const race = () => G.trials?.active || G.fun?.active; // races and the bus game: traffic makes way instead of stopping for an argument
   function seatDriver(a, i) {
     if (a.off || a.noDriver || a.real || !a.m.visible) M4.makeScale(0, 0, 0); else { a.m.updateMatrix(); M4.multiplyMatrices(a.m.matrix, S4.makeTranslation(a.D.seat[0], a.D.seat[1], a.D.seat[2])); }
     drivers.setMatrixAt(i, M4);
@@ -157,8 +158,8 @@ export function createTraffic(G) {
       if (want < .4) a.speed = 0; a.wait += dt;
       const living = b && (b.type === 'player' || b.type === 'person'), still = wall || b?.type === 'still';
       if (living && a.wait > 1.5 && (!a.honked || (a.honkT -= dt) < 0)) { honk(a); a.honkT = 2.6; }
-      if ((still && a.wait > .3) || (living && a.wait > 8)) { const to = around(a, look + 6); if (to !== null) { a.to = to; a.hold = 2; } else if (a.wait > 4) uturn(a); }
-      if (a.wait > (living ? 11 : 7) && !a.turn) { if (!visible(a.x, a.z) && relocate(a)) return 0; if (a.wait > 9.5) relocate(a); else if (b?.type === 'car' && a.wait > 8) uturn(a); }
+      if ((still && a.wait > .3) || (living && a.wait > (race() ? 3 : 8))) { const to = around(a, look + 6); if (to !== null) { a.to = to; a.hold = 2; } else if (a.wait > 4) uturn(a); }
+      if (a.wait > (living && !race() ? 11 : 7) && !a.turn) { if (!visible(a.x, a.z) && relocate(a)) return 0; if (a.wait > 9.5) relocate(a); else if (b?.type === 'car' && a.wait > 8) uturn(a); }
     } else { a.wait = Math.max(0, a.wait - dt * 2); if (a.speed > 2) a.honked = false; }
     if ((a.hold -= dt) < 0 && a.to !== lane(a)) { const c = scan(a, lane(a), look); if (!c.b && !c.wall) a.to = lane(a); else a.hold = .6; }
     if (a.turn || a.off) return 0;
@@ -188,7 +189,7 @@ export function createTraffic(G) {
       for (const j of ride.kind === 'bus' ? [-3.5, -1.75, 0, 1.75, 3.5] : [0]) for (const k of a.at) { const dx = ride.x + Math.sin(ride.h) * j - a.x - fx * k, dz = ride.z + Math.cos(ride.h) * j - a.z - fz * k, d = Math.hypot(dx, dz), min = a.r + (DIM[ride.kind] ? DIM[ride.kind].W / 2 : .45); if (d >= min || d < .01) continue; // a car that runs into the standing or slower bus backs off by itself: only the bus driving into it counts as a crash
         if (ride.kind === 'bus' && !(((a.x + fx * k - ride.x) * Math.sin(ride.h) + (a.z + fz * k - ride.z) * Math.cos(ride.h)) * ride.speed > 0 && Math.abs(ride.speed) > 1)) { a.speed = 0; a.s -= a.dir * Math.min(.5, min - d + .05); place(a, a.l, a.s, a.dir, a.o); return; }
         const wx = ride.x, wz = ride.z; ride.x += dx / d * (min - d); ride.z += dz / d * (min - d); if (ride.kind === 'bus' && G.physics.blocked(ride.x, ride.z, 1.2)) { ride.x = wx; ride.z = wz; }
-        if (a.bumpT < 0) { a.bumpT = .8; const s = Math.abs(ride.speed) + a.speed; ride.speed *= .4; a.speed *= .3; if (s > 3) { G.audio.crash(); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .6); G.emit('crash', { speed: s }); if (!a.noDriver) { a.stun = 3.5; a.honkT = .5; G.audio.meme?.('bruh'); G.ui.subtitle('Driver', SHOUT[R() * SHOUT.length | 0], 3.2); G.heist?.bumped(a, s); } } } else if (Math.abs(ride.speed) > 3) ride.speed *= .9; return; }
+        if (a.bumpT < 0) { a.bumpT = .8; const s = Math.abs(ride.speed) + a.speed; ride.speed *= .4; a.speed *= .3; if (s > 3) { G.audio.crash(); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .6); G.emit('crash', { speed: s }); if (!a.noDriver && !race()) { a.stun = 3.5; a.honkT = .5; G.audio.meme?.('bruh'); G.ui.subtitle('Driver', SHOUT[R() * SHOUT.length | 0], 3.2); G.heist?.bumped(a, s); } } } else if (Math.abs(ride.speed) > 3) ride.speed *= .9; return; }
       return;
     }
     if (p.human.down) return; const dx = p.pos.x - a.x, dz = p.pos.z - a.z, al = dx * fx + dz * fz, side = dx * fz - dz * fx, hl = a.D.L / 2 + .3, hw = a.r + .3;
