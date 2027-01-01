@@ -388,7 +388,7 @@ export function createHeist(G, { ROOM }) {
   }
   const SHIRTS = ['#c0392b', '#2e86c1', '#1e8449', '#7d3c98', '#d68910', '#283747']; let shirt = 0;
   function changeClothes() {
-    const col = new THREE.Color(SHIRTS[shirt++ % SHIRTS.length]); P.human.group.traverse(o => { if (!o.isSkinnedMesh) return; o.material = o.material.map(m => { if (m.customProgramCacheKey?.() !== 'cloth') return m; const n = m.clone(), base = m.userData.base || m; n.userData = { base }; n.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uT = { value: col }; }; n.customProgramCacheKey = () => 'cloth'; return n; }); });
+    const col = new THREE.Color(SHIRTS[shirt++ % SHIRTS.length]); P.human.group.traverse(o => { if (!o.isSkinnedMesh) return; o.material = o.material.map(m => { if (!/^cloth/.test(m.customProgramCacheKey?.() || '')) return m; const n = m.clone(), base = m.userData.base || m; n.userData = { base }; n.onBeforeCompile = (s, r) => { base.onBeforeCompile(s, r); s.uniforms.uT = { value: s.uniforms.uT.value.isVector4 ? new THREE.Vector4(col.r, col.g, col.b, 1) : col }; }; n.customProgramCacheKey = base.customProgramCacheKey; return n; }); });
     const was = heat.hot; heat.disguise(); meme('whoosh'); G.ui.toast(was ? 'New shirt. "Who? Never seen that one."' : 'New shirt. Same backlog.', 'good');
   }
 
