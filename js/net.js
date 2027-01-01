@@ -28,7 +28,7 @@ export function createNet(G) {
   function undress(p) { unride(p); if (p.h) { G.scene.remove(p.h.group); p.h.dispose?.(); p.h = null; } if (p.tag) { G.scene.remove(p.tag); p.tag.material.map.dispose(); p.tag.material.dispose(); p.tag = null; } }
   function unride(p) { if (!p.car) return; G.scene.add(p.h.group); p.h.group.rotation.set(0, 0, 0); G.scene.remove(p.car); p.car = null; p.kind = 0; }
   function gone(p, why) { if (peers.get(p.id) !== p) return; undress(p); peers.delete(p.id); G.ui.toast(p.name + ' left the campus.'); api.duel.lost(p, why); tell(); }
-  const helloData = () => ({ u: me, n: name, l: look, v: PROTO });
+  const helloData = () => ({ u: me, n: name, l: look, v: G.debug.proto || PROTO });
   // somebody says hello, directly or through the message server
   function welcome(d) {
     if (!d || typeof d.u !== 'string' || !/^[0-9a-f]{16}$/.test(d.u) || d.u === me) return null; const n = cleanName(d.n), l = num(d.l, 0, LOOKS.length - 1) | 0; let p = peers.get(d.u); if (!p && peers.size >= MAX - 1) return null;
@@ -93,7 +93,8 @@ export function createNet(G) {
   };
   addEventListener('pagehide', e => { if (code && !e.persisted) api.stop(true); });
   // back from another app: sockets that slept are woken, and nobody is written off for the time we were away
-  document.addEventListener('visibilitychange', () => { if (document.hidden || !code) return; relay?.check(); const now = performance.now(); for (const p of peers.values()) { p.rseen = Math.max(p.rseen, now - 8000); } relay?.send('h', helloData()); api.send('pg', now); api.duel.woke(); });
+  const woke = () => { if (document.hidden || !code) return; relay?.check(); const now = performance.now(); for (const p of peers.values()) { p.rseen = Math.max(p.rseen, now - 8000); } relay?.send('h', helloData()); api.send('pg', now); api.duel.woke(); };
+  document.addEventListener('visibilitychange', woke); addEventListener('online', woke); // back from another app, or the phone changed networks
   setInterval(() => {
     if (!code) return; beats++; const now = performance.now(); let changed = false;
     if (beats % 3 === 0) relay?.send('h', helloData());
