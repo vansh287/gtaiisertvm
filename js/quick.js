@@ -281,6 +281,7 @@ export function createQuick(G) {
       const [label, lo, hi] = EFFECT[key], was = G.state[key]; G.state[key] = clamp(was + fx[key], lo, hi);
       const d = +(G.state[key] - was).toFixed(2); if (d) done.push(key === 'money' ? `${d > 0 ? '+' : '-'}₹${Math.abs(d)}` : `${d > 0 ? '+' : ''}${d} ${label}`);
     }
+    if (fx.cgpa < 0 || fx.attendance < 0 || fx.money < 0) G.audio.meme?.('bruh', { chance: .7, every: 20 });
     moment = null; momT = 3; txt(momQ, reply + (done.length ? ` (${done.join(', ')})` : '')); show(momRow, false); G.audio?.ui();
   }
 
@@ -313,7 +314,7 @@ export function createQuick(G) {
     tt += dt;
     if (moment || momT > 0) {
       momT -= dt; momBar.style.width = moment ? Math.max(0, momT * 10) + '%' : '0';
-      if (moment && momT <= 0) { moment = null; G.ui.toast('They got bored and left.'); }
+      if (moment && momT <= 0) { moment = null; G.ui.toast('They got bored and left.'); G.audio.meme?.('crickets', { every: 20 }); }
       if (cur || G.missions.current || (G.trials?.active || G.fun?.active || G.ring?.active)) { moment = null; momT = 0; }
       if (!moment && momT <= 0) show(mom, false);
     } else if (free() && (wait -= dt) <= 0) { wait = rnd(60, 90); ask(); }

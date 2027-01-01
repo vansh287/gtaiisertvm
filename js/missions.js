@@ -419,7 +419,7 @@ export function createMissions(G) {
     G.teleport?.(h.x, h.z, h.heading);
     if (G.state) G.state.cgpa = Math.max(5, G.state.cgpa || 0);
     bump('money', -50);
-    G.audio?.missionFail?.();
+    G.audio?.missionFail?.('sad');
     G.ui?.banner('wasted', "CGPA'D", why);
     save();
   }
@@ -482,7 +482,7 @@ export function createMissions(G) {
     () => {
       speak('monkey', 'Khee khee!');
       const loss = Math.min(G.state?.money || 0, 40);
-      bump('money', -loss); bump('caffeine', -15);
+      bump('money', -loss); bump('caffeine', -15); G.audio?.meme?.('bruh', { every: 20 });
       G.ui?.toast(`A macaque stole your snack and ₹${loss}. It did not say sorry.`, 'bad');
     },
     () => {

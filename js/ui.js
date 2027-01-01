@@ -5,6 +5,7 @@ const PI = Math.PI;
 
 import { createReward } from './reward.js';
 import { prefRows } from './feel.js';
+import { audioMenu } from './music.js';
 
 export function createUI(G) {
   const root = document.getElementById('ui') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ui' }));
@@ -426,6 +427,7 @@ export function createUI(G) {
     btn(feed, 'Campus sports', () => { show(phoneEl, false); G.fun.sports(); }, 'btn big');
     btn(feed, 'Quick Fun', () => { show(phoneEl, false); G.quick.menu(); }, 'btn big');
     btn(feed, 'Crime (fictional)', () => { show(phoneEl, false); G.heist.menu(); }, 'btn big');
+    btn(feed, 'Radio: next station', () => toast('Radio: ' + G.audio.radio(true)), 'btn'); btn(feed, 'Music', () => { show(phoneEl, false); panel('music'); }, 'btn');
     const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
     for (const [who, msg] of items) { const c = el('div', 'msg', feed); el('b', '', c, who); el('span', '', c, msg); }
     show(phoneEl, true);
@@ -481,8 +483,8 @@ export function createUI(G) {
     el('small', '', pbody, 'Up to 8 players. Your browsers connect directly, so people in the room can technically see your internet address. Share the code only with friends.');
   }
   function panel(which) {
-    ptitle.textContent = which === 'guide' ? 'FACULTY AND RESEARCH' : which.toUpperCase(); pbody.textContent = '';
-    if (which === 'guide') guide(); else if (which === 'online') online(); else if (which === 'controls') {
+    ptitle.textContent = which === 'guide' ? 'FACULTY AND RESEARCH' : which === 'soundcredits' ? 'SOUND CREDITS' : which.toUpperCase(); pbody.textContent = '';
+    if (which === 'guide') guide(); else if (which === 'music' || which === 'soundcredits') audioMenu(G, which, pbody, el, btn, panel); else if (which === 'online') online(); else if (which === 'controls') {
       for (const [k, v] of (G.isTouch
         ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['BLOCK', 'Hold. Press just before a punch lands for a perfect block'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
         : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['Right click / Q', 'Hold to block. Press just before a punch lands for a perfect block'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['In a car', 'Space hand brake, C camera view, L headlights'], ['R', 'Change music'], ['N / L', 'Day, golden hour, night / rain'], ['1 to 6', 'Quick messages when online'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
@@ -500,6 +502,7 @@ export function createUI(G) {
       const sb = btn(el('span', '', s), G.audio?.muted ? 'Off' : 'On', () => {
         const m = !G.audio?.muted; G.audio?.setMuted?.(m); sb.textContent = m ? 'Off' : 'On';
       }, 'chip', 'Toggle sound');
+      const mu = el('div', 'kv', pbody); el('b', '', mu, 'Music and voices'); btn(el('span', '', mu), 'Choose', () => panel('music'), 'chip', 'Music and voices');
       prefRows(G, pbody, el, btn); G.drive?.rows(pbody, el, btn);
     } else {
       for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT), browser to browser', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
@@ -524,6 +527,7 @@ export function createUI(G) {
   btn(pz, 'Faculty', () => panel('guide'));
   btn(pz, 'Controls', () => panel('controls'));
   btn(pz, 'Settings', () => panel('settings'));
+  btn(pz, 'Music', () => panel('music'));
   btn(pz, 'Restart mission', () => { pause(false); G.emit?.('restartMission'); });
   function pause(on) {
     if (on === isOpen(pauseEl) || !playing || (on && modal)) return;
@@ -556,7 +560,7 @@ export function createUI(G) {
       const answer = k => {
         if (answered) return;
         answered = true; clearInterval(iv);
-        const item = questions[i], ok = k === item.answer;
+        const item = questions[i], ok = k === item.answer; G.audio.meme?.(ok ? 'ding' : 'wrong', { vol: .8 });
         if (ok) right++;
         buttons.forEach((b, j) => { b.disabled = true; if (j === item.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
         burn.textContent = (k < 0 ? 'Time up. ' : ok ? 'Correct. ' : 'Wrong. ') + (item.burn || '');
