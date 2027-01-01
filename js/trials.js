@@ -42,7 +42,7 @@ function ghostMesh(kind, mat) {
   const person = (x, y, z) => { add(new THREE.CapsuleGeometry(.2, .45, 3, 8), x, y + 1.1, z); add(new THREE.SphereGeometry(.15, 10, 8), x, y + 1.62, z); };
   if (kind) {
     const m = vehicleModel(kind); m.updateMatrixWorld(true);
-    m.traverse(o => { if (o.isMesh) add(o.geometry.clone().applyMatrix4(o.matrixWorld), 0, 0, 0); });
+    const at = new THREE.Matrix4(); (m.children.find(o => o.isLOD)?.levels[0].object || m).traverse(o => { if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, at); add(o.geometry.clone().applyMatrix4(at.premultiply(o.matrixWorld)), 0, 0, 0); } else if (o.isMesh) add(o.geometry.clone().applyMatrix4(o.matrixWorld), 0, 0, 0); });
     if (kind === 'cycle') person(...SPEC.cycle.seat);
   } else { person(0, 0, 0); for (const x of [-.11, .11]) add(new THREE.CapsuleGeometry(.08, .6, 3, 8), x, .4, 0); }
   const mesh = new THREE.Mesh(mergeGeometries(parts), mat); mesh.visible = false; mesh.frustumCulled = false; return mesh;

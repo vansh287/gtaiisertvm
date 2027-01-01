@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, tex } from './tex.js';
 import { fuse } from './lean.js';
 import { carModel } from './cars.js';
+import * as garage from './garage.js';
 const std = (color, roughness = .5, metalness = .1, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o });
 const M = { black: std('#17181a', .7), tyre: std('#1a1a1b', .95), chrome: std('#c9ccd0', .22, .9), grey: std('#6d7072', .5, .5), seat: std('#2b2320', .7), glass: std('#22323a', .06, .2, { transparent: true, opacity: .55 }), lampF: std('#fff6dd', .2, 0, { emissive: '#ffe9b8', emissiveIntensity: .35 }), lampR: std('#c21d18', .3, 0, { emissive: '#ff2a1a', emissiveIntensity: .5 }), white: std('#efece2', .45), wood: std('#7a4b2a', .7) };
 const paint = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .34, metalness: .05, clearcoat: .8, clearcoatRoughness: .12 });
@@ -60,6 +61,7 @@ SPEC.saloon = { max: 20, acc: 5.2, r: 1.0, turn: 1.6, len: 2.9, seat: [-.34, .15
 SPEC.auto.car = SPEC.jeep.car = true;
 SPEC.bus = { max: 12.5, acc: 2.9, r: 1.5, turn: 1.25, lock: .84, len: 9.4, nose: 5.1, seat: [-.66, .74, 3.5], name: 'Campus Shuttle', car: true, brake: 7.5, coast: .5, lean: 1.5 };
 export function vehicleModel(kind, color) {
+  if (garage.has(kind)) return garage.build(kind, color);
   if (SPEC[kind]?.seat && (kind === 'hatch' || kind === 'saloon')) return carModel(kind, color);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const wheels = [], steer = [];
   const W = (r, w, x, z, st, hub) => { const h = new THREE.Group(), k = wheel(r, w, hub); h.position.set(x, r, z); h.add(k); g.add(h); wheels.push([k.spin, r]); if (st) steer.push(h); return h; };
@@ -81,5 +83,10 @@ export function vehicleModel(kind, color) {
   fuse([body, ...wheels.map(w => w[0])]);
   g.userData = { kind, wheels, steer, body }; return g;
 }
-export function animateVehicle(m, dist, steer, lean = 0, up = 0) { for (const [s, r] of m.userData.wheels) s.rotation.x += dist / r; for (const h of m.userData.steer) h.rotation.y = steer * .5; if (/scooter|cycle|bike/.test(m.userData.kind)) m.userData.body.rotation.z = lean;
-  if (m.userData.kind === 'bike') { const [f, b] = m.userData.wheels.map(w => w[0].parent.parent), y = .31 * Math.cos(lean), x = -.31 * Math.sin(lean); for (const h of [f, b]) { h.rotation.order = 'YZX'; h.rotation.z = lean; h.position.x = x; h.position.y = y; } f.position.y = y + Math.sin(up) * 1.3; f.position.z = -.62 + Math.cos(up) * 1.3; if (up) { const q = m.userData.body; q.rotation.x = -up; q.position.y += Math.sin(up) * .62; q.position.z = -.62 * (1 - Math.cos(up)); } else m.userData.body.position.z = 0; } m.userData.sync?.(); }
+export function animateVehicle(m, dist, steer, lean = 0, up = 0) {
+  const U = m.userData; for (const [s, r] of U.wheels) s.rotation.x += dist / r; for (const h of U.steer) h.rotation.y = steer * .5; if (/scooter|cycle|bike/.test(U.kind)) U.body.rotation.z = lean;
+  if (U.kind === 'bike') { const [f, b] = U.hubs || U.wheels.map(w => w[0].parent.parent), r = U.wheels[0][1], y = r * Math.cos(lean), x = -r * Math.sin(lean), fz = U.fz ??= f.position.z, bz = U.bz ??= b.position.z, L = fz - bz;
+    for (const h of [f, b]) { h.rotation.order = 'YZX'; h.rotation.z = lean; h.position.x = x; h.position.y = y; } f.position.y = y + Math.sin(up) * L; f.position.z = bz + Math.cos(up) * L;
+    const q = U.body; if (up) { q.rotation.x = -up; q.position.y += Math.sin(up) * -bz; q.position.z = bz * (1 - Math.cos(up)); } else q.position.z = 0; }
+  U.anim?.(steer); U.sync?.();
+}

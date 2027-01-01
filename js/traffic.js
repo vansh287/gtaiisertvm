@@ -6,7 +6,7 @@ import { clamp, rng } from './tex.js';
 
 // campus traffic: keeps left on the road centre lines, brakes, honks, goes round, never overlaps
 const ROADS = ['service', 'unclassified', 'residential', 'tertiary'];
-const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.27, .72, 1.05], [.52, .74, -1.22]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.66, 1.3, 3.5], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
+const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.3, .66, 1.17], [.52, .75, -1.33]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.66, 1.3, 3.5], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = 1.5, N = 24;
 
 // the far-away driver: a few plain shapes, origin at the seat
