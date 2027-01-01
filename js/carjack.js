@@ -47,7 +47,7 @@ export function createCarjack(G, kit) {
   const REACH = 14, free = () => !(job || dash || P.inside || G.debug?.ride || P.human.down || kit.busy || !G.traffic || G.fun?.active || G.ring?.live);
   function spotFar() {
     far = null; if (cand) { far = cand.kind === 'bus' ? null : cand; return; } if (!free()) return;
-    let best = REACH; for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.kind === 'bus') continue; const d = gap(a) + (Math.abs(Math.atan2(Math.sin(Math.atan2(a.x - P.pos.x, a.z - P.pos.z) - P.heading), Math.cos(Math.atan2(a.x - P.pos.x, a.z - P.pos.z) - P.heading))) > 1.9 ? 5 : 0); if (d < best && G.physics.ray(P.pos.x, P.pos.z, a.x, a.z) >= .8) { best = d; far = a; } }
+    let best = REACH; for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.kind === 'bus') continue; const d = gap(a) + (Math.abs(Math.atan2(Math.sin(Math.atan2(a.x - P.pos.x, a.z - P.pos.z) - P.heading), Math.cos(Math.atan2(a.x - P.pos.x, a.z - P.pos.z) - P.heading))) > 1.9 ? 5 : 0); if (d < best && (d < 7 || G.physics.ray(P.pos.x, P.pos.z, a.x, a.z) >= .7)) { best = d; far = a; } }
   }
   function steal() {
     if (dash) { dash = null; return true; } if (cand) return take(); if (!far || !free()) return false;

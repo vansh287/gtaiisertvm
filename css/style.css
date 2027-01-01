@@ -182,3 +182,6 @@ body.bout .guide,body.boutover .guide,body.bout .minimap,body.bout .district,bod
 @media (prefers-reduced-motion:reduce){.rg-combo.bump{animation:none}}
 
 .quickrow{display:flex;flex-wrap:wrap;gap:6px}.quickrow .btn{flex:1 1 45%;font-size:14px;padding:4px 8px;min-height:36px;text-align:center}.loading .joke{opacity:.75;font-style:italic;font-size:15px;max-width:80vw;text-align:center}
+/* nothing to press by mistake behind a question or a card */
+body:has(.hx-screen) .touch,body:has(.fun-card) .touch,body:has(.modal:not(.hidden):not(.off)) .touch{display:none}
+.nextgoal{min-height:34px}
