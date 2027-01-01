@@ -83,6 +83,9 @@ export function createMinds(G, K) {
   const hold = (n, what) => n.human.carry?.(n.behaviour === 'sit' ? null : what);
   const doze = n => { if (n.behaviour !== 'sit') { n.setBehaviour('sit'); n.dozed = true; } n.human.asleep = true; n.human.carry?.(null); };
   const wake = n => { n.human.asleep = false; if (n.dozed) { n.dozed = false; n.setBehaviour('idle'); } n.human.wake?.(); };
+  // nobody walks about with a bench through their legs: get up first, and sit down again once back
+  const stand = n => { if (n.behaviour !== 'sit') return; n.home = { x: n.pos.x, z: n.pos.z, h: n.heading }; n.sat = { bench: !!n.bench?.visible }; n.setBehaviour('idle'); };
+  const sitBack = n => { if (!n.sat) return; n.setBehaviour('sit'); if (!n.sat.bench && n.bench) n.bench.visible = false; n.sat = null; };
   // under the porch of the nearest building
   function cover(n) {
     let best = null, bd = 45; for (const p of Object.values(G.places)) { const D = p.door; if (!D) continue; const s = (n.seed % 7 - 3) * .55, x = D.x + D.nx * 1.5 + D.dx * s, z = D.z + D.nz * 1.5 + D.dz * s, d = Math.hypot(x - n.pos.x, z - n.pos.z); if (d < bd && !blocked(x, z, .3)) { bd = d; best = { x, z, h: Math.atan2(D.nx, D.nz) }; } }
@@ -157,6 +160,8 @@ export function createMinds(G, K) {
       if ((kind === 'robbery' || kind === 'carjack') && d < 2.4) remember(n, 'robbed');
       if (n.alarm) { n.alarm.x = x; n.alarm.z = z; continue; }
       if (n.human.asleep) wake(n); if (n.queued) leaveQueue(n); n.reactT = n.fleeT = 0;
+      if (!n.auto && !n.goHome && n.behaviour !== 'wander') n.home = { x: n.pos.x, z: n.pos.z, h: n.heading };   // seats moved after they were spawned
+      stand(n);
       n.alarm = { x, z, kind, by, seen: kind !== 'crash', t: 0, stage: 0, delay: rnd(.35, 1.1), voice: false }; n.human.emote?.('surprise', 1.2); n.human.wake?.(); W.push([hero ? -1 : d, n]);
     }
     if (!W.length) return 0;
@@ -194,6 +199,7 @@ export function createMinds(G, K) {
       if (performance.now() - asideAt > 14000 && Math.random() < .5 && speak(n, deck('m-aside', SIT.aside))) asideAt = performance.now();
     }
     if (n.turn > 0) { n.turn -= dt; if (n.behaviour !== 'sit') return say('idle', Math.atan2(dx, dz)); }
+    if (n.goHome && n.behaviour !== 'sit' && n.cover === undefined) { if (!go(n, n.home.x, n.home.z, 1.4, dt, 1, .4)) return out; n.goHome = false; n.heading = n.home.h; sitBack(n); }
     if (!n.auto) return null;
     if (n.id === 'annan') return annan(n, dt, d, dx, dz);
     const s = slot(), rain = G.state.rain; n.jog = false;
@@ -201,7 +207,7 @@ export function createMinds(G, K) {
       if (n.human.asleep || n.dozed) wake(n);
       if (n.brolly) hold(n, 'umbrella');
       else {
-        hold(n, null); if (n.cover === undefined) { n.cover = cover(n); if (n.queued) leaveQueue(n); if (n.cover && n.behaviour === 'sit') n.setBehaviour('idle'); if (n.cover && n.behaviour === 'wander') { n.wasWalking = true; n.setBehaviour('idle'); } }
+        hold(n, null); if (n.cover === undefined) { n.cover = cover(n); if (n.queued) leaveQueue(n); if (n.cover) stand(n); if (n.cover && n.behaviour === 'wander') { n.wasWalking = true; n.setBehaviour('idle'); } }
         if (n.cover) { if (!go(n, n.cover.x, n.cover.z, 3.6, dt)) return out; return say(n.talkT > 0 ? 'talk' : 'idle', d < 2.5 ? Math.atan2(dx, dz) : n.cover.h); }
         n.jog = n.behaviour === 'wander';
       }
@@ -213,7 +219,6 @@ export function createMinds(G, K) {
       return null;
     }
     const face = d < 3 ? Math.atan2(dx, dz) : null;
-    if (n.goHome && n.behaviour !== 'sit') { if (!go(n, n.home.x, n.home.z, 1.4, dt, 1, .4)) return out; n.goHome = false; n.heading = n.home.h; }
     // asleep on the spot at night
     if (s === 'night' && n.sleeper && !rain && n.job && !/^(guard|cook|uncle|warden)$/.test(n.id) && !/^prof_/.test(n.id)) { if (!n.human.asleep) doze(n); return say('sit'); }
     if (n.human.asleep) wake(n);
