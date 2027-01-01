@@ -4,6 +4,8 @@ export const PROTO = 2; // raise this when the messages change: an older cached 
 export const num = (v, a, b, d = null) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d, int = (v, a, b, d = null) => Number.isInteger(v) && v >= a && v <= b ? v : d;
 export const CHAT = [['Namaste bhai log!', 'Hello!'], ['Good shot!', 'Good shot!'], ['Arre yaar!', 'Oh, come on!'], ['Jaldi karo!', 'Hurry up!'], ['Ek aur match?', 'One more match?'], ['Network slow hai', 'My network is slow'], ['👍'], ['😂'], ['😮'], ['😭'], ['🔥'], ['👏']];
 const SIDES = { cricket: ['I bat first', 'I bowl first'], penalty: ['I shoot first', 'I keep goal first'], carrom: ['I break', 'Friend breaks'], tt: ['I serve first', 'Friend serves first'], badminton: ['I serve first', 'Friend serves first'], kabaddi: ['I raid first', 'I defend first'] };
+// what the invited friend reads: [if they start, if the other one starts]
+const YOU = { cricket: ['You bat first', 'You bowl first'], penalty: ['You shoot first', 'You keep goal first'], carrom: ['You break', 'They break'], tt: ['You serve first', 'They serve first'], badminton: ['You serve first', 'They serve first'], kabaddi: ['You raid first', 'You defend first'] };
 const CSS = `.du-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0e1b2299;pointer-events:auto;padding:10px}.du-card>div{background:#f6e7c8;color:#1b2a30;border-radius:12px;padding:14px 18px;width:min(430px,94vw);max-height:94vh;overflow:auto;text-align:center;box-sizing:border-box;font-family:system-ui,sans-serif}.du-card h2{margin:0 0 6px;font-size:20px}.du-card p{margin:0 0 10px;font-size:14px;line-height:1.4}.du-card .du-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 8px}
 .du-b{font:700 14px system-ui,sans-serif;color:#f6e7c8;background:#16382c;border:2px solid #16382c;border-radius:8px;padding:9px 13px;min-height:40px;cursor:pointer;touch-action:manipulation}.du-b[aria-pressed="false"]{background:transparent;color:#16382c}.du-b.go{background:#c8541d;border-color:#c8541d}.du-b.soft{background:transparent;color:#1b2a30;border-color:#1b2a3066}
 .du-wait{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + var(--sat));z-index:45;display:flex;align-items:center;gap:8px;background:#b8382cf0;color:#fff;border-radius:10px;padding:5px 8px 5px 12px;font:700 13px system-ui,sans-serif;white-space:nowrap;pointer-events:auto}.du-wait .du-b{min-height:32px;padding:4px 9px;font-size:12px}
@@ -61,8 +63,8 @@ export function createDuel(G, net) {
     // both pressed at once: one invite wins on both phones, the one from the smaller id
     if (pend && pend.uid === p.id) { if (net.id < p.id) return; const same = pend.sport === m.sport; pend = null; closeCard(); if (same) return accept(); }
     asked = { m, uid: p.id }; G.audio?.chime?.(2); G.audio?.meme?.('ding');
-    const variant = g.online.find(([k]) => k === m.v)[1], side = SIDES[m.sport]?.[m.f === 'b' ? 0 : 1] || '';
-    show(resume ? 'Carry on with ' + p.name + '?' : p.name + ' wants to play', `${g.name}${g.online.length > 1 ? ', ' + variant : ''}.` + (resume ? ' Your match is waiting where it stopped.' : ` ${side.replace('Friend', p.name)}.`), c => {
+    const variant = g.online.find(([k]) => k === m.v)[1], side = YOU[m.sport]?.[m.f === 'b' ? 0 : 1] || '';
+    show(resume ? 'Carry on with ' + p.name + '?' : p.name + ' wants to play', `${g.name}${g.online.length > 1 ? ', ' + variant : ''}.` + (resume ? ' Your match is waiting where it stopped.' : ` ${side}.`), c => {
       const r = el('div', 'du-row', c); btn(r, resume ? 'Carry on' : 'Accept', accept, 'go'); btn(r, 'Not now', () => { asked = null; closeCard(); answer(p.id, m.i, 'no'); }, 'soft');
     });
   }
