@@ -1,0 +1,217 @@
+SOUND AND MUSIC CREDITS
+
+MUSIC (folder sounds/music). All by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0
+http://creativecommons.org/licenses/by/4.0/   Changes made: cut to a loop of at most 100 seconds, made mono, quieter, re-encoded.
+
+music/duck.mp3
+  "Fluffing a Duck" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100768
+music/monkey.mp3
+  "Monkeys Spinning Monkeys" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400011
+music/sitar.mp3
+  "Vadodora" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400049
+music/bolly.mp3
+  "Naraina" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400053
+music/lofi.mp3
+  "Lobby Time" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054
+music/sneak.mp3
+  "Sneaky Snitch" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100772
+music/heist.mp3
+  "Hidden Agenda" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200102
+music/chase.mp3
+  "Run Amok" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400024
+music/sport.mp3
+  "Pinball Spring" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100741
+music/win.mp3
+  "Take a Chance" - Kevin MacLeod (incompetech.com) - CC BY 4.0
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300024
+
+SOUND CLIPS (folder sounds). All from freesound.org, each dedicated to the public domain (CC0 1.0,
+https://creativecommons.org/publicdomain/zero/1.0/). Changes made: trimmed, levelled, made mono, re-encoded; deep hits
+given extra overtones so that phone speakers play them.
+
+boom_1.mp3
+  "Cinematic Boom, Deep Synth Hit Stab" - DanJFilms - CC0
+  https://freesound.org/people/DanJFilms/sounds/845165/
+boom_2.mp3
+  "Deep Boom Hit" - Ontrar-dd - CC0
+  https://freesound.org/people/Ontrar-dd/sounds/882994/
+dun_1.mp3
+  "Dun Dun Duuun v.01.mp3" - divenorth - CC0
+  https://freesound.org/people/divenorth/sounds/215558/
+dun_2.mp3
+  "Dun Dun Dun Timpani" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/879277/
+sad_1.mp3
+  "Fail Sound (Wa-Wa-Wah, with Staccato)" - YoshikaMiyafuji - CC0
+  https://freesound.org/people/YoshikaMiyafuji/sounds/835112/
+sad_2.mp3
+  "wah wah sad trombone.wav" - kirbydx - CC0
+  https://freesound.org/people/kirbydx/sounds/175409/
+rimshot_1.mp3
+  "Musical, Percussion, Drums, Ba-Dum-Tss" - Vein_Adams - CC0
+  https://freesound.org/people/Vein_Adams/sounds/713649/
+rimshot_2.mp3
+  "Joke Drums" - dilly_deelin - CC0
+  https://freesound.org/people/dilly_deelin/sounds/748181/
+scratch_1.mp3
+  "record_scratch.wav" - ludvique - CC0
+  https://freesound.org/people/ludvique/sounds/71853/
+scratch_2.mp3
+  "record_scratch.wav" - simkiott - CC0
+  https://freesound.org/people/simkiott/sounds/43404/
+crickets_1.mp3
+  "cricket.wav" - ceich93 - CC0
+  https://freesound.org/people/ceich93/sounds/263865/
+airhorn_1.mp3
+  "Airhorn" - jacksonacademyashmore - CC0
+  https://freesound.org/people/jacksonacademyashmore/sounds/414208/
+airhorn_2.mp3
+  "Industrial Air Horn" - mcpable - CC0
+  https://freesound.org/people/mcpable/sounds/131930/
+boing_1.mp3
+  "Boing 2" - magnuswaker - CC0
+  https://freesound.org/people/magnuswaker/sounds/540790/
+boing_2.mp3
+  "Cartoon Boing.wav" - reelworldstudio - CC0
+  https://freesound.org/people/reelworldstudio/sounds/161122/
+fart_1.mp3
+  "Nasty fart" - SamsterBirdies - CC0
+  https://freesound.org/people/SamsterBirdies/sounds/645339/
+fart_2.mp3
+  "Fart #005" - bassimat - CC0
+  https://freesound.org/people/bassimat/sounds/840755/
+scream_1.mp3
+  "Weirdo Scream.wav" - GreatNate98 - CC0
+  https://freesound.org/people/GreatNate98/sounds/353086/
+scream_2.mp3
+  "Short male scream" - ihitokage - CC0
+  https://freesound.org/people/ihitokage/sounds/823246/
+scream_3.mp3
+  "Short Scream" - riippumattog - CC0
+  https://freesound.org/people/riippumattog/sounds/788867/
+gasp_1.mp3
+  "Crowd gasp.wav" - RadioCounseling - CC0
+  https://freesound.org/people/RadioCounseling/sounds/635110/
+gasp_2.mp3
+  "Shocked gasp.wav" - GentlemanWalrus - CC0
+  https://freesound.org/people/GentlemanWalrus/sounds/180005/
+laugh_1.mp3
+  "ShortStockLaughter2.wav" - ehohnke - CC0
+  https://freesound.org/people/ehohnke/sounds/242244/
+laugh_2.mp3
+  "laghf.ogg" - behesht1 - CC0
+  https://freesound.org/people/behesht1/sounds/381818/
+applause_1.mp3
+  "Voice_Crowd_Small_Expression_Applause_Cheer_Stereo" - Nox_Sound - CC0
+  https://freesound.org/people/Nox_Sound/sounds/752709/
+applause_2.mp3
+  "Crowd.Yay.Applause.25ppl.Short.wav" - jessepash - CC0
+  https://freesound.org/people/jessepash/sounds/139972/
+aww_1.mp3
+  "aww.wav" - phmiller42 - CC0
+  https://freesound.org/people/phmiller42/sounds/124996/
+aww_2.mp3
+  "Voice_Crowd_Small_Expression_Awww_Stereo" - Nox_Sound - CC0
+  https://freesound.org/people/Nox_Sound/sounds/752706/
+bruh_1.mp3
+  "bruh.m4a" - ivar.nohre - CC0
+  https://freesound.org/people/ivar.nohre/sounds/506582/
+bruh_2.mp3
+  "Bruh Sound Effect #1" - Autellaem - CC0
+  https://freesound.org/people/Autellaem/sounds/534387/
+wow_1.mp3
+  "WOW male voice" - ahab2000 - CC0
+  https://freesound.org/people/ahab2000/sounds/398933/
+wow_2.mp3
+  "Surprised - Wowahh" - Sadiquecat - CC0
+  https://freesound.org/people/Sadiquecat/sounds/801213/
+kaching_1.mp3
+  "Cash Register Purchase" - Zott820 - CC0
+  https://freesound.org/people/Zott820/sounds/209578/
+kaching_2.mp3
+  "Purchase Ka-Ching" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/878619/
+alarm_1.mp3
+  "SFX HIGH PITCH ALARM INCREASING FREQ 01.wav" - Oddworld - CC0
+  https://freesound.org/people/Oddworld/sounds/125103/
+alarm_2.mp3
+  "House fire or burglar alarm with ending" - syntheffects - CC0
+  https://freesound.org/people/syntheffects/sounds/563284/
+siren_1.mp3
+  "police2.wav" - guitarguy1985 - CC0
+  https://freesound.org/people/guitarguy1985/sounds/70938/
+siren_2.mp3
+  "Two-Tone Siren Hi-Lo" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/882917/
+slip_1.mp3
+  "FX swanee whistle down.wav" - v0idation - CC0
+  https://freesound.org/people/v0idation/sounds/497093/
+slip_2.mp3
+  "classic dizzy take slide whistle.wav" - martian - CC0
+  https://freesound.org/people/martian/sounds/403002/
+pop_1.mp3
+  "S24-24 Comedy cartoon cork pop.wav" - craigsmith - CC0
+  https://freesound.org/people/craigsmith/sounds/676000/
+pop_2.mp3
+  "Cartoon Pop (Distorted)" - unfa - CC0
+  https://freesound.org/people/unfa/sounds/245646/
+whoosh_1.mp3
+  "Whoosh Fast Pass-By" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/877978/
+whoosh_2.mp3
+  "quick woosh" - florianreichelt - CC0
+  https://freesound.org/people/florianreichelt/sounds/683101/
+glass_1.mp3
+  "Glass Break" - unfa - CC0
+  https://freesound.org/people/unfa/sounds/221528/
+glass_2.mp3
+  "Hard Glass Break 3" - ElevatorFan2020 - CC0
+  https://freesound.org/people/ElevatorFan2020/sounds/861044/
+chew_1.mp3
+  "Chewing Crunch Cornflakes Knuspern Schnurpsen Eating Essen Munch" - Borgory - CC0
+  https://freesound.org/people/Borgory/sounds/548367/
+wrong_1.mp3
+  "Wrong Answer" - -Andreas - CC0
+  https://freesound.org/people/-Andreas/sounds/648462/
+wrong_2.mp3
+  "Buzzer sounds (Wrong answer / Error)" - Breviceps - CC0
+  https://freesound.org/people/Breviceps/sounds/493163/
+ding_1.mp3
+  "Correct.mp3" - LittleRainySeasons - CC0
+  https://freesound.org/people/LittleRainySeasons/sounds/335908/
+ding_2.mp3
+  "Correct Bell" - Fupicat - CC0
+  https://freesound.org/people/Fupicat/sounds/538147/
+fail_1.mp3
+  "Fail Jingle Party Horn" - qubodup - CC0
+  https://freesound.org/people/qubodup/sounds/825292/
+fail_2.mp3
+  "Cartoon Falling Whistle" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/882284/
+victory_1.mp3
+  "Ta-Da Fanfare" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/878609/
+victory_2.mp3
+  "Game Success Fanfare Short" - el_boss - CC0
+  https://freesound.org/people/el_boss/sounds/677858/
+drumroll_1.mp3
+  "buzz roll.wav" - bigjoedrummer - CC0
+  https://freesound.org/people/bigjoedrummer/sounds/77305/
+drumroll_2.mp3
+  "drum roll" - owowowwo - CC0
+  https://freesound.org/people/owowowwo/sounds/197763/
+suspense_1.mp3
+  "Suspense Sting Cellos" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/879275/
+suspense_2.mp3
+  "Dramatic Reveal Rising Brass" - Qvantor - CC0
+  https://freesound.org/people/Qvantor/sounds/879278/

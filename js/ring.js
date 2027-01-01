@@ -231,7 +231,7 @@ export function createRing(G) {
       [`Bet ₹${amount} on ${NAMES[a].split(' ').slice(1).join(' ')}`, () => watch(0, amount), 'Digit1'], [`Bet ₹${amount} on ${NAMES[b].split(' ').slice(1).join(' ')}`, () => watch(1, amount), 'Digit2'], ['Back', menu, 'Backspace']]);
   }
   function watch(on, amount) {
-    const no = busyElse(); if (no) return G.ui.toast(no), false; if (!BETS.includes(amount) || !pair) return false; if (G.state.money < amount) return G.ui.toast('Not enough money. The fellowship is "processing".', 'bad'), false;
+    const no = busyElse(); if (no) return G.ui.toast(no), false; if (!BETS.includes(amount) || !pair) return false; if (G.state.money < amount) return G.audio.meme?.('bruh', { every: 20 }), G.ui.toast('Not enough money. The fellowship is "processing".', 'bad'), false;
     const [a, b] = pair, p = chance(a, b), winner = Math.random() < p ? 0 : 1; end(); G.state.money -= amount;
     begin({ mode: 'watch', t: 0, state: 'on', on, amount, pays: odds(on ? 1 - p : p), winner, turn: 0, n: 0, next: 1.4, hp: [100, 100], ids: [a, b] });
     G.teleport(cx, cz + HALF + 1.6, Math.PI); G.debug.yaw = Math.PI; live.f = [fighter(a), fighter(b)]; place(live.f[0], cx - 1.2, cz, Math.PI / 2); place(live.f[1], cx + 1.2, cz, -Math.PI / 2);

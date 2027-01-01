@@ -132,7 +132,7 @@ export const createKabaddi = F => {
     K.big(big, bad, 1.8); K.tip(''); K.meter(null); showBtns(null, null); breathBar.style.display = 'none'; K.stick(false);
     const all = [0, 1].find(t => S.alive[t] <= 0);
     if (all !== undefined) { S.score[1 - all] += 2; S.alive[all] = SQUAD; K.voice('warden', 'Referee', 'allout', REF.allout); G.ui.toast(`All out! +2 to ${all ? 'you' : S.team.name}`); }
-    else { const key = kind === 'caught' ? (you ? 'caught' : 'tackle') : kind === 'points' && !you ? 'escaped' : kind; K.voice('warden', 'Referee', key, REF[key] || REF.points); }
+    else { const key = kind === 'caught' ? (you ? 'caught' : 'tackle') : kind === 'points' && !you ? 'escaped' : kind; if (kind === 'caught') G.audio.meme?.(you ? 'boing' : 'boom', { chance: .7, every: 20 }); K.voice('warden', 'Referee', key, REF[key] || REF.points); }
     K.sound.whistle(1); if ((kind === 'points' && you) || (kind !== 'points' && !you && kind !== 'empty')) { crowd.cheer(2.4); K.sound.cheer(); } else { crowd.cheer(.8); K.sound.clap(); }
     hud();
   }
