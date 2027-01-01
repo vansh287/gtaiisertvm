@@ -117,14 +117,14 @@ export function createHeat(G, kit) {
 
   function clear(why) {
     hot = false; pend.length = 0; S.warnings = 0; lastLevel = 0; unseen = 0; grab = 0; blind = 0; doorCamp = false; for (const u of units) hide(u); setPill('');
-    if (why) { G.ui.toast(why, 'good'); kit.meme('aww'); }
+    if (why) { G.ui.toast(why, 'good'); kit.meme('tata'); }
   }
   function caught(why) {
     if (caughtOpen) return; caughtOpen = true;
     const lv = Math.max(1, level()), fine = Math.min(Math.round(S.money), 20 + lv * 30), lost = kit.lose(), car = G.debug?.ride;
     if (car) G.leaveVehicle(); S.money -= fine; S.cgpa = Math.max(0, S.cgpa - .04 * lv);
-    G.missions?.caught?.(); clear(); kit.meme('fail'); G.audio.missionFail?.();
-    kit.card('CAUGHT. Disciplinary hearing.', [why, `Fine: ₹${fine}.` + (lost ? ` Loot returned: ₹${lost}.` : ''), 'Punishment: write ' + ESSAYS[Math.random() * ESSAYS.length | 0] + '.'], ['Sign it (sorry, sir)']).then(() => {
+    G.missions?.caught?.(); clear(); kit.meme('shehnai'); G.audio.missionFail?.();
+    kit.card('CAUGHT. Disciplinary hearing.', ['"Lag gaye." (You are done for.) ' + why, `Fine: ₹${fine}.` + (lost ? ` Loot returned: ₹${lost}.` : ''), 'Punishment: write ' + ESSAYS[Math.random() * ESSAYS.length | 0] + '.'], ['Sign it (sorry, sir)']).then(() => {
       caughtOpen = false; if (P.inside) G.enter(null); const h = G.places.anamudi; G.teleport(h.x, h.z, h.heading); G.emit('caught', { fine, lost });
     });
   }
@@ -147,7 +147,7 @@ export function createHeat(G, kit) {
     if ((spawnT -= dt) < 0) { spawnT = level() >= 4 ? 1.2 : 2.5; if (!P.inside) muster(); }
     const was = seenNow; if ((look -= dt) < 0) { look = .2; seenNow = false; for (const u of units) { u.sees = u.on && sees(u); seenNow ||= u.sees; } }
     if (seenNow) { unseen = 0; cool = 0; last.x = P.pos.x; last.z = P.pos.z; if (!was && blind > 0) blind = 0; } else unseen += dt;
-    if (unseen > 5 && !kit.crimeScene()) { cool += dt * (P.inside ? doorCamp ? .6 : 1.8 : 1); if (cool > 8) { cool = 0; const w = level() - 1; S.warnings = w; lastLevel = w; if (w <= 0) { const had = kit.bag; clear(had ? '' : 'They gave up and went for chai.'); if (had) kit.secure('They gave up.'); return; } G.ui.toast(`They are losing interest. Notice ${w}/5.`, 'good'); } }
+    if (unseen > 5 && !kit.crimeScene()) { cool += dt * (P.inside ? doorCamp ? .6 : 1.8 : 1); if (cool > 8) { cool = 0; const w = level() - 1; S.warnings = w; lastLevel = w; if (w <= 0) { const had = kit.bag; clear(had ? '' : 'Khatam, tata, bye bye. They gave up and went for chai.'); if (had) kit.secure('They gave up.'); return; } G.ui.toast(`They are losing interest. Notice ${w}/5.`, 'good'); } }
     setPill(`NOTICE ${level()}/5 · ` + (seenNow ? 'THEY SEE YOU' : unseen < 5 ? 'LOSING SIGHT' : kit.crimeScene() ? 'ALARM, GET OUT' : P.inside ? 'HIDING' : 'SEARCHING'), seenNow ? 'seen' : 'hidden2');
     let near = null;
     for (const u of units) {
@@ -163,7 +163,7 @@ export function createHeat(G, kit) {
       if (u.kind !== 'foot' && !P.inside) { // a vehicle is solid to the player
         const o = ride || null, px = o ? o.x : p.x, pz = o ? o.z : p.z, min = u.r + (o ? (SPEC[o.kind]?.r || .6) * .8 : .35), d = Math.hypot(px - u.x, pz - u.z);
         if (d < min && d > .01) { const nx = (px - u.x) / d, nz = (pz - u.z) / d; if (o) { o.x += nx * (min - d); o.z += nz * (min - d); if (Math.abs(o.speed) > 4) { G.audio.crash(); o.speed *= -.25; if (G.fight) G.fight.shake = .8; G.emit('crash', { speed: 6 }); } } else { p.x += nx * (min - d); p.z += nz * (min - d); } u.speed = 0; } }
-      if (u.sees && t - (u.spoke || 0) > 9 && pd < 20) { u.spoke = t; kit.say('guard', u.kind === 'amb' ? "Director's PA" : 'Security Bhaiya', ['Oye! Ruko! (Stop!)', 'ID card dikhao! (Show your ID!)', 'Main daud nahi sakta, tum ruk jao. (I cannot run, you stop.)', 'Form bharna padega! (You will have to fill a form!)'][Math.random() * 4 | 0]); }
+      if (u.sees && t - (u.spoke || 0) > 9 && pd < 20) { u.spoke = t; kit.say('guard', u.kind === 'amb' ? "Director's PA" : 'Security Bhaiya', ['Jaldi wahan se hato! (Move from there, quick!)', 'Oye! Ruko! (Stop!)', 'Bahut tez ho rahe ho! (Getting too clever!)', 'ID card dikhao! (Show your ID!)', 'Main daud nahi sakta, tum ruk jao. (I cannot run, you stop.)', 'Form bharna padega! (You will have to fill a form!)'][Math.random() * 6 | 0]); }
       if (pd < (ride ? u.r + 2.6 : u.kind === 'foot' ? 1.25 : u.r + .9) && u.sees) near = u;
     }
     // caught: a hand on your collar on foot, or boxed in and stopped

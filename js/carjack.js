@@ -5,16 +5,16 @@ import { SPEC } from './vehicles.js';
 import { clamp, lerp } from './tex.js';
 
 const SAY = {
-  drag: ['Arre arre arre! Meri gaadi! (My vehicle!)', 'Yeh kya tareeka hai! (What manners are these!)', 'Seatbelt toh kholne do! (Let me open the seatbelt!)'],
-  coward: ['Mummy! Sab le lo! (Take everything!)', 'Main toh kiraye pe hoon! (I am only renting!)'],
-  hero: ['Ruk! Meri EMI abhi baaki hai! (Stop! My EMI is pending!)', 'Tu jaanta nahi mera mama kaun hai! (You do not know my uncle!)'],
-  strict: ['Neeche utar. Abhi. (Get down. Now.)', 'Maine 27 saal gaadi chalayi hai. Utro. (27 years I have driven. Out.)'],
-  chill: ['Le lo bhai, chaabi. Petrol ke liye bees rupaye de dena. (Take the keys. Twenty for petrol.)', 'Araam se chalana, clutch nazuk hai. (Drive gently, the clutch is delicate.)'],
-  filmer: ['Smile! Yeh reel viral hogi. (This reel will go viral.)', 'Bhai ek baar aur khincho, angle galat tha. (Pull me again, wrong angle.)'],
-  snitch: ['Hello, security? Meri gaadi, mera haq! (My car, my right!)'],
-  joker: ['Wah! Kya technique! Das mein se aath. (Eight out of ten.)', 'Le ja, brake vaise bhi nahi hai. (Take it, there are no brakes anyway.)']
+  drag: ['Arre bhai bhai bhai! Meri gaadi! (My vehicle!)', 'Bhai kya kar raha hai tu! (What are you doing!)', 'Yeh kya tareeka hai! (What manners are these!)', 'Seatbelt toh kholne do! (Let me open the seatbelt!)'],
+  coward: ['Lag gaye! Sab le lo! (I am done for! Take everything!)', 'Main toh kiraye pe hoon! (I am only renting!)'],
+  hero: ['Ruk! Meri EMI abhi baaki hai! (Stop! My EMI is pending!)', 'Bahut tez ho rahe ho! (Getting too clever!)', 'Tu jaanta nahi mera mama kaun hai! (You do not know my uncle!)'],
+  strict: ['Shanti se. Neeche utar. (Calmly. Get down.)', 'Maine 27 saal gaadi chalayi hai. Utro. (27 years I have driven. Out.)'],
+  chill: ['Mauj karo bhai. (Enjoy yourself.) Petrol ke bees rupaye de dena. (Twenty for petrol.)', 'Le lo bhai, chaabi. Petrol ke liye bees rupaye de dena. (Take the keys. Twenty for petrol.)', 'Araam se chalana, clutch nazuk hai. (Drive gently, the clutch is delicate.)'],
+  filmer: ['Ek number content! Reel viral hogi. (Top content! This will go viral.)', 'Bhai ek baar aur khincho, angle galat tha. (Pull me again, wrong angle.)'],
+  snitch: ['Hello, security? Scam ho gaya! (I have been scammed!)'],
+  joker: ['Wah! Full jugaad! Das mein se aath. (Eight out of ten.)', 'Le ja, brake vaise bhi nahi hai. (Take it, there are no brakes anyway.)']
 };
-const RIDERS = ['Bhaiya, meter se chaloge? (By the meter?)', 'Yeh driver badal gaya kya? (Has the driver changed?)', 'Library pe rok dena. Kabhi bhi. (Drop me at the library. Whenever.)', 'AC nahi hai? Do star. (No AC? Two stars.)', 'Main kuch nahi dekha. Bas kiraya mat maangna. (I saw nothing. Just do not ask for fare.)', 'Thoda tez! Class 8:30 ki thi. (Faster! Class was at 8:30.)'];
+const RIDERS = ['Bhaiya, meter se chaloge? (By the meter?)', 'Matlab kuch bhi! (Just anything goes!)', 'Yeh driver badal gaya kya? (Has the driver changed?)', 'Library pe rok dena. Kabhi bhi. (Drop me at the library. Whenever.)', 'AC nahi hai? Do star. (No AC? Two stars.)', 'Main kuch nahi dekha. Bas kiraya mat maangna. (I saw nothing. Just do not ask for fare.)', 'Thoda tez! Class 8:30 ki thi. (Faster! Class was at 8:30.)'];
 const one = a => a[Math.random() * a.length | 0];
 
 export function createCarjack(G, kit) {
@@ -41,14 +41,14 @@ export function createCarjack(G, kit) {
   // ---------- the offer
   function find() {
     cand = null; if (job || P.inside || G.debug?.ride || P.human.down || kit.busy || !G.traffic) return;
-    let best = 1.7; for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.speed > 3.5) continue; const d = gap(a); if (d < best) { best = d; cand = a; } }
+    let best = 2.1; for (const a of G.traffic.list) { if (a.off || !a.m.visible || a.noDriver || a.speed > 3.5) continue; const d = gap(a); if (d < best) { best = d; cand = a; } }
     if (cand && G.debug.vehicles.some(v => Math.hypot(v.x - P.pos.x, v.z - P.pos.z) < 1.8)) cand = null;
   }
   const offer = () => !cand ? null : cand.kind === 'bus' ? { text: 'Ask for the bus', key: 'F', fn: take } : { text: 'Pull the driver out', key: 'F', fn: take };
 
   function take() {
     const a = cand; if (!a || job) return false; cand = null;
-    if (a.kind === 'bus') { a.stun = 2; kit.say('auto', 'Bus driver', 'Bus chahiye? Heavy licence, do saal ka experience, aur teen copy passport photo. Jao. (You want the bus? Licence, two years experience, three photos. Go.)', 6); kit.meme('wrong'); G.audio.horn('jeep'); return true; }
+    if (a.kind === 'bus') { a.stun = 2; kit.say('auto', 'Bus driver', 'Kehna kya chahte ho? (What are you saying?) Bus chahiye? Heavy licence, do saal ka experience, aur teen copy passport photo. Jao. (You want the bus? Licence, two years experience, three photos. Go.)', 6); kit.meme('arre'); G.audio.horn('jeep'); return true; }
     const s = SPEC[a.kind].seat, q = pose(a); a.held = true; sitIn(a);
     job = { a, t: 0, phase: 0, x0: P.pos.x, z0: P.pos.z, door: at(q, -(a.D.W / 2 + .5), a.D.seat[2]), seat: at(q, s[0], s[2]), q, actor: seat.actor, trait: a.trait };
     kit.modal(true); return true;
@@ -80,7 +80,7 @@ export function createCarjack(G, kit) {
     const side = j.q.h + Math.PI / 2, go = (x0, z0, x1, z1, k) => { P.pos.x = lerp(x0, x1, k); P.pos.z = lerp(z0, z1, k); P.pos.y = G.heightAt(P.pos.x, P.pos.z); P.human.group.position.copy(P.pos); P.human.group.rotation.y = P.heading; };
     P.heading = side;
     if (j.phase === 0) { P.speed = 1.8; go(j.x0, j.z0, j.door.x, j.door.z, Math.min(1, j.t / .4)); if (j.t >= .4) { j.phase = 1; if (a.kind !== 'auto') { doorM.color.set(a.color || '#c9382e'); hinge.visible = true; } kit.meme('whoosh'); } }
-    else if (j.phase === 1) { P.speed = 0; go(j.door.x, j.door.z, j.door.x, j.door.z, 1); if (j.t >= .65) { j.phase = 2; P.human.punch?.('jab'); const chill = j.trait === 'chill'; if (!chill) { kit.say('auto', 'Driver', one(SAY.drag), 2.4); kit.meme('scream', { chance: .6 }); } } }
+    else if (j.phase === 1) { P.speed = 0; go(j.door.x, j.door.z, j.door.x, j.door.z, 1); if (j.t >= .65) { j.phase = 2; P.human.punch?.('jab'); const chill = j.trait === 'chill'; if (!chill) { kit.say('auto', 'Driver', one(SAY.drag), 2.4); kit.meme(Math.random() < .5 ? 'arre' : 'scream'); } } }
     else if (j.phase === 2) { // out the driver comes
       const back = at(j.q, -(a.D.W / 2 + 1.25), a.D.seat[2] - .5); go(j.door.x, j.door.z, back.x, back.z, Math.min(1, (j.t - .65) / .2));
       if (j.t >= .9) { j.phase = 3; const chill = j.trait === 'chill'; j.e = eject(j, !chill); j.from = { x: P.pos.x, z: P.pos.z }; if (chill) kit.say('auto', 'Driver', one(SAY.chill), 4); else { kit.heat.crime('carjack', 1, { x: j.q.x, z: j.q.z, why: 'Carjacking, in broad daylight.' }); } } }
@@ -99,7 +99,7 @@ export function createCarjack(G, kit) {
     const tr = e.trait, v = e.v;
     if (!v) { next(e, 'back'); return; } // you never got in: they want their car
     if (tr !== 'chill' && SAY[tr]) kit.say('auto', 'Driver', one(SAY[tr]), 3.4);
-    if (tr === 'coward') { kit.meme('scream'); next(e, 'flee'); } else if (tr === 'hero') next(e, 'chase'); else if (tr === 'strict') next(e, 'yank'); else if (tr === 'filmer') { next(e, 'film'); kit.meme('laugh', { chance: .5 }); } else if (tr === 'snitch') next(e, 'call'); else if (tr === 'joker') { next(e, 'clap'); kit.meme('applause'); } else next(e, 'polite');
+    if (tr === 'coward') { kit.meme('scream'); next(e, 'flee'); } else if (tr === 'hero') next(e, 'chase'); else if (tr === 'strict') next(e, 'yank'); else if (tr === 'filmer') { next(e, 'film'); kit.meme('laugh', { chance: .5 }); } else if (tr === 'snitch') next(e, 'call'); else if (tr === 'joker') { next(e, 'clap'); kit.meme('wah'); } else next(e, 'polite');
   }
   function think(e, dt) {
     e.t += dt; const A = e.actor, ride = G.debug.ride, v = e.v, pd = Math.hypot(P.pos.x - e.x, P.pos.z - e.z);
@@ -122,7 +122,7 @@ export function createCarjack(G, kit) {
       if (ride !== v) { next(e, 'chase'); return true; }
       const p = at({ x: v.x, z: v.z, h: v.h }, -(SPEC[v.kind].r + .25), -.2); e.x = p.x; e.z = p.z; e.h = v.h + Math.PI / 2; A.group.position.set(p.x, v.y + .18, p.z); A.group.rotation.y = e.h; A.setPose('run', 2.5, dt);
       v.speed = clamp(v.speed, -6, 9); e.sh = (e.sh || 0) + (Math.abs(v.steer) > .6 && Math.abs(v.speed) > 3 ? dt : 0) + (Math.abs(v.speed) > 7.5 ? dt * .6 : 0); if (e.t % 2.6 < dt) kit.say('auto', 'Driver', one(SAY.hero), 2.2);
-      if (e.sh > .7 || e.t > 12) { A.knock(-Math.cos(v.h) * 3 + Math.sin(v.h) * v.speed * .4, 2, Math.sin(v.h) * 3 + Math.cos(v.h) * v.speed * .4, undefined, 1.6, { spin: [1, 3, 1] }); kit.meme('slip'); G.ui.toast('He let go. He will remember your number plate.', 'good'); next(e, 'leave'); }
+      if (e.sh > .7 || e.t > 12) { A.knock(-Math.cos(v.h) * 3 + Math.sin(v.h) * v.speed * .4, 2, Math.sin(v.h) * 3 + Math.cos(v.h) * v.speed * .4, undefined, 1.6, { spin: [1, 3, 1] }); kit.meme('tata'); G.ui.toast('Tata, bye bye. He will remember your number plate.', 'good'); next(e, 'leave'); }
       return true; }
     if (e.state === 'driveoff') { v.x += Math.sin(v.h) * 7 * dt; v.z += Math.cos(v.h) * 7 * dt; v.m.position.set(v.x, G.heightAt(v.x, v.z), v.z); if (e.t > 3.5) { remove(v); return false; } return true; }
     return false;

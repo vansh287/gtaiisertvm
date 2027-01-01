@@ -42,7 +42,7 @@ export function createHeist(G, { ROOM }) {
   let bag = 0, bagJob = null, modalN = 0, run = null, t = 0;
 
   // ---------- shared bits the other crime modules use
-  const meme = (name, o) => { if (G.audio.meme) return G.audio.meme(name, o); const f = { kaching: 'pickup', ding: 'pickup', alarm: 'horn', siren: 'horn', fail: 'missionFail', victory: 'missionPass' }[name]; if (f) G.audio[f]?.(); };
+  const meme = (name, o) => { if (G.audio.meme) return G.audio.meme(name, o); const f = { kaching: 'pickup', ding: 'pickup', alarm: 'horn', siren: 'horn', fail: 'missionFail', victory: 'missionPass', dhol: 'missionPass', tata: 'missionPass', shehnai: 'missionFail' }[name]; if (f) G.audio[f]?.(); };
   const say = (id, name, text, secs = 3) => { G.ui.subtitle(name, text, secs); G.audio.say?.(id, text); };
   const proj = new THREE.Vector3();
   const visible = (x, z) => { proj.set(x, G.heightAt(x, z) + 1, z); if (proj.distanceTo(G.camera.position) > 130) return false; proj.project(G.camera); return proj.z < 1 && Math.abs(proj.x) < 1.1 && Math.abs(proj.y) < 1.2; };
@@ -56,8 +56,8 @@ export function createHeist(G, { ROOM }) {
   const kit = { el, meme, say, visible, card, stat, modal, get bag() { return bag; }, get busy() { return modalN > 0 || !!jack?.busy; }, door: () => lastOut,
     lose() { const n = bag; bag = 0; bagJob = null; if (cakeOn) dropCake(); run = null; G.ui.mission(null); return n; },
     secure(why) {
-      if (bag <= 0) return; const n = bag, job = bagJob; bag = 0; bagJob = null; S.money += n; meme('victory'); G.audio.missionPass?.();
-      const rec = job && stat(job, n); G.ui.banner('pass', 'LOOT SECURED', `+₹${n}. ${why}${rec ? ' New best!' : ''}`); if (run?.id === job) endRun();
+      if (bag <= 0) return; const n = bag, job = bagJob; bag = 0; bagJob = null; S.money += n; meme('tata'); G.audio.missionPass?.();
+      const rec = job && stat(job, n); G.ui.banner('pass', 'LOOT SECURED', `+₹${n}. Khatam, tata, bye bye! ${why}${rec ? ' New best!' : ''}`); if (run?.id === job) endRun();
     } };
   // still standing where you did it: no hiding yet
   kit.crimeScene = () => (P.inside === 'bank' && job.phase !== 'idle') || (P.inside === 'cake' && !!cakeOn);
@@ -99,7 +99,7 @@ export function createHeist(G, { ROOM }) {
       person('bank', 'student_f', 1201, -5.8, -2.75, 0, 'idle', 'teller', 'Teller Madam'); person('bank', 'student_m', 1342, -2.6, -2.75, 0, 'talk', 'teller', 'Teller Sir'); person('bank', 'prof_curve', 1403, -6.4, -5.55, 0, 'sit', 'manager', 'Branch Manager'); person('bank', 'guard', 1511, 1.9, 5.4, -2.6, 'idle', 'guard', 'Guard Uncle');
       person('bank', 'student_m', 1622, -2.4, .35, Math.PI, 'idle', 'customer', 'Customer'); person('bank', 'student_f', 1733, -2.4, 1.6, Math.PI, 'phone', 'customer', 'Customer'); person('bank', 'auto', 1844, -2.4, 2.85, Math.PI, 'idle', 'hero', 'Auto Bhaiya'); person('bank', 'student_f', 1955, 7.35, 1.6, -Math.PI / 2, 'sit', 'customer', 'Token 487');
     } else {
-      person('cake', 'student_m', 2101, 3.0, -3.1, 0, 'idle', 'cashier', 'Cashier Chettan'); person('cake', 'student_f', 2212, -1.4, -3.15, 0, 'talk', 'server', 'Counter Chechi');
+      person('cake', 'student_m', 2101, 3.0, -3.1, 0, 'idle', 'cashier', 'Cashier Bhaiya'); person('cake', 'student_f', 2212, -1.4, -3.15, 0, 'talk', 'server', 'Counter Didi');
       person('cake', 'student_m', 2323, -4.62, .4, Math.PI / 2, 'sit', 'customer', 'Customer'); person('cake', 'student_f', 2434, 3.82, 1.2, -Math.PI / 2, 'sit', 'customer', 'Customer'); person('cake', 'student_m', 2545, .4, -1.15, Math.PI, 'talk', 'customer', 'Customer');
     }
   }
@@ -117,7 +117,7 @@ export function createHeist(G, { ROOM }) {
       if (A.down) { A.setPose('idle', 0, dt); continue; }
       const pd = Math.hypot(P.pos.x - q.x, P.pos.z - q.z); let mode = q.pose, turn = q.base, walking = 0;
       if (q.role === 'hero') { q.hx ??= q.x; q.hz ??= q.z; const brave = room === 'bank' && job.loud && job.fear < .3 && q.scared <= 0 && !game && !P.human.down && (job.phase === 'hold' || job.phase === 'vault'), tx = brave ? P.pos.x : q.hx, tz = brave ? P.pos.z : q.hz, dd = Math.hypot(tx - q.x, tz - q.z);
-        if (brave && dd < .95) { P.human.knock((P.pos.x - q.x) * 2, 1.6, (P.pos.z - q.z) * 2, undefined, 1); meme('boom', { vol: .6 }); say('auto', 'Auto Bhaiya', 'Kele se darta nahi main! (I do not fear bananas!)', 3); job.fear = .45; q.scared = 2; }
+        if (brave && dd < .95) { P.human.knock((P.pos.x - q.x) * 2, 1.6, (P.pos.z - q.z) * 2, undefined, 1); meme('boom', { vol: .6 }); meme('hero'); say('auto', 'Auto Bhaiya', 'Bahut tez ho rahe ho! (Too clever, are you?) Kele se darta nahi main. (Bananas do not scare me.)', 3.5); job.fear = .45; q.scared = 2; }
         else if (dd > .15 && q.scared <= 0) { walking = 1.25; const s = Math.min(dd, walking * dt), w = G.physics.resolve(q.x + (tx - q.x) / dd * s, q.z + (tz - q.z) / dd * s, .3); q.x = w.x; q.z = w.z; turn = Math.atan2(tx - q.x, tz - q.z); } }
       if (q.scared > 0) { mode = 'idle'; if (q.pose !== 'sit') turn = Math.atan2(P.pos.x - q.x, P.pos.z - q.z); } else if (q.eat) mode = 'sit';
       else if (!walking && q.pose !== 'sit' && pd < 2.4) turn = Math.atan2(P.pos.x - q.x, P.pos.z - q.z);
@@ -177,7 +177,7 @@ export function createHeist(G, { ROOM }) {
       if (off < .66) { got[k] = true; pos[k] = want[k]; reels[k].classList.add('got'); meme('ding'); k++; } else { noise += .26; meme('wrong'); }
     };
     const btns = el('div', 'hx-row', g.root); press(btns, 'Stop (Space)', stop); press(btns, 'Give up', closeGame, 'hx-btn alt'); g.key = c => { if (c === 'Space' || c === 'KeyE' || c === 'Enter') stop(); };
-    const woke = why => { closeGame(); s.actor.emote?.('surprise', 2); say('guard', 'Guard Uncle', 'Arre! Chor! (Hey! Thief!)', 3); meme('alarm'); s.cool = 60; heat.crime('robbery', 2, { alarm: true, why }); };
+    const woke = why => { closeGame(); s.actor.emote?.('surprise', 2); say('guard', 'Guard Uncle', 'Jaldi wahan se hato! Chor! (Get away from there! Thief!)', 3); meme('arre'); meme('alarm'); s.cool = 60; heat.crime('robbery', 2, { alarm: true, why }); };
     g.tick = dt => {
       left -= dt; noise = Math.max(0, noise - dt * .02);
       for (let i = 0; i < 3; i++) { if (!got[i] && i >= k) pos[i] = (pos[i] + dt * (3 + i * .55) * (i === k ? 1 : .5)) % 10; strips[i].style.top = (28 - (pos[i] + 1) * 28) + 'px'; reels[i].classList.toggle('cur', i === k); }
@@ -189,13 +189,13 @@ export function createHeist(G, { ROOM }) {
   }
   function burst(m) {
     const s = atmState.get(m), total = Math.round(rnd(1500, 2600) / 10) * 10, dx = Math.sin(m.h), dz = Math.cos(m.h), c = Math.cos(m.h), sn = Math.sin(m.h);
-    spray(m.g.position.x - sn * .35, m.y + 1.1, m.g.position.z - c * .35, total, 30, dx, dz, 'atm'); s.cool = 180; meme('kaching'); meme('alarm'); G.ui.toast('Cash everywhere! Grab it off the ground.', 'good'); heat.crime('robbery', 2, { alarm: true, why: 'ATM alarm and a camera with your face on it.' }); G.emit('robbery', { kind: 'atm' });
+    spray(m.g.position.x - sn * .35, m.y + 1.1, m.g.position.z - c * .35, total, 30, dx, dz, 'atm'); s.cool = 180; meme('kaching'); meme('alarm'); meme('wah', { chance: .7 }); G.ui.toast('Paisa hi paisa hoga! (Money everywhere!) Grab it off the ground.', 'good'); heat.crime('robbery', 2, { alarm: true, why: 'ATM alarm and a camera with your face on it.' }); G.emit('robbery', { kind: 'atm' });
   }
 
   // ---------- the bank
   const job = { phase: 'idle', fear: 0, t: 0, lunchT: 40, lunch: false, angry: false, loud: false, alarmed: false, cool: 0, open: 0, took: 0, seenCam: false, since: 0 };
   function resetBank() { Object.assign(job, { phase: 'idle', fear: 0, t: 0, angry: false, loud: false, alarmed: false, open: 0, took: 0, seenCam: false, since: 0 }); bank.vault.rotation.y = 0; leaveRoom('bank'); closeGame(); }
-  function alarm(why) { if (job.alarmed) return; job.alarmed = job.loud = true; meme('alarm'); heat.crime('robbery', 3, { alarm: true, why }); }
+  function alarm(why) { if (job.alarmed) return; job.alarmed = job.loud = true; meme('alarm'); meme('cooker'); say('prof_curve', 'Branch Manager', 'Lag gaye! System hang! (We are done for!)', 3); heat.crime('robbery', 3, { alarm: true, why }); }
   function holdUp() {
     G.ui.choice('How do you wish to rob this bank?', ['A banana, held very seriously', 'A water pistol (full)', 'An umbrella in a cloth bag', 'Actually, I need a passbook']).then(i => {
       if (i === 3) return say('student_m', 'Teller Sir', 'Passbook printer kharab hai. Kal aana. (Printer is broken. Come tomorrow.)', 4);
@@ -203,6 +203,7 @@ export function createHeist(G, { ROOM }) {
       job.phase = 'hold'; job.fear = .65; job.t = 0; job.loud = true; bagJob = 'bank'; meme('dun'); P.human.punch?.('jab');
       say('vansh', 'You', [' Sab haath upar! Yeh kela loaded hai! (Hands up! This banana is loaded!)', 'Haath upar! Pistol mein paani poora bhara hai! (Hands up! This pistol is completely full!)', 'Koi nahi hilega! Chhata khul jaayega! (Nobody move! The umbrella might open!)'][i].trim(), 3.5);
       for (const q of crowds.bank) q.scared = 5; meme('scream', { chance: .8 });
+      setTimeout(() => { if (P.inside === 'bank' && job.phase === 'hold') say('student_m', 'Teller Sir', one(['Kehna kya chahte ho? (What are you trying to say?)', 'Matlab kuch bhi! (Just anything goes!)', 'Sir, token number lijiye pehle. (Take a token first.)']), 3.5); }, 3600);
       G.ui.toast('Face people to keep them scared. Then go to the counter and fill the bag.');
     });
   }
@@ -232,7 +233,7 @@ export function createHeist(G, { ROOM }) {
       if (left <= 0) { closeGame(); alarm('The vault has a timer. It told everyone.'); }
     };
   }
-  function openVault() { job.phase = 'open'; job.t = 0; meme('victory'); G.audio.missionPass?.(); G.ui.toast('The vault swings open. Nobody has seen inside since 2019.', 'good'); }
+  function openVault() { job.phase = 'open'; job.t = 0; meme('dhol'); G.audio.missionPass?.(); say('vansh', 'You', 'Paisa hi paisa hoga! (Money, money everywhere!)', 3.5); G.ui.toast('The vault swings open. Nobody has seen inside since 2019.', 'good'); }
   function bankTick(dt) {
     job.t += dt; job.lunchT -= dt;
     if (job.lunchT < 0) { job.lunch = !job.lunch; job.lunchT = job.lunch ? 30 : 45; if (job.lunch && job.phase === 'idle') { meme('ding'); G.ui.toast('LUNCH BREAK board is up. The staff are looking only at their tiffin.'); } }
@@ -264,7 +265,7 @@ export function createHeist(G, { ROOM }) {
   let pie = null, shot = null, cakeOn = null, tillDone = 0, phoning = false;
   const pieMesh = () => { const g = new THREE.Group(), c = new THREE.MeshStandardMaterial({ color: '#fff3e4', roughness: .6 }), r = new THREE.MeshStandardMaterial({ color: '#c8283a' }), b1 = new THREE.Mesh(new THREE.CylinderGeometry(.16, .14, .09, 16), new THREE.MeshStandardMaterial({ color: '#c8862c' })), b2 = new THREE.Mesh(new THREE.SphereGeometry(.15, 12, 8, 0, 6.3, 0, 1.57), c), b3 = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), r); b2.position.y = .04; b2.scale.y = .6; b3.position.y = .14; g.add(b1, b2, b3); return g; };
   function buy() {
-    G.ui.choice('Counter Chechi: "Enthu venam?" (What will you have?)', ['Black Forest slice (₹60)', 'Egg puff and chai (₹30)', 'A cream cake to throw (₹80)', 'Just looking']).then(i => {
+    G.ui.choice('Counter Didi: "Kya chahiye?" (What will you have?)', ['Black Forest slice (₹60)', 'Egg puff and chai (₹30)', 'A cream cake to throw (₹80)', 'Just looking']).then(i => {
       const price = [60, 30, 80][i]; if (price == null) return; if (S.money < price) { meme('sad'); return G.ui.toast('No money. The cake looks at you with pity.', 'bad'); }
       S.money -= price; meme('kaching');
       if (i === 2) { if (!pie) { pie = pieMesh(); pie.position.set(.22, 1.12, .34); P.human.group.add(pie); } G.ui.toast(`You are holding a cream cake. Face somebody and throw it.`, 'good'); }
@@ -290,12 +291,12 @@ export function createHeist(G, { ROOM }) {
     if (q.npc) q.actor.flinch?.(Math.sin(P.heading), Math.cos(P.heading), .8);
   }
   function robTill() {
-    const c = crowds.cake[0]; tillDone = 120; c.scared = 4; meme('dun'); say('vansh', 'You', 'Galla khaali karo! Kela dekh rahe ho? (Empty the till! See this banana?)', 3.2);
-    setTimeout(() => { if (P.inside !== 'cake') return; const n = Math.round(rnd(500, 900) / 10) * 10; bag += n; bagJob = 'till'; meme('kaching'); say('student_m', 'Cashier Chettan', 'Le lo... par chillar bhi le jao. (Take it. Take the coins also.)', 3.5); heat.crime('robbery', 1, { cctv: true }); }, 1400);
+    const c = crowds.cake[0]; tillDone = 120; c.scared = 4; meme('dun'); say('vansh', 'You', 'Galla khaali karo! Kela dekh rahe ho? (Empty the till! See this banana?)', 3.2); meme('arre');
+    setTimeout(() => { if (P.inside !== 'cake') return; const n = Math.round(rnd(500, 900) / 10) * 10; bag += n; bagJob = 'till'; meme('kaching'); say('student_m', 'Cashier Bhaiya', 'Matlab kuch bhi! Le lo, chillar bhi le jao. (Unbelievable. Take the coins also.)', 3.8); heat.crime('robbery', 1, { cctv: true }); }, 1400);
   }
   function grabCake() {
     if (cakeOn) return; shop.big.visible = false; const m = giantCake(); m.position.set(0, .86, .62); P.human.group.add(m);
-    cakeOn = { m, slices: 12, tilt: 0, vel: 0, h: P.heading, bits: [] }; meme('dun'); meme('suspense'); say('student_f', 'Counter Chechi', 'Ayyo! Display cake! (Oh no! The display cake!)', 3); for (const q of crowds.cake) q.scared = 2.5;
+    cakeOn = { m, slices: 12, tilt: 0, vel: 0, h: P.heading, bits: [] }; meme('dun'); meme('suspense'); say('student_f', 'Counter Didi', 'Arre nahi! Display cake! (Oh no! The display cake!)', 3); meme('ayyo'); for (const q of crowds.cake) q.scared = 2.5;
     G.ui.toast('Walk it to your hostel. Sharp turns and running throw slices off.'); phoning = true; G.emit('robbery', { kind: 'cake' });
   }
   function dropCake() { if (!cakeOn) return; cakeOn.m.removeFromParent(); cakeOn = null; cakeUi.hidden = true; shop.big.visible = true; }
@@ -305,12 +306,13 @@ export function createHeist(G, { ROOM }) {
   const fallen = [];
   function lose(n, dir) {
     const c = cakeOn; for (let i = 0; i < n && c.slices > 0; i++) { c.slices--; const m = slice.clone(); c.m.getWorldPosition(m.position); m.position.y += .45; G.scene.add(m); fallen.push({ m, vx: Math.cos(P.heading) * dir * rnd(1, 2) + rnd(-.4, .4), vy: rnd(.5, 1.5), vz: -Math.sin(P.heading) * dir * rnd(1, 2) + rnd(-.4, .4), t: 7 }); }
-    meme(c.slices ? 'slip' : 'sad'); if (c.slices === 8 || c.slices === 4) meme('aww');
+    meme(c.slices ? 'slip' : 'shehnai'); if (c.slices === 8 || c.slices === 4) meme('ayyo'); if (!c.slices) say('vansh', 'You', 'Khatam, tata, bye bye. (All gone.)', 3);
   }
   function cakeTick(dt) {
     const c = cakeOn, v = G.debug.ride, h = v ? v.h : P.heading, spd = Math.abs(v ? v.speed : P.speed), turn = wrap(h - c.h) / Math.max(dt, .004); c.h = h;
     const push = -clamp(turn, -5, 5) * Math.min(spd, 9) * .65 + Math.sin(t * 7.3) * spd * .16 + Math.sin(t * 2.1) * .25 * Math.min(1, spd);
     c.vel += (push - c.tilt * 5 - c.vel * 2.6) * dt; c.tilt += c.vel * dt;
+    if (Math.abs(c.tilt) > .7 && t - (c.said || -9) > 7) { c.said = t; say('vansh', 'You', 'Control, bhai, control! (Steady now!)', 2.4); }
     if (Math.abs(c.tilt) > 1) { lose(1, Math.sign(c.tilt)); c.tilt *= .45; c.vel *= .2; }
     if (P.human.down && !c.down) lose(4, 1); c.down = P.human.down;
     const host = v ? v.m.userData.body : P.human.group; if (c.m.parent !== host) host.add(c.m);
@@ -345,7 +347,7 @@ export function createHeist(G, { ROOM }) {
   function runTick(dt) {
     run.t += dt; if (run.id !== 'joy') return;
     if (!run.got && G.debug.ride?.stolen) { run.got = run.t; G.ui.mission('Joyride', heat.hot ? 'Now lose the notices. Stay out of sight.' : 'Drive off. Nobody must follow.'); }
-    if (run.got && !heat.hot && run.t - run.got > 8 && !jack.out.some(e => /chase|hang|yank|call/.test(e.state))) { const v = Math.round(run.t), rec = stat('joy', v, true); meme('victory'); G.ui.banner('pass', 'CLEAN GETAWAY', `${v} seconds.${rec ? ' New best!' : ''}`); S.money += 200; endRun(); }
+    if (run.got && !heat.hot && run.t - run.got > 8 && !jack.out.some(e => /chase|hang|yank|call/.test(e.state))) { const v = Math.round(run.t), rec = stat('joy', v, true); meme('victory'); G.ui.banner('pass', 'CLEAN GETAWAY', `Khatam, tata, bye bye! ${v} seconds.${rec ? ' New best!' : ''}`); S.money += 200; endRun(); }
   }
   function menu() {
     document.exitPointerLock?.(); const scr = el('div', 'hx-screen'), c = el('div', 'hx-card', scr); el('h2', '', c, 'Crime (fictional)'); modal(true);
