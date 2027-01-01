@@ -158,6 +158,8 @@ export function createDuel(G, net) {
     for (const it of m.out.slice(0, 12)) if (now - it.last > Math.max(550, m.rtt * 1.8 + 250)) { if (it.last) stats.resent++; transmit(m, it); }
     if (now - (m.pinged || 0) > 1500) { m.pinged = now; ping(m); }
     if (!m.lost && !document.hidden && !m.over && now - m.seen > 8000) lostMatch(m, 'quiet');
+    // while it is quiet, keep testing our own sockets: one that looks open may be dead after a change of network
+    if (m.lost && !m.left && now - (m.checked || 0) > 4000) { m.checked = now; net.relay?.check(); ping(m); }
   }, 250);
 
   return {
