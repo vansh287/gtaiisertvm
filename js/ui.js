@@ -81,6 +81,19 @@ export function createUI(G) {
   btn(topBtns, 'II', () => pause(true), 'chip', 'Pause');
   btn(topBtns, 'PHONE', () => phone(), 'chip', 'Open phone');
   btn(topBtns, 'MAP', () => bigMap(true), 'chip', 'Open map');
+  // one tap to night, the next tap back to day; a friend online gets the same sky
+  function nightToggle() {
+    const on = !G.state.night; G.state.clock = on ? 22 * 60 + 30 : 10 * 60; G.setNight?.(on, true); G.net?.sky(); nightShow();
+    toast((on ? 'Night mode on.' : 'Day mode on.') + (G.player.inside ? ' You will see it outside.' : ''));
+  }
+  const ICON = p => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${p}</svg>`;
+  const SUN = ICON('<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>'), MOON = ICON('<path d="M20 14.6A8.4 8.4 0 0 1 9.4 4 8.4 8.4 0 1 0 20 14.6Z" fill="currentColor"/>');
+  const nightBtn = btn(topBtns, '', nightToggle, 'chip night', 'Night mode'); let nightPause = null, nightWas;
+  function nightShow() {
+    const n = !!G.state?.night; if (n === nightWas) return; nightWas = n; nightBtn.innerHTML = n ? MOON : SUN; nightBtn.title = n ? 'Night. Tap for day' : 'Day. Tap for night';
+    nightBtn.setAttribute('aria-label', 'Night mode ' + (n ? 'on, tap for day' : 'off, tap for night')); nightBtn.setAttribute('aria-pressed', n);
+    if (nightPause) { nightPause.textContent = 'Night mode: ' + (n ? 'on' : 'off'); nightPause.setAttribute('aria-pressed', n); }
+  }
   const D = document, fsOn = () => !!(D.fullscreenElement || D.webkitFullscreenElement), fsBtns = [];
   // must run straight from a tap, click or key press, or the browser refuses
   function fullscreen() {
@@ -529,6 +542,7 @@ export function createUI(G) {
   el('p', '', pz, 'Attendance is still being counted.');
   btn(pz, 'Resume', () => pause(false), 'btn big');
   btn(pz, 'Map', () => { pause(false); bigMap(true); });
+  nightPause = btn(pz, 'Night mode: off', nightToggle, 'btn'); nightWas = undefined;
   fsButton(pz, 'btn'); fsLabel();
   btn(pz, "Today's trial", () => { pause(false); G.share.daily(); });
   btn(pz, 'Fun missions', () => { pause(false); G.fun.menu(); });
@@ -686,6 +700,7 @@ export function createUI(G) {
     setMeter(mCaf, caf, 100, String(Math.round(caf)), false);
     const w = Math.round(s.warnings || 0);
     if (w !== lastWarn) { lastWarn = w; envs.forEach((e, i) => e.classList.toggle('on', i < w)); envRow.classList.toggle('wanted', w >= 5); }
+    nightShow();
     const riding = !!G.player?.vehicle;
     if (riding !== lastRiding) { lastRiding = riding; footBtns.forEach(b => show(b, !riding)); rideBtns.forEach(b => show(b, riding)); touch.held.clear(); }
     const P = G.player?.pos;
