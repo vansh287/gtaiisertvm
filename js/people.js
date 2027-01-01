@@ -693,7 +693,7 @@ export function createPeople(G) {
     const seed = serial++;
     const student = id === 'student_m' || id === 'student_f';
     const look = student ? studentLook(id, seed) : Object.assign({ seed }, CAST[id]);
-    const human = id === 'monkey' ? createMonkey(T, look) : castActor(id, seed);
+    const human = id === 'monkey' ? createMonkey(T, look) : castActor(id, seed, { crowd: true });
     const pos = human.group.position;
     pos.set(x, height(x, z), z);
     const heading = options.heading !== undefined ? options.heading : rand() * PI * 2;

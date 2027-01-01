@@ -396,3 +396,405 @@ H('मेस की लाइन अनंत है, प्रमाण खु�
     'Kee kee! (75 percent attendance? I have 100.)'
   ]
 };
+
+// ---- what each sort of person says. One line per row, "Hindi in Latin letters | English".
+const S = s => s.trim().split('\n').map(l => { const [rom, en] = l.split('|').map(q => q.trim()); return H(rom, rom, en); });
+// hi: an ordinary hello. see: what they say on seeing trouble
+export const TRAIT = {
+  coward: { hi: S(`
+    Tum ho? Maine socha warden aa gaya. | It is you? I thought it was the warden.
+    Dheere bolo, deewaron ke kaan hain. | Speak softly, the walls have ears.
+    Bhai, peeche koi bandar toh nahi? | Bro, is there a monkey behind me?
+    Main kuch nahi jaanta, pehle hi bata doon. | I know nothing, telling you in advance.
+    Aaj surprise quiz hai kya? Dil baith gaya. | Surprise quiz today? My heart sank.
+    Andhere mein hostel jaana? Kabhi nahi. | Walk to the hostel in the dark? Never.
+    Mera phone vibrate hua, main darr gaya. | My phone buzzed and I jumped.
+    Tum itne paas kyun khade ho? | Why are you standing so close?
+    Saanp nahi tha, rassi thi. Phir bhi bhaaga. | It was a rope, not a snake. I still ran.
+    Lab mein light gayi, main chillaya. | The lab lights went out and I screamed.
+    Sir ne naam liya toh main behosh ho jaunga. | If sir calls my name I will faint.
+    Chalo, saath chalte hain. Akele risky hai. | Come, walk with me. Alone is risky.
+    Maine insurance le liya hai. Campus ke liye. | I bought insurance. Just for campus.`), see: S(`
+    Bhaago! Bachao! Mummy! | Run! Save me! Mummy!
+    Maine kuch nahi dekha! Main yahan tha hi nahi! | I saw nothing! I was never here!
+    Meri attendance bachi rahe bas! | Just let my attendance survive!
+    Ye sapna hai, ye sapna hai! | This is a dream, this is a dream!
+    Main chhupne ja raha hoon, mat dhoondhna! | I am going to hide, do not look for me!
+    Arre baap re! Ulti disha! | Oh my god! Wrong direction, go back!
+    Mera koi lena dena nahi! | This has nothing to do with me!
+    Hostel! Seedha hostel! Kundi band! | Hostel! Straight to the hostel! Lock the door!
+    Dil ki dhadkan DJ ban gayi! | My heart is a DJ right now!
+    Pehle main bachunga, phir doston ko bataunga! | First I survive, then I tell my friends!
+    Ye mere syllabus se bahar hai! | This is outside my syllabus!
+    Bhai rasta do, jaan bachani hai! | Make way, I have a life to save. Mine!`) },
+  hero: { hi: S(`
+    Koi problem ho toh bolna, main hoon. | Any trouble, tell me. I am here.
+    Subah sau push up kiye. Do gine maine. | A hundred push ups this morning. I counted two.
+    Bag bhaari hai? Do, main utha loon. | Heavy bag? Give it, I will carry it.
+    Campus safe hai jab tak main jaag raha hoon. | Campus is safe while I am awake.
+    Kal ek chhipkali pakdi. Puri wing ne taali bajayi. | Caught a lizard yesterday. The whole wing clapped.
+    Seniors se darne ka nahi. Main bhi senior hoon. | Do not fear seniors. I am one too.
+    Bandar ne samosa chheena, maine wapas liya. Aadha. | A monkey took my samosa. I got half back.
+    Lift band hai? Main seedhiyon se do baar chadhta hoon. | Lift broken? I climb the stairs twice.
+    Kisi ko tang kiya toh pehle mujhse baat karna. | Bother anyone and you talk to me first.
+    Dosti mein no deadline. | No deadlines in friendship.
+    Main NCC mein tha. Ek hafte. | I was in the NCC. For a week.
+    Himmat rakho, mid sem bhi guzar jayega. | Be brave, the mid sem will pass too.
+    Sabka bhala ho, mera CGPA bhi. | May everyone do well, my CGPA too.`), see: S(`
+    Ruk wahin! Main aa raha hoon! | Stop right there! I am coming!
+    Mere campus mein ye sab nahi chalega! | Not on my campus!
+    Haath lagaya toh haath milana padega, zor se! | Now you get a very firm handshake!
+    Bhaag mat! Main thaka hua hoon! | Do not run! I am tired!
+    Aaj hero banne ka mauka mil gaya! | Finally my hero moment!
+    Wapas kar, warna mess tak peechha karunga! | Give it back or I follow you to the mess!
+    Sab peeche ho jao, main sambhalta hoon! | Everybody back, I have this!
+    Galat bande se panga liya! | You picked the wrong person!
+    Pakda gaya! Almost! | Got you! Almost!
+    Insaaf hoga, lunch se pehle! | Justice before lunch!
+    Tere jaise ke liye hi gym join kiya tha! | This is why I joined the gym!
+    Abhi dikhata hoon sports quota! | Watch my sports quota now!`) },
+  filmer: { hi: S(`
+    Smile karo, story daal raha hoon. | Smile, this is going on my story.
+    Bhai ek baar phir se aao, angle sahi nahi tha. | Walk in again, the angle was bad.
+    Mere 212 followers intezaar mein hain. | My 212 followers are waiting.
+    Battery do percent. Charger hai? | Two percent battery. Got a charger?
+    Sunset dekha? Maine chaalis photo li. | Saw the sunset? I took forty photos.
+    Campus vlog day 47. Aaj bhi kuch nahi hua. | Campus vlog day 47. Nothing happened again.
+    Bandar ki reel viral ho gayi. Main nahi hua. | The monkey reel went viral. I did not.
+    Bolo, like share subscribe. | Say it: like, share, subscribe.
+    Mess ki thaali ka cinematic shot liya. | I took a cinematic shot of the mess thali.
+    Ruko, filter laga loon. | Wait, let me put a filter.
+    Phone gira toh main bhi gir jaunga. | If my phone falls, I fall.
+    Tum content ho, bura mat maanna. | You are content now, no offence.
+    Storage full hai. Yaadein delete karni padengi. | Storage full. Memories must go.`), see: S(`
+    Ruk ruk ruk, camera on! | Wait wait wait, camera on!
+    Ye toh viral hai bhai, viral! | This is viral, bro, viral!
+    Thoda left, light achhi hai! | A bit to the left, better light!
+    Ek baar aur karo, record nahi hua! | Do it again, it did not record!
+    Guys dekho kya ho raha hai! | Guys, look what is happening!
+    Zoom in! Zoom in! | Zoom in! Zoom in!
+    Live aa gaya main, sab join karo! | I am live, everyone join!
+    Vertical ya horizontal, jaldi socho! | Vertical or horizontal, think fast!
+    Exclusive hai, sirf mere paas! | Exclusive, only I have it!
+    Iska background music baad mein lagaunga! | I will add the music later!
+    Saboot! Sab phone mein qaid hai! | Proof! It is all on my phone!
+    Views aayenge, CGPA jaaye bhaad mein! | Views are coming, forget the CGPA!`) },
+  snitch: { hi: S(`
+    Tumne aaj class bunk ki na? Bas pooch raha hoon. | You bunked today, right? Just asking.
+    Warden meri contacts mein favourite hai. | The warden is in my favourites.
+    Kettle rakhna mana hai. Tumhare room mein hai? | Kettles are banned. Got one in your room?
+    Maine sab note kiya hai, date ke saath. | I have noted everything, with dates.
+    Proxy lagayi thi? Achha. Theek. Likh liya. | Marked a proxy? Fine. Noted.
+    Main complaint nahi karta, bas forward karta hoon. | I do not complain, I only forward.
+    Raat ko teen baje kaun gaana baja raha tha? | Who was playing songs at 3 a.m.?
+    Gate register mein tumhara naam dekha. | I saw your name in the gate register.
+    Security bhaiya aur main, roz chai. | Security bhaiya and I have tea daily.
+    Rule 14, page 9. Padha hai? | Rule 14, page 9. Read it?
+    Mere paas screenshot hai. Kiska, baad mein. | I have a screenshot. Of whom, later.
+    Bike bina helmet dekhi maine. Sirf bata raha hoon. | Saw a bike with no helmet. Just saying.
+    Class rep ka election aa raha hai. Vote dena. | Class rep election soon. Vote for me.`), see: S(`
+    Security! Security! Main bata raha hoon! | Security! Security! I am telling!
+    Ye seedha warden ko jayega! | This goes straight to the warden!
+    Hello, control room? Ek case hai. | Hello, control room? I have a case.
+    Ek minute, number mera speed dial pe hai. | One minute, they are on speed dial.
+    Haan sir, wahi, abhi, mere saamne! | Yes sir, that one, right now, in front of me!
+    Naam nahi pata, lekin shakal yaad hai! | No name, but I remember the face!
+    Complaint number mil jayega, tension mat lo! | You will get a complaint number, relax!
+    Maine kaha tha na, ek din pakde jaoge! | I told you, one day you would get caught!
+    Mera good conduct certificate pakka! | My good conduct certificate is sealed!
+    Photo, time, location, sab bhej diya! | Photo, time, location, all sent!
+    Rulebook jeet gayi! | The rulebook wins!
+    Mass mail aa raha hai, CC mein sab! | A mass mail is coming, everyone in CC!`) },
+  chill: { hi: S(`
+    Aaram se bhai, sem lamba hai. | Easy, bro. The semester is long.
+    Chai ho jaye? Baaki sab baad mein. | Tea? Everything else can wait.
+    Deadline kal hai. Kal dekhenge. | Deadline is tomorrow. We will see tomorrow.
+    Baarish, chai, aur neend. Bas. | Rain, tea, sleep. That is all.
+    Attendance bas ek number hai. Chhota number. | Attendance is just a number. A small one.
+    Bench pe baitho, duniya ko jaane do. | Sit on the bench, let the world go.
+    Tension lene ka nahi, dene ka bhi nahi. | Do not take stress, do not give it either.
+    Maine aaj kuch nahi kiya. Bahut achha kiya. | I did nothing today. Did it very well.
+    Hawa achhi hai. Free hai. | Nice breeze. And it is free.
+    Bandar bhi relax hai, unse seekho. | Even the monkeys are relaxed, learn from them.
+    Jo hoga, grace marks mein hoga. | Whatever happens, grace marks exist.
+    Snooze button mera guru hai. | The snooze button is my guru.
+    Kya jaldi hai? Pahad kahin nahi ja rahe. | What is the hurry? The hills are not leaving.`), see: S(`
+    Arre wah. Chai ke saath live show. | Oh nice. A live show with my tea.
+    Interesting. Ek sip aur. | Interesting. One more sip.
+    Sab shaant. Main toh hoon hi. | All calm. I certainly am.
+    Isse pehle bhi dekha hai. Second sem mein. | Seen this before. In second sem.
+    Koi popcorn? Nahi? Chai hi sahi. | No popcorn? Tea will do.
+    Bhai log, dheere, chai gir jayegi. | Gently, people, my tea will spill.
+    Ye bhi guzar jayega. | This too shall pass.
+    Achha scene hai, climax batana. | Good scene, tell me the ending.
+    Main witness nahi, audience hoon. | I am not a witness, I am audience.
+    Paanch mein se teen. Acting weak thi. | Three out of five. Weak acting.
+    Hmm. Kalyug. | Hmm. What times we live in.
+    Panic karne ka bhi time hota hai. Abhi nahi. | There is a time to panic. Not now.`) },
+  joker: { hi: S(`
+    Knock knock. Kaun? Attendance. Attendance kaun? Exactly. | Knock knock. Who? Attendance. Which attendance? Exactly.
+    Mera CGPA aur WiFi, dono ek bar. | My CGPA and the WiFi: both one bar.
+    Mess ki daal mein daal dhoondh raha hoon, teen din se. | Searching the mess dal for dal, three days now.
+    Maine itna padha ki neend aa gayi. Do minute mein. | I studied so hard I slept. Within two minutes.
+    Photon ne hostel kyun chhoda? Mass nahi tha. | Why did the photon leave the hostel? No mass.
+    Tum wahi ho na? Haan? Main bhi nahi. | You are that one, no? Yes? Me neither.
+    Leech ne mujhe chhod diya. Bola, khoon mein caffeine zyada. | The leech let me go: too much caffeine.
+    Proof trivial hai. Trivial yaani mujhe nahi aata. | The proof is trivial, meaning I do not know it.
+    Maine gym join kiya. Paise ka vazan kam hua. | Joined the gym. My wallet lost weight.
+    Alarm aur main, toxic relationship. | Me and my alarm: toxic relationship.
+    Lab coat pehen ke doctor banne chala tha. | Put on a lab coat and felt like a doctor.
+    Aaj ka joke free, kal ka subscription. | Today's joke is free, tomorrow needs a subscription.
+    Constant hoon main. Constant confusion. | I am a constant. Constant confusion.`), see: S(`
+    Ha ha! Ye toh comedy circus hai! | Ha ha! This is a full circus!
+    Interval kab hai? | When is the interval?
+    Iska viva lo koi! | Someone take this one's viva!
+    Bhai action movie kam, padhai zyada! | Fewer action films, more study!
+    Stuntman ka budget kam tha kya? | Low budget for a stuntman?
+    Ye practical mein aayega! | This will come in the practicals!
+    Olympics mein bhejo isko! | Send this one to the Olympics!
+    Physics ro rahi hai! | Physics is crying!
+    Mummy kehti thi, aise dost mat banana! | Mummy warned me about friends like this!
+    Full paisa vasool, free mein! | Full value, and it was free!
+    Mera assignment bhi le jao, please! | Take my assignment too, please!
+    Agla episode kab? | When is the next episode?`) },
+  strict: { hi: S(`
+    ID card kahan hai? Dikhna chahiye. | Where is your ID card? It should be visible.
+    Ye chalne ka tareeka hai? Seedha chalo. | Is that how one walks? Stand straight.
+    Library mein awaaz nahi. Bahar bhi dheere. | No noise in the library. Softly outside too.
+    Samay ki kadar karo. Main har minute ginta hoon. | Value time. I count every minute.
+    Plate khud dhona. Koi nauker nahi hai. | Wash your own plate. Nobody is your servant.
+    Do minute late matlab late. | Two minutes late means late.
+    Chappal mein lab? Bilkul nahi. | Slippers in the lab? Absolutely not.
+    Cycle stand mein khadi karo, sadak pe nahi. | Park the cycle in the stand, not on the road.
+    Light aur fan band karke nikalna. | Switch off lights and fan when leaving.
+    Assignment haath se likho, copy se nahi. | Write the assignment yourself.
+    Hamare zamane mein WiFi nahi tha, padhai thi. | In my time there was no WiFi, there was study.
+    Namaste bolna seekho. Achha, ab seekh gaye. | Learn to greet people. Good, now you have.
+    Kachra dustbin mein. Nishana sahi rakho. | Litter in the bin. Aim properly.`), see: S(`
+    Ye kya tamasha hai? Abhi ruko! | What is this circus? Stop at once!
+    Sharam karo! Padhne aaye ho ya ye karne? | Shame! Did you come to study or for this?
+    Apna roll number batao. Turant. | Your roll number. Immediately.
+    Disciplinary committee ka naam suna hai? | Ever heard of the disciplinary committee?
+    Tumhare ghar pe pata hai ye sab? | Do they know about this at home?
+    Yahin khade raho. Hilna mat. | Stand right there. Do not move.
+    Ye campus hai, film set nahi! | This is a campus, not a film set!
+    Ek mauka tha tumhare paas. Tha. | You had one chance. Had.
+    Likh ke doge maafinama. Do page. | You will write an apology. Two pages.
+    Meri nazar ke saamne? Itni himmat! | In front of my eyes? The nerve!
+    Security ko bulana hi padega. | I shall have to call security.
+    Agli baar direct director ke paas! | Next time, straight to the Director!`) }
+};
+export const SIT = {
+  helped: S(`
+    Arre mera hero! Chai meri taraf se. | My hero! Tea is on me.
+    Kal tumne bachaya, yaad hai mujhe. | You saved me, I remember.
+    Tum achhe insaan ho. Rare species. | You are a good person. A rare species.
+    Aao aao, tumhare liye seat rakhi hai. | Come, I kept you a seat.
+    Notes chahiye? Tumhe free. | Need notes? Free for you.
+    Tumhara karz hai mujh par. EMI mein dunga. | I owe you. I will pay in instalments.
+    Dekho sab, ye banda help karta hai! | Look everyone, this one actually helps!
+    Proxy chahiye toh bolna. Mazaak. Shayad. | Need a proxy, just ask. Joking. Maybe.
+    Tumse milke din ban jata hai. | Meeting you makes my day.
+    Mera snack, tumhara snack. Aadha. | My snack is your snack. Half of it.
+    Maine doston ko tumhare baare mein bataya. | I told my friends about you.
+    Phir girunga toh tum hi uthana. | If I fall again, you do the lifting.
+    Dost woh jo girne par uthaye. | A friend picks you up when you fall.`),
+  punched: S(`
+    Tum! Door se baat karo. | You! Talk from a distance.
+    Mera jabda abhi tak dard karta hai. | My jaw still hurts.
+    Haath jeb mein rakho pehle. | Hands in your pockets first.
+    Maine tumhe yaad rakha hai. Achhe se nahi. | I remember you. Not fondly.
+    Phir se? Main ready hoon. Bhaagne ke liye. | Again? I am ready. To run.
+    Sorry bolo, dil se. Aur samosa ke saath. | Say sorry from the heart. With a samosa.
+    Tumhare saath insurance ke bina nahi. | Not near you without insurance.
+    Wo mukka syllabus mein nahi tha. | That punch was not in the syllabus.
+    Meri mummy tumse milna chahti hai. Gusse mein. | My mother wants to meet you. Angrily.
+    Anger management club hai campus mein. Join karo. | Campus has an anger club. Join it.
+    Tumhare naam pe maine ek complaint draft ki hai. | I drafted a complaint with your name.
+    Main maaf kar sakta hoon. Aaj nahi. | I can forgive. Not today.
+    Pehle muthi kholo, phir namaste. | Open your fist first, then say hello.`),
+  robbed: S(`
+    Mera saamaan! Wapas kab karoge? | My things! When will you return them?
+    Chor! Matlab, namaste. | Thief! I mean, hello.
+    Meri jeb se door raho. | Stay away from my pocket.
+    Ab main paise joote mein rakhta hoon. | I keep my money in my shoe now.
+    Tumne mera sab le liya, attendance bhi le lo. | You took everything, take my attendance too.
+    Wo mera mahine ka mess fee tha. | That was my month's mess fee.
+    Main tumhe dekh ke phone chhupa raha hoon. | I see you, I hide my phone.
+    Kela dikha ke loota tha tumne. Kela! | You robbed me with a banana. A banana!
+    Security ke paas tumhari drawing hai. | Security has a sketch of you.
+    Gaadi meri thi. EMI bhi meri hai. | The vehicle was mine. So are the instalments.
+    Insurance wale ne hansna band nahi kiya. | The insurance man is still laughing.
+    Bhai, kam se kam charger wapas karo. | At least return the charger.
+    Agli baar pooch lena, shayad de deta. | Next time ask, I might just give it.`),
+  helpUp: S(`
+    Aah, shukriya yaar. Ghutna gaya, dil bach gaya. | Thanks. The knee is gone, the heart survived.
+    Tum farishte ho, dhool wale. | You are a dusty angel.
+    Dheere uthao, main nazuk hoon. | Lift gently, I am delicate.
+    Gir nahi raha tha, zameen check kar raha tha. | I was not falling, I was checking the floor.
+    Thank you. Kisi ko mat batana. | Thank you. Tell no one.
+    Chashma bhi dhoondh do, please. | Find my glasses too, please.
+    Tumne utha liya! Duniya mein achhai hai. | You lifted me! There is good in the world.
+    Meri kamar ne bhi thank you bola. | My back also says thanks.
+    Haath do. Haan, ab theek. | Give me your hand. There, better.
+    Itni care? Mummy ko bataunga. | Such care? I will tell Mummy.
+    Bach gaya. Lab report bhi bach gayi. | Saved. So is the lab report.
+    Ek chai udhaar rahi. | I owe you one tea.`),
+  rain: S(`
+    Baarish! Kapde bahar sookh rahe hain! | Rain! My clothes are drying outside!
+    Chhata laaya nahi. Kabhi nahi laata. | No umbrella. Never carry one.
+    Bhaago, laptop bhig jayega! | Run, the laptop will get wet!
+    Kerala ki baarish bina notice ke aati hai. | Rain here arrives without notice.
+    Aaj class cancel honi chahiye. | Class should be cancelled today.
+    Pakode aur chai, abhi ke abhi! | Fritters and tea, right now!
+    Joote gaye. Phir se. | There go the shoes. Again.
+    Leech season shuru. | Leech season begins.
+    Do minute mein baadal, teen mein baadh. | Clouds in two minutes, flood in three.
+    Mera assignment kaagaz ka tha! | My assignment was made of paper!
+    Yahin khade raho, ruk jayegi. Do ghante mein. | Wait here, it will stop. In two hours.
+    Bheegne ka bhi ek mazaa hai. Nahi hai. | Getting wet is fun. It is not.
+    Ek chhata, paanch log. Maths lagao. | One umbrella, five people. Do the maths.`),
+  horn: S(`
+    Kaan hain mere, horn museum nahi! | These are ears, not a horn museum!
+    Pee pee band karo! | Stop the beeping!
+    Aa raha hoon, hat raha hoon! | Moving, moving!
+    Itna horn? Train ho kya? | So much horn? Are you a train?
+    Silent zone hai ye! | This is a silent zone!
+    Dil bahar aa gaya! | My heart jumped out!
+    Sadak sabki hai! | The road belongs to all!
+    Brake bhi hota hai gaadi mein! | Vehicles also have brakes!
+    Haan haan, dikh gaye tum. | Yes yes, I see you.
+    Horn OK please, matlab nahi. | Horn OK please, but no.
+    Neend tod di tumne. | You woke me up.
+    Main bhi bajaun? Peeeep! | Shall I honk too? Beeeep!`),
+  aside: S(`
+    Aap pehle. | After you.
+    Nikal jao, nikal jao. | Go ahead, go ahead.
+    Arre, dheere. | Hey, easy.
+    Side, side. Ho gaya. | Aside, aside. Done.
+    Sorry, beech mein khada tha. | Sorry, I was in the way.
+    Rasta lo, maharaj. | Your path, your majesty.
+    Itni jaldi? Mess khul gaya kya? | Such a hurry? Is the mess open?
+    Takra mat jana. | Do not bump into me.
+    Jaao, late ho rahe ho. | Go, you are late.
+    Excuse me bhi bol sakte ho. | You could say excuse me.
+    Main hat gaya, khush? | I moved. Happy?
+    Bachke, chai garam hai. | Careful, hot tea.`),
+  queue: S(`
+    Line peeche se shuru hoti hai. | The queue starts at the back.
+    Aaj kya bana hai? Mat batao. | What is cooking today? Do not tell me.
+    Beech mein ghusna mana hai. | No cutting in.
+    Token kho gaya, phir se. | Lost my token again.
+    Paneer ka din hai, isliye itni line. | It is paneer day, hence the queue.
+    Bees minute se khada hoon. | Standing here twenty minutes.
+    Dost ke liye jagah rakhi hai. Chaar dost. | Saving a spot for a friend. Four friends.
+    Aage badho, aage badho. | Move up, move up.
+    Papad khatam hone wala hai! | The papad is about to finish!
+    Plate geeli hai, dil bhi. | The plate is wet, so is my heart.
+    Sambar phir se, par bhook hai. | Sambar again, but I am hungry.
+    Doosri baar aaya hoon, kisi ko mat batana. | This is my second round, tell no one.`),
+  tea: S(`
+    Ek chai, do ghante ki baat. | One tea, two hours of talk.
+    Cutting chai, full gossip. | Half a tea, full gossip.
+    Adrak wali hai. Zindagi wapas. | Ginger tea. Life returns.
+    Chai ke bina main loading hoon. | Without tea I am buffering.
+    Ye paanchvi hai. Gin raha hoon. | This is the fifth. I am counting.
+    Steel ka tumbler, sone ka swaad. | Steel tumbler, golden taste.
+    Break paanch minute ka tha, kal. | The five minute break began yesterday.
+    Sutta nahi, chai. Campus rule. | Tea only. Campus rule.
+    Garam hai, phoonk ke. | Hot, blow on it.
+    Udhaar likh lo bhaiya. | Put it on my tab.
+    Biscuit dubaya, biscuit gaya. | Dipped the biscuit, lost the biscuit.
+    Chai pe charcha, syllabus pe nahi. | We discuss over tea, never the syllabus.`),
+  phone: S(`
+    Bas ek reel aur. Pachaasvi. | Just one more reel. The fiftieth.
+    Group pe phir sau message. | A hundred messages in the group again.
+    Moodle pe kuch upload hua? Nahi? Shukar. | Anything new on Moodle? No? Thank god.
+    Mummy ka call. Haan, kha liya. | Mummy calling. Yes, I ate.
+    Network ek bar. Main hilunga nahi. | One bar of network. I shall not move.
+    Ye meme dekho. Nahi, ruko, load ho raha. | Look at this meme. Wait, loading.
+    Result aaya kya? Refresh. | Results out? Refresh.
+    Screen time nau ghante. Proud. | Screen time nine hours. Proud.
+    Typing... typing... kuch nahi bheja. | Typing... typing... sent nothing.
+    Alarm lagaya hai, paanch. | I set alarms. Five of them.
+    Lecture recording 2x pe. Samajh 0.5x. | Lecture at 2x speed. Understanding at 0.5x.
+    Battery gayi toh duniya gayi. | If the battery dies, the world ends.`),
+  jog: S(`
+    Hat jao, fit ho raha hoon! | Move, I am getting fit!
+    Pehla din hai, aakhri bhi shayad. | First day. Possibly the last.
+    Ek round aur, phir paratha. | One more lap, then parotta.
+    Saans... kahan... gayi... | Where... did my... breath go...
+    Subah ki hawa, free membership. | Morning air, free membership.
+    Dhaal pe main champion hoon. | Downhill, I am a champion.
+    Kaun kehta hai scholars bhaagte nahi? | Who says scholars cannot run?
+    Bandar peeche hai, isliye speed. | A monkey is behind me, hence the speed.
+    Personal best! Dheere wala. | Personal best! For slowness.
+    Bas lamp post tak. Agla lamp post. | Only to that lamp post. The next one.
+    Shoes naye hain, dikhane nikla. | New shoes. Came out to show them.
+    Warm up hi thaka deta hai. | The warm up already tired me.`),
+  sleep: S(`
+    Hmm... paanch minute... | Hmm... five more minutes...
+    Sir, main sun raha tha... | Sir, I was listening...
+    Present sir... present... | Present sir... present...
+    Ammi... dosa... | Mum... dosa...
+    Deadline... bhaag gayi... | The deadline... ran away...
+    Integral... zzz... plus C... | The integral... zzz... plus C...
+    Main jaag raha hoon. Zzz. | I am awake. Zzz.
+    Quiz... nahi... nahi... | No... no quiz...
+    Charger... mera... | My... charger...
+    Lift... chal rahi hai... sapna... | The lift... works... what a dream...
+    Ek aur paper... zzz... | One more paper... zzz...
+    Mat jagao, cycle bech doonga. | Do not wake me, I will sell the cycle.`),
+  sweep: S(`
+    Pair uthao, jhaadu aa raha hai. | Lift your feet, broom coming.
+    Abhi saaf kiya, abhi ganda. | Just cleaned, already dirty.
+    Wrapper kiska hai? Bolo. | Whose wrapper is this? Speak.
+    Bandar se zyada kachra tum karte ho. | You litter more than the monkeys.
+    Pattjhad hai, meri overtime. | Leaves falling, my overtime.
+    Geela hai, dheere chalo. | Wet floor, walk slowly.
+    Dustbin paas mein hai, dikhta nahi? | The bin is right there, cannot see it?
+    Bees saal se saaf kar raha, exam nahi diya. | Twenty years of cleaning, zero exams.
+    Chhat se mat phenko, neeche main hoon. | Do not throw from above, I am below.
+    Mera jhaadu, mera raaj. | My broom, my kingdom.
+    Side mein khade raho, beta. | Stand aside, child.
+    Campus chamakta hai, naam kisi aur ka. | The campus shines, someone else takes credit.`),
+  cook: S(`
+    Garam garam! Thanda hone se pehle! | Piping hot! Before it cools!
+    Aaj special hai. Kal wala, garam karke. | Today's special. Yesterday's, reheated.
+    Khana poora khao, plate saaf. | Finish your food, clean plate.
+    Namak kam? Upar se daalo. | Less salt? Add it yourself.
+    Dosa khatam. Idli lo. | Dosa is over. Take idli.
+    Line mein aao, sabko milega. | Queue up, everyone gets some.
+    Bandar kitchen mein ghusa tha. Tumhara dost? | A monkey got into the kitchen. Your friend?
+    Doosra helping? Pehle plate dikhao. | Seconds? Show me your plate first.
+    Ghar jaisa khana. Kiske ghar, mat poocho. | Just like home. Whose home, do not ask.
+    Subah chaar baje se khadi hoon. | Standing here since four.
+    Achhar free, shikayat mana. | Pickle is free, complaints are banned.
+    Kha ke jao, dimaag chalega. | Eat first, then the brain works.`),
+  call: S(`
+    Haan security? Jaldi aaiye. | Hello security? Come quickly.
+    Gate ke paas nahi, idhar, haan idhar. | Not near the gate, here, yes here.
+    Banda abhi bhi yahin hai. | The person is still here.
+    Nahi sir, prank nahi hai. | No sir, it is not a prank.
+    Hold pe music baj raha hai... | I am on hold, with music...
+    Haan, main shikayat karta hoon. Dobara. | Yes, I am complaining. Again.
+    Location bhej diya hai. | I have sent the location.
+    Rang, kapde, sab bata raha hoon. | Colour, clothes, I am telling everything.
+    Mera naam gupt rakhiye. Zor se bola. Oops. | Keep my name secret. Said it loudly. Oops.
+    Do minute, woh aa rahe hain. | Two minutes, they are coming.
+    Sir, aap neend mein the? Uthiye! | Sir, were you asleep? Wake up!
+    Haan wahi, roz wala. | Yes, the same one as always.`),
+  staff: S(`
+    Beta, khana khaya? | Child, have you eaten?
+    Kaam hai mujhe, jaldi bolo. | I have work, be quick.
+    Naya batch, purani shararat. | New batch, old mischief.
+    Form teen copy mein, neeli syahi. | Form in triplicate, blue ink.
+    Lunch ke baad aana. Har kaam. | Come after lunch. For everything.
+    Chhutta nahi hai, toffee lo. | No change, take a toffee.
+    KYC ho gaya? Phir karo. | KYC done? Do it again.
+    Udhaar kal. Aaj nakad. | Credit tomorrow. Cash today.
+    Server down hai. Hamesha. | The server is down. Always.
+    Signature match nahi ho raha. | Your signature does not match.
+    Dus saal pehle sab shaant tha. | Ten years ago it was all peaceful.
+    Padhai karo, ghoomna baad mein. | Study now, wander later.`)
+};
