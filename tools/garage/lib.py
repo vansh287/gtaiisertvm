@@ -37,8 +37,8 @@ LINER = Mat('#4b4640', .9, 0)
 DASH = Mat('#2a2724', .6, 0)
 GLASS = Mat('#31474f', .04, .6, a=.34)
 CLEAR = Mat('#9fc0cc', .04, .4, a=.16)
-LENS = Mat('#dfeaf0', .03, .3, i=1, a=.38)
-HEAD = Mat('#fbf8ea', .16, .35, i=1)          # reflector bowl
+LENS = Mat('#cfe0ea', .03, .3, i=1, a=.24)
+HEAD = Mat('#e4e6e4', .1, .92, i=1)          # reflector bowl
 TAIL = Mat('#a3140f', .14, .25, i=2)
 INDL = Mat('#d9780f', .14, .25, i=3)
 INDR = Mat('#d9780f', .14, .25, i=4)
@@ -51,7 +51,7 @@ ATLAS = {'white': (4, 4, 28, 28), 'tread': (0, 224, 256, 352), 'mat': (0, 352, 2
          'grime': (0, 40, 1024, 220), 'pl_auto': (0, 512, 256, 576), 'pl_hatch': (0, 576, 256, 640), 'pl_saloon': (0, 640, 256, 704),
          'pl_jeep': (0, 704, 256, 768), 'pl_bike': (0, 768, 256, 832), 'pl_bus': (0, 832, 256, 896), 'slogan': (256, 512, 768, 672),
          'apron': (256, 672, 768, 736), 'flap': (256, 736, 384, 864), 'taxi': (768, 512, 1024, 576), 'decal': (768, 576, 1024, 672),
-         'board': (0, 896, 1024, 1024), 'name': (512, 736, 768, 800), 'charm': (384, 736, 448, 864), 'guard': (768, 672, 1024, 736)}
+         'board': (0, 896, 1024, 1024), 'dhak': (768, 736, 1024, 800), 'name': (512, 736, 768, 800), 'charm': (384, 736, 448, 864), 'guard': (768, 672, 1024, 736)}
 def region(name, u, v):  # u, v in 0..1 of a region, v up
     x0, y0, x1, y1 = ATLAS[name]
     return np.stack([(x0 + (x1 - x0) * u) / 1024, 1 - (y1 - (y1 - y0) * v) / 1024], -1)
@@ -236,8 +236,8 @@ class Shell:
     """The walls of a body: a closed plan outline that changes with height. prof rows: y, front z, rear z, half width,
     front corner radius, rear corner radius. The outline's right half (x > 0) runs s = 0 at the rear centre, round the
     rear corner, along the side, round the front corner, to the front centre."""
-    def __init__(s, prof, bowf=0., bowr=0., taper=None, ref=None, n=2.4, warp=None):
-        s.warp = warp
+    def __init__(s, prof, bowf=0., bowr=0., taper=None, ref=None, n=2.4, warp=None, swell=None):
+        s.warp = warp; s.swell = swell
         s.f = smoothcurve(prof); s.y0, s.y1 = prof[0][0], prof[-1][0]; s.bowf, s.bowr = bowf, bowr; s.n = n
         s.taper = smoothcurve(taper) if taper else None
         zf, zr, hw, rf, rr = s.f(np.array(ref if ref is not None else (s.y0 + s.y1) / 2))
@@ -264,6 +264,7 @@ class Shell:
         mid = (zf + zr) / 2; half = np.maximum((zf - zr) / 2, .1); w = (x / np.maximum(hw, .05)) ** 2
         z = z - s.bowf * w * np.clip((z - mid) / half, 0, 1) ** 4 + s.bowr * w * np.clip((mid - z) / half, 0, 1) ** 4
         if s.taper is not None: x = x * s.taper(z)[..., 0]
+        if s.swell: x = x + s.swell(y, z) * np.clip(x / np.maximum(hw, .05), 0, 1) ** 4
         if s.warp: y = y + s.warp(y, z)
         return np.stack([x * sg, y, z], -1)
     def nrm(s, q, y):
@@ -481,7 +482,7 @@ def fender(m, x0, x1, cz, cy, r, a0, a1, mat, thick=.02, n=16, flare=.02, lip=Tr
         for e in (0, -1): tube(m, (A[:, e] + B[:, e]) / 2, thick * .6, mat, 5)
 
 # ---------- wheels ----------
-def car_wheel(r, w, cap=CHROME, rim=STEEL, seg=18, white=False, lugs=4, far=False):
+def car_wheel(r, w, cap=CHROME, rim=STEEL, seg=18, white=False, lugs=4, far=False, hubcap=False):
     """A wheel centred on the origin, turning about x."""
     m = Model()
     if far:
@@ -502,6 +503,9 @@ def car_wheel(r, w, cap=CHROME, rim=STEEL, seg=18, white=False, lugs=4, far=Fals
         else: lathe(m, [(r * .8, h * 1.055), (r * .79, h * 1.05)], Mat('#4a4a4c', .8), (0, 0, 0), a, seg)
         # rim lip, dish and centre cap
         lathe(m, [(ri * 1.04, h * .76), (ri, h * .92), (ri * .93, h * .9), (ri * .88, h * .62), (ri * .62, h * .55), (ri * .55, h * .7), (ri * .4, h * .74)], rim, (0, 0, 0), a, seg, 35)
+        if hubcap:
+            lathe(m, [(ri * .86, h * .62), (ri * .84, h * .9), (ri * .7, h * .96), (ri * .5, h * 1.0), (ri * .46, h * 1.1), (ri * .25, h * 1.2), (.001, h * 1.23)], cap, (0, 0, 0), a, seg, 45)
+            continue
         lathe(m, [(ri * .4, h * .74), (ri * .36, h * .92), (ri * .26, h * 1.0), (ri * .12, h * 1.04), (.001, h * 1.05)], cap, (0, 0, 0), a, 10, 50)
         for i in range(6):        # cooling slots
             t = i / 6 * 2 * math.pi
@@ -673,3 +677,26 @@ def well(m, x0, x1, cz, cy, r):
 
 def arch_cut(sh, cz, cy, r, n=14, a=.35):
     return [sh.side(z, y) for z, y in arc(cz, cy, r, -a, math.pi + a, 6 if FAR[0] else n)]
+
+def loft(m, secs, mat, n=20, steps=None, crease=50, caps=True, group=None, half=None):
+    """A rounded solid along z. secs rows: z, half width, bottom, top, squareness (2 = ellipse, 6 = nearly a box)."""
+    f = smoothcurve(secs); z0, z1 = secs[0][0], secs[-1][0]
+    steps = steps or max(4, int(abs(z1 - z0) / .06))
+    if FAR[0]: n, steps = 8, max(2, steps // 3)
+    a = np.linspace(0, 2 * math.pi, n + 1) if half is None else np.linspace(half[0], half[1], n + 1)
+    rows = []
+    for z in np.linspace(z0, z1, steps + 1):
+        w, yb, yt, e = f(np.array(z))
+        c, sn = np.cos(a), np.sin(a)
+        rows.append(np.stack([w * np.sign(c) * np.abs(c) ** (2 / e), (yt + yb) / 2 + (yt - yb) / 2 * np.sign(sn) * np.abs(sn) ** (2 / e), np.full(n + 1, z)], 1))
+    rows = np.array(rows)
+    if caps and half is None:
+        def mid(r): c = r[:-1].mean(0); return np.tile(c, (n + 1, 1))
+        rows = np.concatenate([mid(rows[0])[None], rows[:1] + (mid(rows[0]) - rows[:1]) * .0, rows, rows[-1:], mid(rows[-1])[None]], 0)
+    grid(m, rows, mat, crease=crease, group=group)
+
+def spring(m, a, b, r, turns, wire, mat, n=10):
+    a, b = np.array(a, float), np.array(b, float); d = b - a; t = norm(d); u = norm(np.cross(t, [1, 0, 0] if abs(t[0]) < .9 else [0, 1, 0])); v = np.cross(t, u)
+    k = int(turns * (4 if FAR[0] else n))
+    pts = [a + d * i / k + r * (math.cos(i / k * turns * 2 * math.pi) * u + math.sin(i / k * turns * 2 * math.pi) * v) for i in range(k + 1)]
+    tube(m, pts, wire, mat, 4, caps=False)

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvas, tex, rng } from './tex.js';
 
-await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=c01e43d3'; s.onload = s.onerror = done; document.head.appendChild(s); });
+await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=81897e15'; s.onload = s.onerror = done; document.head.appendChild(s); });
 const PACK = window.MM_CARS, HEAD = PACK?.h || {};
 const BIN = PACK ? await new Response(new Blob([Uint8Array.from(atob(PACK.b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null;
 if (PACK) PACK.b = '';
@@ -44,6 +44,7 @@ function atlas() {
     box(768, 576, 256, 96, '#f5f2e8'); text('CAMPUS', 896, 606, 34, '#b3221c'); text('SAFARI', 896, 646, 34, '#1c3f7a');
     box(768, 512, 256, 64, '#fbf6df'); text('TAXI', 896, 545, 48, '#111');
     box(768, 672, 256, 64, '#f2f0e8'); text('PONMUDI or BUST', 896, 705, 26, '#1d3524', { max: 244 });
+    box(768, 736, 256, 64, '#16141a'); text('DhakDhak 151', 896, 760, 34, '#f2c85a', { f: 'Georgia', w: 'italic 900', max: 248 }); text('151 cc  ·  0 ARREARS*', 896, 788, 15, '#e8e4d8', { max: 240 });
     // bus destination board
     box(0, 896, 1024, 128, '#101418'); g.strokeStyle = '#f2a93b'; g.lineWidth = 6; g.strokeRect(5, 901, 1014, 118); text('IISER TVM CAMPUS SHUTTLE', 512, 962, 62, '#ffd25a', { max: 980 });
   });
@@ -58,7 +59,7 @@ function bump() { // the raised weave, ribs and tread, taken from the same pictu
 /* ---------- materials ---------- */
 const SKY = { value: 1 }, low = () => globalThis.G?.quality === 'low' || globalThis.G?.lite;
 const VERT = `#include <common>
-attribute vec4 mm; varying vec4 vMm; uniform float uSteer, uFork; uniform vec3 uPivot, uFPivot, uFAxis;
+attribute vec4 mm; varying vec4 vMm; uniform float uSteer, uFork, uCrank; uniform vec3 uPivot, uFPivot, uFAxis, uBB;
 vec3 mmRot(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1. - cos(a)); }`;
 const REFLECT = `{ vec3 wn = inverseTransformDirection(normal, viewMatrix), wv = inverseTransformDirection(normalize(vViewPosition), viewMatrix), rf = reflect(-wv, wn);
   float fr = .045 + .955 * pow(1. - saturate(dot(wn, wv)), 5.), gl = 1. - roughnessFactor; gl *= gl;
@@ -71,9 +72,10 @@ function skin(m, U, glass) {
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 vMm = mm; int mmId = int(mm.w * 255. + .5); vec3 mmAxis = vec3(0., .4078, .9131);
-if (mmId == 5) objectNormal = mmRot(objectNormal, mmAxis, uSteer); if (mmId == 7) objectNormal = mmRot(objectNormal, uFAxis, uFork);`)
+if (mmId == 5) objectNormal = mmRot(objectNormal, mmAxis, uSteer); if (mmId == 7) objectNormal = mmRot(objectNormal, uFAxis, uFork); if (mmId == 9) objectNormal = mmRot(objectNormal, vec3(1., 0., 0.), uCrank);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-if (mmId == 5) transformed = uPivot + mmRot(transformed - uPivot, mmAxis, uSteer); if (mmId == 7) transformed = uFPivot + mmRot(transformed - uFPivot, uFAxis, uFork);`);
+if (mmId == 5) transformed = uPivot + mmRot(transformed - uPivot, mmAxis, uSteer); if (mmId == 7) transformed = uFPivot + mmRot(transformed - uFPivot, uFAxis, uFork);
+if (mmId == 9) transformed = uBB + mmRot(transformed - uBB, vec3(1., 0., 0.), uCrank); if (mmId > 9) transformed.yz += (mmId == 10 ? .17 : -.17) * vec2(cos(uCrank) - 1., sin(uCrank));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMm; uniform vec3 uPaint; uniform vec4 uLamp; uniform float uDial, uSky;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor *= vColor; diffuseColor.rgb *= mix(vec3(1.), uPaint, vMm.z);' + (glass ? '' : '\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.03, .027, .025);'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gl_FrontFacing ? vMm.x : .95;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gl_FrontFacing ? vMm.y : 0.;')
@@ -87,7 +89,7 @@ ${REFLECT}${glass ? 'totalEmissiveRadiance += sky * uSky * (.08 + fr * .9); diff
 }
 function uniforms(color, P) {
   const v = a => new THREE.Vector3(...(a || [0, 0, 0]));
-  return { uPaint: { value: new THREE.Color(color) }, uLamp: { value: new THREE.Vector4() }, uDial: { value: 0 }, uSteer: { value: 0 }, uFork: { value: 0 }, uPivot: { value: v(P.wheel) }, uFPivot: { value: v(P.fork) }, uFAxis: { value: v(P.forkaxis || [0, 1, 0]).normalize() } };
+  return { uPaint: { value: new THREE.Color(color) }, uLamp: { value: new THREE.Vector4() }, uDial: { value: 0 }, uSteer: { value: 0 }, uFork: { value: 0 }, uCrank: { value: 0 }, uBB: { value: v(P.crank) }, uPivot: { value: v(P.wheel) }, uFPivot: { value: v(P.fork) }, uFAxis: { value: v(P.forkaxis || [0, 1, 0]).normalize() } };
 }
 function solid(U) {
   const o = { vertexColors: true, map: atlas(), side: THREE.DoubleSide, roughness: 1, metalness: 1 };
@@ -147,6 +149,7 @@ export function build(kind, color) {
     const head = driven ? L.head : moving && !!G?.state.night, brake = driven && L.brake, blink = moving && now % 700 < 370 ? 2.4 : 0;
     U.uLamp.value.set(head ? 2.4 : 0, brake ? 3 : head ? .8 : 0, L.turn > .45 ? blink : 0, L.turn < -.45 ? blink : 0); U.uDial.value = head ? .9 : 0;
     if (!moving) U.uSteer.value = U.uFork.value = 0;
+    if (kind === 'cycle') for (const c of body.children) if (c.userData.pedal !== undefined) U.uCrank.value = c.userData.pedal;   // the pedals stay under the rider's feet
   };
   shell.onBeforeRender = far.onBeforeRender = light;
 

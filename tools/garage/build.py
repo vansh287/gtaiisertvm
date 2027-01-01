@@ -4,7 +4,7 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 from lib import *
 ROOT = os.path.dirname(os.path.dirname(here))
-KINDS = ['auto', 'hatch', 'saloon', 'jeep', 'bike', 'cycle', 'bus']
+KINDS = ['auto']      # the kinds that are finished; others keep the old shapes until they are (or name them on the command line)
 
 blob = bytearray()
 def put(a):
@@ -41,9 +41,8 @@ def translate(M, at):
     return T
 
 def main():
-    only = sys.argv[1:]
     head = {}
-    for kind in KINDS:
+    for kind in sys.argv[1:] or KINDS:
         if not os.path.exists(os.path.join(here, kind + '.py')): continue
         t = time.time()
         mod = importlib.import_module(kind)

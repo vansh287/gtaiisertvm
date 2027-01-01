@@ -30,6 +30,7 @@ def build(far=False):
             disc(m, (x, .66, z + .02), (0, 0, 1), .085, HEAD, 8); continue
         lathe(m, [(.096, -.06), (.094, .012), (.082, .026)], CHROME, (x, .66, z), (0, 0, 1), 20)
         lathe(m, [(.082, .026), (.062, .012), (.035, .004), (.001, .001)], HEAD, (x, .66, z), (0, 0, 1), 20)
+        disc(m, (x, .66, z + .004), (0, 0, 1), .018, Mat('#fff6d8', .2, 0, i=1), 10, dome=.014)
         disc(m, (x, .66, z + .024), (0, 0, 1), .082, LENS, 20, dome=.018)
         bx = sx * .43; p = nose.out(*nose.front(.43, .80), .012)
         rbox(m, (bx, float(p[1]), float(p[2]) - .004), (.10, .058, .05), .024, INDL if sx > 0 else INDR, (0, sx * .45, 0))
