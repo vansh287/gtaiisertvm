@@ -177,7 +177,7 @@ export function createTraffic(G) {
     if (Math.abs(al) > hl || Math.abs(side) > hw || Math.abs(p.pos.y - a.y) > 2) return;
     const sg = side < 0 ? -1 : 1; if (hl - Math.abs(al) < hw - Math.abs(side) && al > 0) { p.pos.x += fx * (hl - al); p.pos.z += fz * (hl - al); } else { p.pos.x += fz * sg * (hw - Math.abs(side)); p.pos.z -= fx * sg * (hw - Math.abs(side)); }
     if (a.speed > 4 && al > 0) {
-      const s = a.speed; p.human.knock(fx * s * .8 + fz * sg * 2, 1.2 + s * .2, fz * s * .8 - fx * sg * 2, undefined, 1.5, { spin: [fz * 3, 0, -fx * 3] }); if (G.fight) G.fight.shake = 1.2; G.audio.smack?.(1); G.audio.thump?.(); G.ui.toast('"Dekh ke chalo!" (Watch where you walk.)', 'bad'); a.speed *= .25; a.honked = false;
+      const s = a.speed; p.human.knock(fx * s * .8 + fz * sg * 2, 1.2 + s * .2, fz * s * .8 - fx * sg * 2, undefined, 1.5, { spin: [fz * 3, 0, -fx * 3] }); if (G.fight) G.fight.shake = 1.2; G.audio.smack?.(1); G.audio.thump?.(); G.audio.meme?.('arre', { every: 20 }); G.ui.toast('"Dekh ke chalo!" (Watch where you walk.)', 'bad'); a.speed *= .25; a.honked = false;
     }
   }
 

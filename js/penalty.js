@@ -207,7 +207,7 @@ export const createPenalty = F => {
     if (!mine()) { S.full = 0; const p = new THREE.Vector3().copy(S.p), w = S.v.clone(); while (p.z > 0 && S.full < 2) { fly(p, w, S.curve, 1 / 120); S.full += 1 / 120; } crossing(S.mark = new THREE.Vector3()); }
   }
   function result(kind, text) {
-    if (S.out) return; S.out = kind; const goal = kind === 'goal'; S.res[S.turn].push(goal); if (!goal) G.audio.meme?.(mine() ? 'aww' : 'laugh', { vol: .8 }); if (goal === mine()) K.slow(.5, 650);
+    if (S.out) return; S.out = kind; const goal = kind === 'goal'; S.res[S.turn].push(goal); if (!goal) G.audio.meme?.(mine() ? 'ayyo' : 'laugh', { vol: .8 }); else if (mine()) G.audio.meme?.('adipoli', { chance: .5, every: 20 }); if (goal === mine()) K.slow(.5, 650);
     K.big(text, mine() ? !goal : goal, 1.7); K.voice('warden', 'Referee', kind, REF[kind]); K.sound.whistle(goal ? 2 : 1); if (goal) { crowd.cheer(2.2); K.sound.cheer(); } else if (!mine()) { crowd.cheer(1.6); K.sound.clap(); }
     S.phase = 'after'; S.t = 0; score(); pathRing.visible = false;
   }
