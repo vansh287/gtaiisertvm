@@ -116,7 +116,7 @@ def build(far=False):
     for sx in (-1, 1):
         tube(m, [(sx * .73, .99, .58), (sx * .83, 1.025, .56)], .024, TRIM, 6, squash=.5)
         rbox(m, (sx * .885, 1.055, .55), (.17, .115, .10), .048, paint, (0, sx * .12, 0))
-        if not far: quad(m, (sx * .885 - sx * .002, 1.055, .494), .135, .083, CHROME.but(r=.04), (0, math.pi + sx * .12, 0))
+        if not far: quad(m, (sx * .885 - sx * .004, 1.055, .498), .095, .054, CHROME.but(r=.04), (0, math.pi + sx * .12, 0))
     if not far:
         for a, b, c in (((-.40, .995), (.06, 1.045), (.30, 1.06)), ((.14, .995), (.54, 1.03), (.70, 1.065))):
             def on(x, y):
@@ -138,9 +138,10 @@ def build(far=False):
         rbox(m, (0, .50, -1.14), (1.36, .22, .44), .03, SEATB, seg=1)
         for x in (-.4, .4): rbox(m, (x, 1.25, -1.42), (.22, .12, .09), .04, SEAT, (-.16, 0, 0))
         rbox(m, (0, .87, .66), (1.46, .19, .36), .07, DASH)
-        rbox(m, (-.34, 1.035, .50), (.38, .13, .13), .055, DASH.but(c='#1c1a18'))
+        rbox(m, (-.34, 1.01, .52), (.38, .13, .13), .055, DASH.but(c='#1c1a18'))
         rbox(m, (.02, .87, .475), (.26, .17, .02), .008, BLACKP, seg=1)
-        quad(m, (.02, .90, .462), .18, .07, DIAL.but(c='#5fb4d0', uv='white'), (0, math.pi, 0), 'white')
+        quad(m, (.02, .905, .462), .13, .028, DIAL.but(c='#2c6f80', uv='white'), (0, math.pi, 0), 'white')
+        for x in (-.05, .09): disc(m, (x, .845, .462), (0, 0, -1), .022, CHROME, 8, dome=.01)
         for x in (-.66, -.06, .10, .66):
             rbox(m, (x, .955, .475), (.11, .055, .02), .008, MATTE, seg=1)
         steering_wheel(m, (-.34, 1.02, .22))

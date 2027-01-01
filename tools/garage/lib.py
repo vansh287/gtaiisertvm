@@ -654,7 +654,7 @@ def steering_wheel(m, c, r=.17, mat=TRIM):
         a = t if t < 4 else -math.pi / 2
         tube(m, [c, np.array(c) + r * .97 * (math.cos(a) * u + math.sin(a) * v)], .012, w, 5)
     disc(m, np.array(c) - ax * .012, -ax, .052, DARKSTEEL.but(i=5), 12, dome=.018)
-    tube(m, [np.array(c) + ax * .02, np.array(c) + ax * .24], .028, TRIM, 7)
+    tube(m, [np.array(c) + [0, 0, .015], np.array(c) + [0, -.09, .27]], .028, TRIM, 7)     # the column runs down into the dash
 
 def seat(m, x, y, z, mat=SEATB, trimm=SEAT, w=.46, head=True, back=.52, tilt=-.17):
     rbox(m, (x, y, z), (w, .13, .46), .06, trimm, seg=1)

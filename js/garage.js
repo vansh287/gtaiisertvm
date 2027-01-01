@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvas, tex, rng } from './tex.js';
 
-await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=81897e15'; s.onload = s.onerror = done; document.head.appendChild(s); });
+await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=23f44835'; s.onload = s.onerror = done; document.head.appendChild(s); });
 const PACK = window.MM_CARS, HEAD = PACK?.h || {};
 const BIN = PACK ? await new Response(new Blob([Uint8Array.from(atob(PACK.b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null;
 if (PACK) PACK.b = '';
@@ -157,7 +157,7 @@ export function build(kind, color) {
 
   g.userData = {
     paint: color || COLOR[kind], kind, wheels: spins, steer, hubs, r: d.wheels[0][3], body, car: true, ownWheel: kind !== 'bus', sync: () => sync?.(),
-    lamps: (brake, head) => { L.drive = performance.now(); L.brake = brake; L.head = head; if (!brake && !head) L.drive = -1e9; },
+    lamps: (brake, head) => { L.drive = performance.now(); L.brake = brake; L.head = head; },
     anim: s => { L.at = performance.now(); L.turn = s; U.uSteer.value = -Math.max(-.95, Math.min(.95, s * 1.7)); U.uFork.value = s * (two ? .3 : .5); }
   };
   if (doors) g.userData.doors = doors;
