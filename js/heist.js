@@ -17,6 +17,7 @@ const CSS = `.hx-heat{position:fixed;left:50%;transform:translateX(-50%);top:cal
 .hx-heat.seen{background:#8c1f16ee;border-color:#ff8a6a}.hx-heat.hidden2{border-color:#7fd0ff}
 .hx-panel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:min(430px,94vw);box-sizing:border-box;background:#0E1B22f0;border:2px solid #f6e7c8;border-radius:10px;padding:10px 12px;color:#f6e7c8;font:600 14px/1.35 system-ui,sans-serif;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
 .hx-panel b{display:block;color:#f2a93b;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+@media (orientation:portrait){.hx-heat{top:calc(218px + env(safe-area-inset-top));font-size:12px}}
 .hx-bar{height:10px;background:#000a;border-radius:6px;overflow:hidden;margin:6px 0;position:relative}.hx-bar i{position:absolute;left:0;top:0;bottom:0;width:50%;background:#f2a93b}
 .hx-row{display:flex;gap:8px;justify-content:center;align-items:stretch;margin-top:6px}
 .hx-btn{flex:1;min-height:46px;border-radius:8px;border:2px solid #f6e7c8;background:#b9573f;color:#fff;font:900 16px system-ui,sans-serif;text-transform:uppercase;touch-action:none;cursor:pointer}
@@ -114,15 +115,18 @@ export function createHeist(G, { ROOM }) {
     for (const q of crowds[room]) {
       const A = q.actor, g = A.group; g.visible = true; q.scared = Math.max(0, q.scared - dt);
       if (A.down) { A.setPose('idle', 0, dt); continue; }
-      const pd = Math.hypot(P.pos.x - q.x, P.pos.z - q.z); let mode = q.pose, turn = q.base;
+      const pd = Math.hypot(P.pos.x - q.x, P.pos.z - q.z); let mode = q.pose, turn = q.base, walking = 0;
+      if (q.role === 'hero') { q.hx ??= q.x; q.hz ??= q.z; const brave = room === 'bank' && job.loud && job.fear < .3 && q.scared <= 0 && !game && !P.human.down && (job.phase === 'hold' || job.phase === 'vault'), tx = brave ? P.pos.x : q.hx, tz = brave ? P.pos.z : q.hz, dd = Math.hypot(tx - q.x, tz - q.z);
+        if (brave && dd < .95) { P.human.knock((P.pos.x - q.x) * 2, 1.6, (P.pos.z - q.z) * 2, undefined, 1); meme('boom', { vol: .6 }); say('auto', 'Auto Bhaiya', 'Kele se darta nahi main! (I do not fear bananas!)', 3); job.fear = .45; q.scared = 2; }
+        else if (dd > .15 && q.scared <= 0) { walking = 1.25; const s = Math.min(dd, walking * dt), w = G.physics.resolve(q.x + (tx - q.x) / dd * s, q.z + (tz - q.z) / dd * s, .3); q.x = w.x; q.z = w.z; turn = Math.atan2(tx - q.x, tz - q.z); } }
       if (q.scared > 0) { mode = 'idle'; if (q.pose !== 'sit') turn = Math.atan2(P.pos.x - q.x, P.pos.z - q.z); } else if (q.eat) mode = 'sit';
-      else if (q.pose !== 'sit' && pd < 2.4) turn = Math.atan2(P.pos.x - q.x, P.pos.z - q.z);
-      q.h += wrap(turn - q.h) * (1 - Math.exp(-6 * dt)); g.rotation.y = q.h; g.position.set(q.x, q.y, q.z); A.setPose(mode, 0, dt);
+      else if (!walking && q.pose !== 'sit' && pd < 2.4) turn = Math.atan2(P.pos.x - q.x, P.pos.z - q.z);
+      q.h += wrap(turn - q.h) * (1 - Math.exp(-6 * dt)); g.rotation.y = q.h; g.position.set(q.x, q.y, q.z); A.setPose(walking ? 'walk' : mode, walking, dt);
       if (q.scared > 0) handsUp(A, Math.sin(t * 14 + q.x) * .12);
       if (q.splat && (q.splat.t -= dt) < 0) { q.splat.m.removeFromParent(); q.splat = null; }
     }
   }
-  const leaveRoom = room => { for (const q of crowds[room]) { q.actor.group.visible = false; q.scared = 0; if (q.actor.down) q.actor.reset(); } };
+  const leaveRoom = room => { for (const q of crowds[room]) { q.actor.group.visible = false; q.scared = 0; if (q.hx != null) { q.x = q.hx; q.z = q.hz; } if (q.actor.down) q.actor.reset(); } };
   G.on('swing', () => { if (!P.inside || !crowds[P.inside]) return; for (const q of crowds[P.inside]) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z, dd = Math.hypot(dx, dz); if (!q.actor.down && dd < 1.7 && dx * Math.sin(P.heading) + dz * Math.cos(P.heading) > 0) { q.actor.knock(dx / dd * 2.4, 2, dz / dd * 2.4, undefined, 2.4); meme('boom', { vol: .6 }); G.ui.pop('DHISHOOM!', g0.set(q.x, q.y + 1.6, q.z), true); if (job.phase === 'idle') job.angry = true; heat.add(1, 'Punching inside a shop. Really?'); break; } } });
   const g0 = new THREE.Vector3();
 
@@ -341,7 +345,7 @@ export function createHeist(G, { ROOM }) {
   function runTick(dt) {
     run.t += dt; if (run.id !== 'joy') return;
     if (!run.got && G.debug.ride?.stolen) { run.got = run.t; G.ui.mission('Joyride', heat.hot ? 'Now lose the notices. Stay out of sight.' : 'Drive off. Nobody must follow.'); }
-    if (run.got && !heat.hot && run.t - run.got > 6) { const v = Math.round(run.t), rec = stat('joy', v, true); meme('victory'); G.ui.banner('pass', 'CLEAN GETAWAY', `${v} seconds.${rec ? ' New best!' : ''}`); S.money += 200; endRun(); }
+    if (run.got && !heat.hot && run.t - run.got > 8 && !jack.out.some(e => /chase|hang|yank|call/.test(e.state))) { const v = Math.round(run.t), rec = stat('joy', v, true); meme('victory'); G.ui.banner('pass', 'CLEAN GETAWAY', `${v} seconds.${rec ? ' New best!' : ''}`); S.money += 200; endRun(); }
   }
   function menu() {
     document.exitPointerLock?.(); const scr = el('div', 'hx-screen'), c = el('div', 'hx-card', scr); el('h2', '', c, 'Crime (fictional)'); modal(true);

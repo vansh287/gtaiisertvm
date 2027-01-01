@@ -144,7 +144,7 @@ export function createHeat(G, kit) {
     const ride = G.debug?.ride || null;
     if (ride !== ride0) { if (ride && !seenNow && unseen > 1.5 && blind <= 0) { blind = 14; G.ui.toast('New wheels. They are still looking for the old you.', 'good'); cool += 5; } ride0 = ride; }
     blind -= dt;
-    if ((spawnT -= dt) < 0) { spawnT = 2.5; if (!P.inside) muster(); }
+    if ((spawnT -= dt) < 0) { spawnT = level() >= 4 ? 1.2 : 2.5; if (!P.inside) muster(); }
     const was = seenNow; if ((look -= dt) < 0) { look = .2; seenNow = false; for (const u of units) { u.sees = u.on && sees(u); seenNow ||= u.sees; } }
     if (seenNow) { unseen = 0; cool = 0; last.x = P.pos.x; last.z = P.pos.z; if (!was && blind > 0) blind = 0; } else unseen += dt;
     if (unseen > 5 && !kit.crimeScene()) { cool += dt * (P.inside ? doorCamp ? .6 : 1.8 : 1); if (cool > 8) { cool = 0; const w = level() - 1; S.warnings = w; lastLevel = w; if (w <= 0) { const had = kit.bag; clear(had ? '' : 'They gave up and went for chai.'); if (had) kit.secure('They gave up.'); return; } G.ui.toast(`They are losing interest. Notice ${w}/5.`, 'good'); } }
