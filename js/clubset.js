@@ -113,7 +113,7 @@ export function createSet(G, low) {
   let style = 'dj', calm = false, ang = 0, lastTile = -1, scrT = 0, msg = null, msgT = 0, nConf = 0, confOn = false, smokeOn = false, t = 0;
   for (let i = 0; i < NS; i++) smoke.setMatrixAt(i, ZERO); for (let i = 0; i < NC; i++) conf.setMatrixAt(i, ZERO); smoke.visible = conf.visible = false;
 
-  function setStyle(s, c) { style = s; calm = c; strings.visible = s === 'dj'; lasers.visible = s === 'club'; lastTile = -1; drawBanners(s); beams.material.opacity = s === 'club' ? .26 : .15; dots.material.opacity = s === 'club' ? .7 : .4; const p = PAL[s]; for (let i = 0; i < NC; i++) conf.setColorAt(i, C.set(p[i % 6])); conf.instanceColor.needsUpdate = true; }
+  function setStyle(s, c) { style = s; calm = c; strings.visible = s === 'dj'; lasers.visible = s === 'club'; lastTile = -1; drawBanners(s); beams.material.opacity = s === 'club' ? .22 : .15; dots.material.opacity = s === 'club' ? .7 : .4; const p = PAL[s]; for (let i = 0; i < NC; i++) conf.setColorAt(i, C.set(p[i % 6])); conf.instanceColor.needsUpdate = true; }
 
   function burst(n = 1) {
     confOn = smokeOn = true; conf.visible = smoke.visible = true;
