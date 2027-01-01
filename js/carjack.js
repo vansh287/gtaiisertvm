@@ -1,6 +1,5 @@
 // Pulling drivers out, slapstick version: walk to the door, drag, tumble, drive off. Every driver takes it differently.
 import * as THREE from 'three';
-import { castActor } from './actors.js';
 import { SPEC } from './vehicles.js';
 import { clamp, lerp } from './tex.js';
 
@@ -29,7 +28,7 @@ export function createCarjack(G, kit) {
 
   function driverOf(a) { // a real person for this car, made when first needed
     let d = drivers.get(a); if (d && d.trait === a.trait && !d.gone) return d.actor;
-    const id = a.kind === 'auto' ? 'auto' : Math.random() < .5 ? 'student_f' : 'student_m', actor = castActor(id, 700 + Math.random() * 9000 | 0);
+    const id = a.kind === 'auto' ? 'auto' : Math.random() < .5 ? 'student_f' : 'student_m', actor = kit.cast(id, 700 + Math.random() * 9000 | 0);
     drivers.set(a, { actor, trait: a.trait }); return actor;
   }
   function unseat() { if (!seat) return; seat.a.real = false; seat.actor.group.removeFromParent(); seat = null; }
@@ -47,7 +46,7 @@ export function createCarjack(G, kit) {
   const offer = () => !cand ? null : cand.kind === 'bus' ? { text: 'Ask for the bus', key: 'F', fn: take } : { text: 'Pull the driver out', key: 'F', fn: take };
 
   function take() {
-    const a = cand; if (!a || job) return false; cand = null;
+    const a = cand; if (!a || job || a.off || !a.m.visible || gap(a) > 2.6) return false; cand = null;
     if (a.kind === 'bus') { a.stun = 2; kit.say('auto', 'Bus driver', 'Kehna kya chahte ho? (What are you saying?) Bus chahiye? Heavy licence, do saal ka experience, aur teen copy passport photo. Jao. (You want the bus? Licence, two years experience, three photos. Go.)', 6); kit.meme('arre'); G.audio.horn('jeep'); return true; }
     const s = SPEC[a.kind].seat, q = pose(a); a.held = true; sitIn(a);
     job = { a, t: 0, phase: 0, x0: P.pos.x, z0: P.pos.z, door: at(q, -(a.D.W / 2 + .5), a.D.seat[2]), seat: at(q, s[0], s[2]), q, actor: seat.actor, trait: a.trait };
@@ -69,7 +68,7 @@ export function createCarjack(G, kit) {
     const a = j.a, q = j.q, e = j.e; hinge.visible = false; kit.modal(false); job = null;
     const v = G.spawnVehicle(a.kind, q.x, q.z, q.h, a.color, false); v.stolen = v.checked = true; e.v = v; G.traffic.take(a); G.mount(v);
     stolen.push(v); while (stolen.length > 2) { const old = stolen.shift(); if (old !== G.debug.ride) remove(old); }
-    if (a.kind === 'auto' || (a.kind === 'jeep' && Math.random() < .5)) { const actor = castActor(Math.random() < .5 ? 'student_f' : 'student_m', 900 + Math.random() * 9000 | 0); v.m.userData.body.add(actor.group); actor.group.position.set(...(a.kind === 'auto' ? [-.22, -.02, -.5] : [.36, .2, -.14])); actor.group.rotation.set(0, 0, 0); pax = { actor, v, trait: 'rider' }; paxT = 2.5; }
+    if (a.kind === 'auto' || (a.kind === 'jeep' && Math.random() < .5)) { const actor = kit.cast(Math.random() < .5 ? 'student_f' : 'student_m', 900 + Math.random() * 9000 | 0); v.m.userData.body.add(actor.group); actor.group.position.set(...(a.kind === 'auto' ? [-.22, -.02, -.5] : [.36, .2, -.14])); actor.group.rotation.set(0, 0, 0); pax = { actor, v, trait: 'rider' }; paxT = 2.5; }
     G.emit('carjack', { kind: a.kind, v });
   }
   function remove(v) { const L = G.debug.vehicles, i = L.indexOf(v); if (i >= 0) L.splice(i, 1); G.scene.remove(v.m); if (pax?.v === v) pax = null; }

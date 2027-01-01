@@ -1,6 +1,6 @@
 // Crime (fictional): the two ATMs, the State Bank of Chai job, Cake World and joyrides. Slapstick only: bananas, water pistols, cake.
 import * as THREE from 'three';
-import { castActor } from './actors.js';
+import { castActor, pic, ACTORS } from './actors.js';
 import { createHeat } from './heat.js';
 import { createCarjack } from './carjack.js';
 import { createShops, giantCake, FLAVOUR_NAMES } from './shops.js';
@@ -53,7 +53,10 @@ export function createHeist(G, { ROOM }) {
     return new Promise(res => { const done = i => { removeEventListener('keydown', key); scr.remove(); modal(false); res(i); }, key = e => { const i = e.code === 'Enter' ? 0 : '1234'.indexOf(e.key); if (i >= 0 && i < buttons.length) done(i); }; buttons.forEach((b, i) => press(row, b, () => done(i))); addEventListener('keydown', key); });
   }
   const modal = on => { modalN = Math.max(0, modalN + (on ? 1 : -1)); };
-  const kit = { el, meme, say, visible, card, stat, modal, get bag() { return bag; }, get busy() { return modalN > 0 || !!jack?.busy; }, door: () => lastOut,
+  // nobody who gets dragged, held up or splattered wears religious dress: recast if the body that came up covers the head
+  const covered = a => { let c = false; a.group.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) c ||= !!m.map && m.map.image === pic('Female_Adult_06_body'); }); return c; };
+  const cast = (id, seed) => { for (let k = 0; ; k++) { const a = castActor(id, seed + k * 101); if (k > 7 || !covered(a)) return a; ACTORS.delete(a); } };
+  const kit = { cast, el, meme, say, visible, card, stat, modal, get bag() { return bag; }, get busy() { return modalN > 0 || !!jack?.busy; }, door: () => lastOut,
     lose() { const n = bag; bag = 0; bagJob = null; if (cakeOn) dropCake(); run = null; G.ui.mission(null); return n; },
     secure(why) {
       if (bag <= 0) return; const n = bag, job = bagJob; bag = 0; bagJob = null; S.money += n; meme('tata'); G.audio.missionPass?.();
@@ -92,7 +95,7 @@ export function createHeist(G, { ROOM }) {
 
   // ---------- people who belong to the rooms
   const crowds = { bank: [], cake: [] }; let staffed = {};
-  const person = (room, id, seed, x, z, h, pose, role, name) => { const r = I.rooms[room], actor = castActor(id, seed); actor.group.traverse(o => { o.castShadow = false; }); actor.group.position.set(r.ox + x, r.y, r.oz + z); actor.group.rotation.y = h; actor.group.visible = false; G.scene.add(actor.group); const q = { actor, id, x: r.ox + x, z: r.oz + z, y: r.y, h, base: h, pose, role, name, scared: 0, lean: 0, up: 0, splat: null, think: rnd(2, 9) }; crowds[room].push(q); return q; };
+  const person = (room, id, seed, x, z, h, pose, role, name) => { const r = I.rooms[room], actor = cast(id, seed); actor.group.traverse(o => { o.castShadow = false; }); actor.group.position.set(r.ox + x, r.y, r.oz + z); actor.group.rotation.y = h; actor.group.visible = false; G.scene.add(actor.group); const q = { actor, id, x: r.ox + x, z: r.oz + z, y: r.y, h, base: h, pose, role, name, scared: 0, lean: 0, up: 0, splat: null, think: rnd(2, 9) }; crowds[room].push(q); return q; };
   function staff(room) {
     if (staffed[room]) return; staffed[room] = true;
     if (room === 'bank') {
