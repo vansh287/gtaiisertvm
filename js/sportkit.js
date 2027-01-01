@@ -133,7 +133,7 @@ export function createKit(F, id) {
 
   /* ---------- a friend on the other side: a chat button and the state of the line in the score strip, names over heads ---------- */
   K.duel = d => { two?.remove(); two = null; twoD = d || null; if (!d) return; two = document.createElement('div'); two.className = 'sk-two'; btn(two, 'Chat', () => G.net.duel.chat()); el('small', '', two, ''); top.insertBefore(two, quitB); twoT = 0; };
-  K.tag = (h, text, color = '#ffd27a', y = 2.08) => {
+  K.tag = (h, text, color = '#ffd27a', y = 1.98) => {
     const c = document.createElement('canvas'); c.width = 384; c.height = 72; const g = c.getContext('2d'); g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(380, g.measureText(text).width + 36); g.fillStyle = 'rgba(14,27,34,.82)'; g.beginPath(); g.roundRect(192 - w / 2, 8, w, 56, 16); g.fill(); g.fillStyle = color; g.fillText(text, 192, 38, 356);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.renderOrder = 7; s.scale.set(.96, .18, 1); s.position.y = y; h.group.add(s); tags.push(s); return s;
   };
