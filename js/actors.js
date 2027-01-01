@@ -19,7 +19,7 @@ const texOf = (n, srgb = true) => { const t = new THREE.Texture(IMG[n]); t.color
 const built = {};
 function prepare(name) {
   if (built[name]) return built[name]; const m = MODEL[name], g = new THREE.BufferGeometry(), f = (s, T) => new T(bytes(s).buffer);
-  g.setAttribute('position', new THREE.BufferAttribute(f(m.p, Float32Array), 3)); g.setAttribute('normal', new THREE.BufferAttribute(f(m.nn, Int8Array), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(f(m.u, Float32Array), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(f(m.si, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(f(m.sw, Uint8Array), 4, true)); g.setIndex(new THREE.BufferAttribute(f(m.i, m.wide ? Uint32Array : Uint16Array), 1)); m.groups.forEach(q => g.addGroup(...q));
+  const wide = (s, k) => { const q = f(s, Int16Array), o = new Float32Array(q.length); for (let i = 0; i < q.length; i++) o[i] = q[i] * k; return o; }; g.setAttribute('position', new THREE.BufferAttribute(wide(m.p, m.ps), 3)); g.setAttribute('normal', new THREE.BufferAttribute(f(m.nn, Int8Array), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(wide(m.u, 1 / 30000), 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(f(m.si, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(f(m.sw, Uint8Array), 4, true)); g.setIndex(new THREE.BufferAttribute(f(m.i, m.wide ? Uint32Array : Uint16Array), 1)); m.groups.forEach(q => g.addGroup(...q));
   const T = { body: texOf(name + '_body'), mask: IMG[name + '_mask'] && texOf(name + '_mask', false), opacity: IMG[name + '_opacity'] && texOf(name + '_opacity') };
   return built[name] = { m, g, T };
 }
