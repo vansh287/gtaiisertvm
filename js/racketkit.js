@@ -1,6 +1,8 @@
 // Shared by badminton and table tennis: the Indoor Stadium, opponents, umpire and crowd, a camera that fits the court on any screen, and a one-handed racket arm.
 import * as THREE from 'three';
 import { clamp, lerp, ease, rnd } from './sportkit.js';
+import { num, int } from './duel.js';
+import { LOOKS } from './net.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const L = (rom, en, say) => ({ rom, en, say, lang: 'hi-IN' });
@@ -112,4 +114,51 @@ export function stroke(ready, wind, hit, follow, t) {
   if (t < 0) { const k = (t + .1) / .1; return blend(wind, hit, k * k); }
   if (t < .16) { const k = t / .16; return blend(hit, follow, 1 - (1 - k) * (1 - k)); }
   return blend(follow, ready, ease((t - .16) / (AFTER - .16)));
+}
+
+/* ---------- a friend on the far side of the net (badminton and table tennis) ----------
+   Each phone plays its own strokes. A stroke's start, speed and spin travel; the other phone flies the same ball from its own end
+   (x and z turned half a circle) and is the umpire for it. The sender's ball is slowed a little so the answer is in time. */
+export function createRally(K, D) {
+  let S = null, q = [], target = null, wall = 0, t0 = 0, held = 0, posAt = 0; const friend = () => { const L = LOOKS[D.foe.look] || LOOKS[0]; return K.man(L[0], L[1]); };
+  const total = () => S.score[0] + S.score[1], flip = v => [-v.x, v.y, -v.z].map(n => +n.toFixed(3)), clock = () => performance.now() / 1000;
+  return {
+    D, man: friend, opp: { name: D.foe.name, role: 'friend', money: 100, lines: { win: [], lose: [] } },
+    open(state, resume) {
+      S = state; K.duel(D); K.tag(S.pl[1].h, D.foe.name); S.server = D.first === D.me ? 0 : 1;
+      const o = resume?.snap; if (o) { const a = int(o.a, 0, 30, 0), b = int(o.b, 0, 30, 0); S.score = D.was('a') ? [a, b] : [b, a]; S.server = D.was(o.server) ? 0 : 1; }
+      for (const type of ['ball', 'point', 'let']) D.on(type, m => { if (int(m.P, 0, 99) !== null) q.push({ ...m, type }); });
+      D.on('pos', d => target = d);
+      D.on('swing', m => {
+        if (m.P !== total()) return; const p = S.pl[1], lead = num(m.lead, 0, .6, .1), c = Array.isArray(m.c) ? new THREE.Vector3(-num(m.c[0], -5, 5, 0), num(m.c[1], 0, 3.2, 1), -num(m.c[2], -8, 8, -1)) : null;
+        const kind = String(m.k); if (!/^(top|push|smash|back|over|side|under|serve)$/.test(kind) || (!c && !m.serve)) return; p.sw = { t: -lead, kind, c, serve: !!m.serve, hop: num(m.hop, 0, .6, 0) };
+        const tc = num(m.tc, 0, 6, null); if (tc !== null && S.last === 0) p.meetAt = t0 + tc;
+      });
+    },
+    swing(sw, tc) { D.send('swing', { P: total(), k: sw.kind, c: sw.c ? flip({ x: -sw.c.x, y: sw.c.y, z: -sw.c.z }) : null, lead: Math.max(0, -sw.t), serve: !!sw.serve, hop: sw.hop || 0, tc }); },
+    stroke(ball, extra) { wall = clock(); t0 = S.now; held = 0; S.pl[1].meetAt = null; D.send('ball', { P: total(), h: S.hits + 1, p: [ball.p.x, ball.p.y, ball.p.z].map(n => +n.toFixed(3)), v: [ball.v.x, ball.v.y, ball.v.z].map(n => +n.toFixed(3)), ...extra }); },
+    point(winner, call) { D.send('point', { P: total(), w: winner, call }); },
+    let_() { D.send('let', { P: total() }); },
+    // how fast my clock runs while my ball is on its way to them; `low`: it is about to land and nothing has been heard
+    pace(dt, meetAt, low) {
+      if (S.phase !== 'rally' || S.last !== 0) return dt;
+      if (meetAt == null) { if (!low) return dt; held += dt; return held < 2.5 ? 0 : dt; }
+      const left = meetAt - S.now; if (left <= .004) { held += dt; return held < 2.5 ? 0 : dt; }
+      const real = wall + (meetAt - t0) + D.rtt() - clock(); return Math.min(left, dt * clamp(real > 0 ? left / real : 1, .3, 1));
+    },
+    take(on) {
+      while (q.length) {
+        const m = q[0], P = total(); if (m.P < P) { q.shift(); continue; } if (m.P > P || S.phase === 'pre' || S.phase === 'point' || S.phase === 'over') return;
+        if (m.type === 'ball') { if (!((S.phase === 'rally' && S.last === 0) || (S.phase === 'serve' && S.server === 1))) return; q.shift(); held = 0; if (Array.isArray(m.p) && Array.isArray(m.v)) on.ball(m); }
+        else { q.shift(); held = 0; if (m.type === 'let') on.let_(); else on.point(m.w === 0 ? 1 : 0, String(m.call).slice(0, 24)); }
+      }
+    },
+    follow(p, dt) {
+      if (!target) return; const k = Math.min(1, dt * 12), x = -num(target.x, -5, 5, 0), z = -num(target.z, -8, 8, 2), nx = p.x + (x - p.x) * k, nz = p.z + (z - p.z) * k;
+      p.mx = (nx - p.x) / Math.max(dt, .001); p.mz = (nz - p.z) / Math.max(dt, .001); p.x = nx; p.z = nz; if (p.px !== undefined) p.px += (-num(target.p, -2, 2, 0) - p.px) * k;
+    },
+    pos(d) { const now = clock(); if (now - posAt > .09) { posAt = now; D.fast('pos', { x: +d.x.toFixed(2), z: +d.z.toFixed(2), p: +(d.p || 0).toFixed(2) }); } },
+    scores(score, server) { const a = D.me === 'a'; return { a: score[a ? 0 : 1], b: score[a ? 1 : 0], server: server === 0 ? D.me : a ? 'b' : 'a' }; },
+    close() { K.duel(null); K.untag(); q = []; },
+  };
 }

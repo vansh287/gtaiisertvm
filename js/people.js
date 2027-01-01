@@ -1,9 +1,9 @@
 // Procedural humans, macaques and the campus NPC population.
 import * as THREE_NS from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LINES, NAMES, CAST, deck, caption } from './lines.js';
-import { castActor } from './actors.js';
-const NM = ['Arjun', 'Nikhil', 'Rahul', 'Akshay', 'Sreejith', 'Kiran', 'Rohan', 'Ananthu', 'Vivek', 'Farhan', 'Jithin', 'Aditya'], NF = ['Meera', 'Anjana', 'Sneha', 'Fathima', 'Divya', 'Riya', 'Gouri', 'Nandana', 'Ishita', 'Lakshmi', 'Aparna', 'Tara'];
+import { CAST, caption } from './lines.js';
+import { createMinds } from './minds.js';
+import { castActor, castSpec } from './actors.js';
 
 const PI = Math.PI;
 let sharedMat = null;
@@ -690,16 +690,19 @@ export function createPeople(G) {
 
   function spawn(castId, x, z, options = {}) {
     const id = CAST[castId] ? castId : 'student_m';
-    const seed = serial++;
+    let seed = serial++;
     const student = id === 'student_m' || id === 'student_f';
     const look = student ? studentLook(id, seed) : Object.assign({ seed }, CAST[id]);
-    const human = id === 'monkey' ? createMonkey(T, look) : castActor(id, seed);
+    if (student) { // the least-used body, and never the same outfit twice
+      let best = 1e9, pick = seed; for (let k = 0; k < 10 && best >= 10; k++) { const c = castSpec(id, seed + k * 997, true), v = list.reduce((a, o) => a + (o.human.model === c.model ? 10 : 0) + (o.human.mark === c.mark ? 1000 : 0) + (o.human.model === c.model && o.human.style?.tint === c.look.tint ? 40 : 0), 0); if (v < best) { best = v; pick = seed + k * 997; } } seed = pick;
+    }
+    const human = id === 'monkey' ? createMonkey(T, look) : castActor(id, seed, { crowd: true });
     const pos = human.group.position;
     pos.set(x, height(x, z), z);
     const heading = options.heading !== undefined ? options.heading : rand() * PI * 2;
     human.group.rotation.y = heading;
     const npc = {
-      id, name: id === 'student_m' ? NM[seed % 12] : id === 'student_f' ? NF[seed % 12] : NAMES[id] || id, stunT: 0, back: 0, reactT: 0, foe: null, fleeT: 0, pos, human, behaviour: 'idle',
+      id, name: id, stunT: 0, back: 0, reactT: 0, foe: null, fleeT: 0, pos, human, behaviour: 'idle',
       heading, idleMode: options.idleMode || 'idle', track: null, bench: null,
       talkT: 0, jumpT: 0, jx: 0, jz: 0, lastLine: -1,
       setBehaviour(b) {
@@ -711,6 +714,7 @@ export function createPeople(G) {
     if (options.track) npc.track = options.track;
     npc.setBehaviour(options.behaviour || 'idle');
     G.scene.add(human.group);
+    minds.born(npc, seed);
     list.push(npc);
     return npc;
   }
@@ -718,38 +722,41 @@ export function createPeople(G) {
   function remove(npc) {
     const i = list.indexOf(npc);
     if (i < 0) return;
-    list.splice(i, 1);
+    list.splice(i, 1); minds.forget(npc);
     if (npc.bench) npc.human.group.remove(npc.bench);
     G.scene.remove(npc.human.group);
     if (npc.human.actor) npc.human.dispose(); else npc.human.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
   }
+
+  const minds = createMinds(G, { list, moveTo: (n, x, z) => moveTo(n, x, z), height, blocked });
 
   // ---- population ----
   function atPlace(castId, placeId, behaviour, spread = 2.2, idleMode = 'idle') {
     const pl = G.places && G.places[placeId];
     if (!pl) return null;
     const [x, z] = freeSpot(pl.x, pl.z, spread);
-    return spawn(castId, x, z, { behaviour, idleMode, heading: Math.atan2(pl.x - x, pl.z - z) || (pl.heading || 0) });
+    const n = spawn(castId, x, z, { behaviour, idleMode, heading: Math.atan2(pl.x - x, pl.z - z) || (pl.heading || 0) }); n.auto = true; n.place = placeId; return n;
   }
 
   function group(placeId, n, sitting) {
     const pl = G.places && G.places[placeId];
     if (!pl) return 0;
     const [cx, cz] = freeSpot(pl.x + (rand() - 0.5) * 6, pl.z + (rand() - 0.5) * 6, 3);
-    let made = 0;
+    let made = 0; const members = [];
     const start = rand() * PI * 2;
     for (let i = 0; i < n; i++) {
       const a = start + i * PI * 2 / Math.max(2, n);
       const r = n === 1 ? 0 : 0.85;
       let x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
       if (blocked(x, z, 0.3)) [x, z] = freeSpot(cx, cz, 1.5);
-      spawn(rand() > 0.5 ? 'student_f' : 'student_m', x, z, {
+      const who = spawn(rand() > 0.5 ? 'student_f' : 'student_m', x, z, {
         behaviour: sitting ? 'sit' : 'idle',
         idleMode: n > 1 && i % 2 === 0 ? 'talk' : 'idle',
         heading: n === 1 ? (pl.heading || 0) : a + PI
       });
-      made++;
+      who.auto = true; who.place = placeId; members.push(who); made++;
     }
+    if (!sitting) minds.gang(members);
     return made;
   }
 
@@ -759,12 +766,12 @@ export function createPeople(G) {
       const seg = Math.floor(rand() * (road.p.length - 1));
       const tr = makeTrack(road, seg, 0, rand() > 0.5 ? 1 : -1);
       stepTrack(tr, rand() * 12);
-      spawn(rand() > 0.5 ? 'student_f' : 'student_m', tr.x, tr.z, { behaviour: 'wander', track: tr });
+      spawn(rand() > 0.5 ? 'student_f' : 'student_m', tr.x, tr.z, { behaviour: 'wander', track: tr }).auto = true;
     }
   }
 
   function populate() {
-    const total = G.lite ? 24 : G.quality === 'high' ? 52 : 38;
+    let total = G.lite ? 24 : G.quality === 'high' ? 52 : 38;
     atPlace('guard', 'gate', 'idle');
     atPlace('warden', 'anamudi', 'idle');
     atPlace('chechi', 'icafe', 'idle');
@@ -785,6 +792,8 @@ export function createPeople(G) {
     atPlace('monkey', 'cdh1', 'idle', 6);
     atPlace('monkey', 'cdh2', 'idle', 5);
     atPlace('monkey', 'cdh1', 'idle', 9);
+    // the people who keep the campus running, and Annan; on top of the crowd, each far from the others
+    for (const [who, where] of [['annan', 'thattukada'], ['uncle', 'thattukada'], ['cook', 'cdh1'], ['cleaner', 'anamudi'], ...(G.lite ? [] : [['shopkeeper', 'shopping'], ['banker', 'shopping'], ['clerk', 'library']])]) if (atPlace(who, where, 'idle', 3)) total++;
     const plan = [
       ['g', 'math', 3, false],
       ['w', 4], ['g', 'lhc', 3, false], ['g', 'jcafe', 2, true], ['g', 'cdh1', 2, false], ['g', 'library', 2, false],
@@ -824,6 +833,7 @@ export function createPeople(G) {
       return;
     }
     hidden = false;
+    minds.update(dt);
     ambient(dt);
     const vspeed = Math.hypot(velX, velZ);
     const inVehicle = !!player.vehicle;
@@ -837,9 +847,9 @@ export function createPeople(G) {
       const vis = d < (G.lite ? 95 : 130) * (G.cull?.detail ?? 1);
       n.human.group.visible = vis; if (d > 12) n.nerve = undefined;
       if (n.behaviour !== 'chase' && !vis) continue;
-      const cd = Math.hypot(G.camera.position.x - pos.x, G.camera.position.z - pos.z); if (cd < .75) n.human.group.visible = false; if (G.lite) n.human.far?.(d > 24); let away = false; if (d > 13 && !n.human.down && !n.foe) { const ox = pos.x - cam.position.x, oz = pos.z - cam.position.z, al = ox * fx + oz * fz; if (al < -1 || Math.abs(ox * fz - oz * fx) > al * wide + 3) { away = true; n.human.group.visible = false; } } n.lod = (n.lod || 0) + 1; const every = G.lite ? d < 9 ? 1 : d < 22 ? 2 : d < 45 ? 3 : 5 : d < 22 ? 1 : d < 45 ? 2 : 4, animate = !away && d < 95 && (n.lod + i) % every === 0;
+      const cd = Math.hypot(G.camera.position.x - pos.x, G.camera.position.z - pos.z); if (cd < .75) n.human.group.visible = false; n.human.far?.(d > (G.lite ? 18 : 40)); let away = false; if (d > 13 && !n.human.down && !n.foe) { const ox = pos.x - cam.position.x, oz = pos.z - cam.position.z, al = ox * fx + oz * fz; if (al < -1 || Math.abs(ox * fz - oz * fx) > al * wide + 3) { away = true; n.human.group.visible = false; } } n.lod = (n.lod || 0) + 1; const every = G.lite ? d < 9 ? 1 : d < 22 ? 2 : d < 45 ? 3 : 5 : d < 22 ? 1 : d < 45 ? 2 : 4, animate = !away && d < 95 && (n.lod + i) % every === 0;
       let mode = n.behaviour === 'sit' ? 'sit' : n.idleMode;
-      let speed = 0, face = null, moved = false;
+      let speed = 0, face = null, moved = false, tempo = 1, life = null;
       if (n.human.down) { n.human.setPose('idle', 0, dt); continue; }
       if (n.stunT > 0) { n.stunT -= dt; n.human.look(0); n.human.group.userData.near = true; n.human.setPose(n.back > .3 ? 'walk' : 'idle', -(n.back || 0), dt); continue; }
       if (n.foe) continue; // brawl.js moves people who are fighting
@@ -872,6 +882,8 @@ export function createPeople(G) {
           if (moveTo(n, pos.x + dx / d * step, pos.z + dz / d * step)) moved = true;
           mode = 'chase'; speed = 4.6;
         } else mode = 'talk';
+      } else if ((life = minds.drive(n, dt, d, dx, dz, inVehicle))) {
+        mode = life.mode; speed = life.speed; face = life.face; moved = life.moved; tempo = life.tempo;
       } else if (n.behaviour === 'wander' && n.track) {
         const tr = n.track; if (!n.paced && n.human.pace) { n.paced = true; tr.speed = n.human.pace * (.94 + Math.random() * .12); }
         const stop = (d < 2.2 && !inVehicle) || n.talkT > 0;
@@ -888,7 +900,7 @@ export function createPeople(G) {
             face = Math.atan2(tx, tz);
             moved = true;
           }
-          mode = 'walk'; speed = tr.speed;
+          mode = n.jog ? 'run' : 'walk'; speed = tr.speed;
         }
       } else {
         if (n.talkT > 0) mode = n.behaviour === 'sit' ? 'sit' : 'talk';
@@ -912,7 +924,7 @@ export function createPeople(G) {
           yaw = Math.abs(yaw) > (moved ? 1.3 : 1.9) ? 0 : Math.max(-1.1, Math.min(1.1, yaw)) * (moved ? .6 : 1);
         }
         n.human.look(yaw);
-        n.human.group.userData.near = d < 16; n.human.setPose(mode, speed, dt * every);
+        n.human.group.userData.near = d < 16; n.human.setPose(mode, speed, dt * every * tempo);
       }
     }
   }
@@ -930,8 +942,7 @@ export function createPeople(G) {
 
   function talk(npc) {
     if (!npc) return null;
-    const lines = LINES[npc.id] || LINES.student_m;
-    const line = deck('talk-' + npc.id, lines);
+    const line = minds.greet(npc);
     npc.talkT = 3.5; npc.human.spoke = performance.now();
     return { id: npc.id, name: npc.name, text: caption(line), raw: line, npc };
   }
@@ -945,7 +956,7 @@ export function createPeople(G) {
     let pick = null, seen = 0;
     for (let i = 0; i < list.length; i++) {
       const dx = list[i].pos.x - p.x, dz = list[i].pos.z - p.z;
-      if (dx * dx + dz * dz < 144 && Math.random() * ++seen < 1) pick = list[i];
+      if (dx * dx + dz * dz < 144 && !list[i].human.down && !list[i].alarm && Math.random() * ++seen < 1) pick = list[i];
     }
     if (!pick) return;
     chatter = 9 + Math.random() * 2;
@@ -954,5 +965,5 @@ export function createPeople(G) {
     G.ui?.subtitle?.(t.name, t.text, 4);
   }
 
-  return { update, list, nearest, talk, spawn, remove };
+  return { update, list, nearest, talk, spawn, remove, alarm: minds.alarm, remember: minds.remember, prompt: minds.prompt };
 }

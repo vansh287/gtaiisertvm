@@ -181,7 +181,7 @@ export function createUI(G) {
   }
   /* games, trials and bus stops on both maps */
   const PIN = { cricket: '\u{1F3CF}', bus: '\u{1F68C}', badminton: '\u{1F3F8}', penalty: '\u26BD', kabaddi: '\u{1F93C}', tt: '\u{1F3D3}', carrom: '\u{1F3AF}', exam: '\u{1F4F1}', leak: '\u{1F4C4}', proxy: '\u{1F64B}', parotta: '\u{1F37D}\uFE0F', bowling: '\u{1F6B2}', monkey: '\u{1F412}', dodge: '\u{1F4DA}' };
-  const KIND = { sport: ['#2fbf71', 'Sports'], fun: ['#49e0c8', 'Short games'], fight: ['#ff6a4a', 'Fight Night'], trial: ['#f2a93b', 'Time trials'], stop: ['#4b8dff', 'Bus stops'] };
+  const KIND = { sport: ['#2fbf71', 'Sports'], fun: ['#49e0c8', 'Short games'], fight: ['#ff6a4a', 'Fight Night'], trial: ['#f2a93b', 'Time trials'], stop: ['#4b8dff', 'Bus stops'], crime: ['#d98cff', 'Crime (fictional)'] };
   let pinList = null;
   function pins() {
     if (pinList || !G.fun?.list || !G.quick?.games || !G.ring || !G.trials?.list) return pinList || [];
@@ -190,6 +190,7 @@ export function createUI(G) {
       ...G.fun.list.map(g => add('g:' + g.id, g.sport ? 'sport' : 'fun', PIN[g.id] || '\u2605', g.name, g.x, g.z, () => g.sport ? G.fun.play(g.id) : G.fun.start(g.id))),
       add('g:ring', 'fight', '\u{1F94A}', 'Faculty Fight Night', G.ring.x, G.ring.z + 6, () => G.ring.open()),
       ...G.quick.games.map(g => add('q:' + g.id, 'fun', PIN[g.id] || '?', g.name, g.spot.x, g.spot.z, () => G.quick.start(g.id))),
+      ...(G.heist?.pins || []),
       ...G.trials.list.map(t => add('t:' + t.id, 'trial', '\u23F1\uFE0F', t.name, t.x, t.z)),
       ...(G.fun.game('bus')?.stops || []).map(s => add('b:' + s.id, 'stop', 'B', 'Bus stop: ' + (G.places[s.id]?.name || (s.id === 'admin' ? 'Administrative Complex' : s.id)), s.x, s.z))];
     return pinList;
@@ -325,7 +326,7 @@ export function createUI(G) {
       const [x, y] = toScreen(cx, cz); label(b.n, x, y, 11, '#ffd9c9');
     }
     // what the colours mean
-    bmx.font = 'bold 12px system-ui,sans-serif'; let ky = bm.height - 14 - 18 * 4; bmx.fillStyle = 'rgba(14,27,34,.8)'; bmx.fillRect(8, ky - 14, 116, 18 * 5 + 10);
+    bmx.font = 'bold 12px system-ui,sans-serif'; const kn = Object.keys(KIND).length; let ky = bm.height - 14 - 18 * (kn - 1); bmx.fillStyle = 'rgba(14,27,34,.8)'; bmx.fillRect(8, ky - 14, 134, 18 * kn + 10);
     for (const [c, n] of Object.values(KIND)) { bmx.fillStyle = c; bmx.fillRect(16, ky - 5, 11, 11); bmx.fillStyle = '#F6E7C8'; bmx.textAlign = 'left'; bmx.fillText(n, 34, ky + 1); ky += 18; } bmx.textAlign = 'center';
     // north mark
     const nx = bm.width - 34, ny = bm.height - 40;
@@ -425,6 +426,7 @@ export function createUI(G) {
     feed.textContent = '';
     btn(feed, 'Campus sports', () => { show(phoneEl, false); G.fun.sports(); }, 'btn big');
     btn(feed, 'Quick Fun', () => { show(phoneEl, false); G.quick.menu(); }, 'btn big');
+    btn(feed, 'Crime (fictional)', () => { show(phoneEl, false); G.heist.menu(); }, 'btn big');
     btn(feed, 'Radio: next station', () => toast('Radio: ' + G.audio.radio(true)), 'btn'); btn(feed, 'Music', () => { show(phoneEl, false); panel('music'); }, 'btn');
     const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
     for (const [who, msg] of items) { const c = el('div', 'msg', feed); el('b', '', c, who); el('span', '', c, msg); }
@@ -446,7 +448,7 @@ export function createUI(G) {
     onPlayCb?.(); G.emit?.('play');
   }, 'btn big');
   fsButton(menu, 'btn'); fsLabel();
-  btn(menu, 'Play online', () => panel('online'));
+  btn(menu, 'Play with a friend', () => panel('friend'));
   btn(menu, 'Controls', () => panel('controls'));
   btn(menu, 'Settings', () => panel('settings'));
   btn(menu, 'Credits', () => panel('credits'));
@@ -465,24 +467,37 @@ export function createUI(G) {
     for (const k in SCHOOL) btn(tabs, SCHOOL[k], () => { school = k; draw(); }, 'chip').dataset.k = k; draw();
     el('small', '', pbody, 'Real names and research areas from the public pages of iisertvm.ac.in (28 December 2026). The professors who walk and fight in the game are invented.');
   }
-  function online() {
+  // ---- a room for friends: the code, ways to send it, who is here and how well you are connected
+  let autoPick = false, pingT = 0;
+  function online(friend) {
     const N = G.net; if (!N) { el('p', '', pbody, 'Wait for the campus to finish loading.'); return; }
+    const copy = async (t, what) => { try { await navigator.clipboard.writeText(t); toast(what + ' copied.', 'good'); } catch { toast('Could not copy. The code is ' + N.code, 'bad'); } };
     if (N.online) {
-      el('p', '', pbody, N.status === 'wait' ? 'Room is open. Send this code or link to your friends.' : 'You are together on campus.'); el('div', 'roomcode', pbody, N.code);
-      const r = el('div', 'kv', pbody); btn(r, 'Copy invite link', async () => { try { await navigator.clipboard.writeText(N.link()); toast('Invite link copied.', 'good'); } catch { toast('Could not copy. Share the code ' + N.code + ' instead.', 'bad'); } }, 'chip'); btn(r, 'Leave room', () => { N.stop(); panel('online'); }, 'chip');
-      const ps = [...N.peers.values()]; el('p', '', pbody, ps.length ? 'With you: ' + ps.map(p => p.name).join(', ') : 'Nobody here yet. It can take up to half a minute to connect.');
-      const say = el('div', 'says', pbody); N.SAY.forEach((t, i) => btn(say, (i + 1) + '  ' + t[1], () => { N.say(i); show(panelEl, false); if (isOpen(pauseEl)) pause(false); }, 'chip', t[2]));
-      el('small', '', pbody, 'Each player sees their own crowd of students. Only friends in the room are shared.'); return;
+      const ps = [...N.peers.values()];
+      el('p', '', pbody, N.status === 'fail' ? N.reason : ps.length ? 'Your friend is here. Press Play and choose a game.' : 'Room is open. Send the code or link, and keep this page open.'); el('div', 'roomcode', pbody, N.code);
+      const text = 'Play with me on GTA IISER TVM. Room code ' + N.code, r = el('div', 'says', pbody);
+      if (navigator.share) btn(r, 'Share…', () => navigator.share({ title: 'GTA IISER TVM', text, url: N.link() }).catch(() => { }), 'chip');
+      btn(r, 'WhatsApp', () => open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + N.link()), '_blank', 'noopener'), 'chip'); btn(r, 'Copy link', () => copy(N.link(), 'Invite link'), 'chip'); btn(r, 'Copy code', () => copy(N.code, 'Code'), 'chip');
+      const line = p => { const v = N.via(p); return (v === 'direct' ? 'Direct' : v === 'relay' ? 'Via relay' : 'Connecting…') + (p.rtt && v !== 'none' ? ' · ' + Math.round(p.rtt) + ' ms' : ''); };
+      for (const p of ps) { const k = el('div', 'kv', pbody); el('b', '', k, p.name); const t = el('span', '', k, line(p)); btn(k, 'Play', () => { show(panelEl, false); N.duel.pick(p.id); }, 'chip'); const tm = setInterval(() => { if (!t.isConnected) return clearInterval(tm); t.textContent = line(p); }, 1000); }
+      if (!ps.length && N.status !== 'fail') { const hint = el('small', '', pbody, 'Looking for your friend… It can take up to half a minute.'); setTimeout(() => { if (hint.isConnected) hint.textContent = 'Nobody yet. Check that your friend has this page open and typed exactly ' + N.code + '. On college Wi-Fi, try mobile data.'; }, 30000); }
+      const f = el('div', 'says', pbody); if (N.status === 'fail') btn(f, 'Try again', () => { N.retry(); panel(panelEl.dataset.which); }, 'chip'); btn(f, 'Leave room', () => { autoPick = false; N.stop(); panel(panelEl.dataset.which); }, 'chip');
+      if (ps.length) { const say = el('div', 'says', pbody); N.SAY.forEach((t, i) => btn(say, t[1], () => { N.say(i); show(panelEl, false); if (isOpen(pauseEl)) pause(false); }, 'chip', t[2])); }
+      return;
     }
     const row = (t, v, max, ph) => { const r = el('div', 'kv', pbody); el('label', '', r, t); const i = el('input', '', r); i.value = v; i.maxLength = max; i.placeholder = ph; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', t); return i; };
     const nm = row('Your name', mem('mm-name') || '', 14, 'Nickname'); let look = +(mem('mm-look-as') || 0); const l = el('div', 'kv', pbody); el('b', '', l, 'Friends see you as'); const lg = el('span', '', l), lb = N.LOOKS.map((q, i) => btn(lg, q[2], () => { look = i; lb.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }, 'chip')); lb.forEach((b, j) => b.setAttribute('aria-pressed', j === look));
-    const go = async code => { mem('mm-name', nm.value); mem('mm-look-as', look); ptitle.textContent = 'CONNECTING'; await N.start(code, nm.value, look); if (N.status === 'fail') toast('Could not reach the meeting servers. Check your internet or try another network.', 'bad'); if (isOpen(panelEl)) panel('online'); };
-    btn(pbody, 'Create a room', () => go(''), 'btn big'); const cd = row('Room code', invite(), 8, 'From your friend'); btn(pbody, 'Join room', () => cd.value.trim().length < 4 ? toast('Type the room code first.', 'bad') : go(cd.value), 'btn');
-    el('small', '', pbody, 'Up to 8 players. Your browsers connect directly, so people in the room can technically see your internet address. Share the code only with friends.');
+    const go = async code => { G.audio?.unlock?.(); mem('mm-name', nm.value); mem('mm-look-as', look); autoPick = true; const t = ptitle.textContent; ptitle.textContent = 'CONNECTING'; await N.start(code, nm.value, look); ptitle.textContent = t; if (isOpen(panelEl)) panel(panelEl.dataset.which); gotFriend(); };
+    const join = () => cd.value.trim().length < 4 ? toast('Type the room code first.', 'bad') : go(cd.value);
+    let cd; if (friend && invite()) { btn(pbody, 'Join your friend', () => go(invite()), 'btn big'); el('p', '', pbody, 'Room ' + invite()); cd = { value: invite() }; }
+    else { btn(pbody, 'Create a room', () => go(''), 'btn big'); cd = row('Room code', invite() || (() => { try { return sessionStorage.getItem('mm-room') || ''; } catch { return ''; } })(), 8, 'From your friend'); btn(pbody, 'Join room', join, 'btn'); }
+    el('small', '', pbody, 'Up to 8 players. When your browsers can connect directly, people in the room can technically see your internet address; otherwise messages go sealed through a free public server. Share the code only with friends.');
   }
+  // as soon as somebody turns up, go straight to choosing a game
+  function gotFriend() { if (!autoPick || !G.net?.peers.size || ptitle.textContent === 'CONNECTING') return; autoPick = false; show(panelEl, false); G.net.duel.pick(); }
   function panel(which) {
-    ptitle.textContent = which === 'guide' ? 'FACULTY AND RESEARCH' : which === 'soundcredits' ? 'SOUND CREDITS' : which.toUpperCase(); pbody.textContent = '';
-    if (which === 'guide') guide(); else if (which === 'music' || which === 'soundcredits') audioMenu(G, which, pbody, el, btn, panel); else if (which === 'online') online(); else if (which === 'controls') {
+    ptitle.textContent = which === 'guide' ? 'FACULTY AND RESEARCH' : which === 'soundcredits' ? 'SOUND CREDITS' : which === 'friend' ? 'PLAY WITH A FRIEND' : which.toUpperCase(); pbody.textContent = '';
+    panelEl.dataset.which = which; if (which === 'guide') guide(); else if (which === 'music' || which === 'soundcredits') audioMenu(G, which, pbody, el, btn, panel); else if (which === 'online' || which === 'friend') online(which === 'friend'); else if (which === 'controls') {
       for (const [k, v] of (G.isTouch
         ? [['Left thumb', 'Move / steer. Push far to run'], ['Right thumb', 'Look'], ['JUMP', 'Jump'], ['PUNCH', 'Tap 4 times: jab, cross, hook, uppercut'], ['BLOCK', 'Hold. Press just before a punch lands for a perfect block'], ['FULL SCREEN', 'Top left button'], ['Big gold button', 'Talk, enter, ride, start mission'], ['HORN / BRAKE / GET OFF', 'While riding'], ['Minimap', 'Open map']]
         : [['WASD / arrows', 'Move / drive'], ['Mouse', 'Look'], ['Shift', 'Run'], ['Space', 'Jump / brake'], ['E', 'Interact'], ['Click / G', 'Punch. 4 in a row: jab, cross, hook, uppercut'], ['Right click / Q', 'Hold to block. Press just before a punch lands for a perfect block'], ['X', 'Full screen on / off'], ['F', 'Get on or off cycle, auto, jeep'], ['H', 'Bell / horn'], ['In a car', 'Space hand brake, C camera view, L headlights'], ['R', 'Change music'], ['N / L', 'Day, golden hour, night / rain'], ['1 to 6', 'Quick messages when online'], ['M', 'Map'], ['P', 'Phone'], ['Esc', 'Pause']])) {
@@ -503,7 +518,7 @@ export function createUI(G) {
       const mu = el('div', 'kv', pbody); el('b', '', mu, 'Music and voices'); btn(el('span', '', mu), 'Choose', () => panel('music'), 'chip', 'Music and voices');
       prefRows(G, pbody, el, btn); G.drive?.rows(pbody, el, btn);
     } else {
-      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT), browser to browser', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
+      for (const t of ['Map data (c) OpenStreetMap contributors, ODbL', 'Terrain: Mapzen / SRTM', 'Rendering: Three.js', 'Online play: Trystero (MIT) browser to browser; public MQTT brokers by EMQX and HiveMQ as a fallback', 'People and motion: Microsoft Rocketbox (MIT)', 'Ground, wall, leaf and sky photos: Poly Haven (CC0)', 'Faculty boards: names from the public pages of iisertvm.ac.in', 'Maths Block made for the School of Mathematics, IISER TVM. The profs walking around in it are invented.', 'Fan-made parody, not affiliated with IISER Thiruvananthapuram. Everyone who talks is made up, except Vansh.']) el('p', '', pbody, t);
     }
     panelEl.dataset.which = which; show(panelEl, true);
   }
@@ -691,7 +706,8 @@ export function createUI(G) {
 
   let savedLook; try { savedLook = +localStorage.getItem('mm-look'); } catch { }
   const api = {
-    lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && panelEl.dataset.which === 'online' && ptitle.textContent !== 'CONNECTING') panel('online'); }); if (invite()) setTimeout(() => { if (!playing) panel('online'); }, 400); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
+    lookSpeed: savedLook || 1, guide(k) { if (FACULTY[k]) school = k; unlockPointer(); panel('guide'); }, panel, fight: fightBars, net() { sayBtn = btn(topBtns, 'SAY', () => { unlockPointer(); panel('online'); }, 'chip hidden', 'Friends and quick messages'); G.on('net', N => { show(sayBtn, N.online); sayBtn.textContent = N.peers.size ? 'FRIENDS ' + N.peers.size : 'ROOM ' + N.code; if (isOpen(panelEl) && (panelEl.dataset.which === 'online' || panelEl.dataset.which === 'friend') && ptitle.textContent !== 'CONNECTING') panel(panelEl.dataset.which); gotFriend(); }); if (invite()) setTimeout(() => { if (!playing) panel('friend'); }, 400); },
+    enterGame() { show(panelEl, false); if (!playing) playBtn.click(); else api.closeAll(); }, closeAll() { show(panelEl, false); if (isOpen(pauseEl)) pause(false); if (isOpen(mapEl)) bigMap(false); }, pop, fullscreen, update, title, prompt, subtitle, toast, mission, timer, banner, quiz, choice, phone, bigMap,
     setWaypoint, clearWaypoint, clear: clearWaypoint, touch, setLoading, district,
     get waypoint() { return waypoint; }, get targets() { return targets; },
     setTargets(list) { targets = list || []; if (isOpen(mapEl)) drawBig(); },

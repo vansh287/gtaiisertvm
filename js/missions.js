@@ -1,4 +1,4 @@
-// GTA IISER TVM missions: data-driven steps, random events, show-cause chase, autosave.
+// GTA IISER TVM missions: data-driven steps, random events, autosave.
 export const SAVE_KEY = 'maruthamala.save.v1';
 const NAMES = { prof_deadline: 'Prof. Deadlineswamy', prof_quiz: 'Dr. Surprise Kutty', prof_attendance: 'Dr. Proxy Varghese', prof_curve: 'Prof. Relative Grading',
   warden: 'Warden Ji', guard: 'Security Bhaiya', chechi: 'Canteen Didi', senior: 'Eighth-Year Bhaiya', phd: 'PhD Didi', topper: 'Topper Ji', roomie: 'Roommate Appu', auto: 'Auto Bhaiya', monkey: 'Macaque', you: 'You' };
@@ -160,7 +160,7 @@ const MISSIONS = [
 ];
 
 export function createMissions(G) {
-  let run = null, lastId = null, autoT = -1, saveT = 0, eventT = 90, warnT = 0, prevWarn = 0, ev = null, chaser = null, armed = {}, markersOn = false, targetKey = '';
+  let run = null, lastId = null, autoT = -1, saveT = 0, eventT = 90, ev = null, armed = {}, markersOn = false, targetKey = '';
   const done = new Set();
   const stats = { metres: 0, quizzes: 0, score: 0, fails: 0, busted: 0, pickups: 0, crashes: 0, events: 0 };
   let lastPos = null, lastHit = 0, scene = null;
@@ -370,7 +370,7 @@ export function createMissions(G) {
   function start(id) {
     offer = null;
     const m = MISSIONS.find(x => x.id === id); if (!m) return false;
-    stop(); endEvent(); endChase();
+    stop(); endEvent();
     lastId = id; autoT = -1;
     run = { m, steps: [...m.steps], i: 0, npcs: {}, deadline: null, wasNight: !!G.state?.night };
     MISSIONS.forEach(x => unmk('m:' + x.id)); markersOn = false;
@@ -407,40 +407,23 @@ export function createMissions(G) {
       ['Keep roaming the campus', 'Apply for a PhD (also keep roaming)']), 4500);
   }
 
-  /* ---------- show-cause chase ---------- */
-  function endChase() { if (chaser) despawn(chaser.npc); chaser = null; }
+  /* ---------- trouble: the chase itself is in heat.js ---------- */
+  const trouble = () => G.heist?.heat;
+  function caught() { // security got you: the mission and any errand are over
+    stats.busted++; endEvent(); stop(); armed = {}; MISSIONS.forEach(m => armed[m.id] = false); setTimeout(save, 0);
+  }
   function busted(why) {
-    stats.busted++;
-    endChase(); endEvent(); stop();
+    trouble()?.clear(); caught();
     const h = place('anamudi');
     if (P()?.inside) G.enter?.(null);
     G.teleport?.(h.x, h.z, h.heading);
-    if (G.state) { G.state.warnings = 0; G.state.cgpa = Math.max(5, G.state.cgpa || 0); }
+    if (G.state) G.state.cgpa = Math.max(5, G.state.cgpa || 0);
     bump('money', -50);
     G.audio?.missionFail?.('shehnai');
     G.ui?.banner('wasted', "CGPA'D", why);
-    armed = {}; MISSIONS.forEach(m => armed[m.id] = false);
     save();
   }
-  function wanted(dt) {
-    const w = G.state?.warnings || 0;
-    if (w > prevWarn) warnT = 0;
-    prevWarn = w;
-    if (w > 0 && w < 5 && !chaser) { warnT += dt; if (warnT > 90) { warnT = 0; bump('warnings', -1); G.ui?.toast('One show-cause notice got lost in the office. Lucky.', 'good'); } }
-    if ((G.state?.cgpa ?? 1) <= 0) return busted('CGPA reached zero. Even the leech left you.');
-    if (w >= 5 && !chaser && !P().inside && !run?.s?.chase) {
-      const q = free(P().pos.x, P().pos.z, 14);
-      const npc = spawn('guard', q.x, q.z, 'chase');
-      if (npc) { chaser = { npc, t: 0, away: 0 }; speak('guard', 'Five notices! Stop there, ID card dikhao!'); }
-    }
-    if (chaser) {
-      chaser.t += dt;
-      const d = P().inside ? 999 : dist(P().pos, chaser.npc.pos);
-      chaser.away = d > 70 ? chaser.away + dt : 0;
-      if (chaser.t > 4 && d < 1.5) return busted('Security Bhaiya caught you. Back to the hostel.');
-      if (chaser.away > 10) { endChase(); if (G.state) G.state.warnings = 3; G.ui?.toast('You lost the guard. He lost interest and two notices.', 'good'); }
-    }
-  }
+  function wanted() { if ((G.state?.cgpa ?? 1) <= 0) busted('CGPA reached zero. Even the leech left you.'); }
 
   /* ---------- random events ---------- */
   function endEvent() {
@@ -533,10 +516,10 @@ export function createMissions(G) {
     if (!P().inside) for (const m of MISSIONS) {
       if (done.has(m.id)) continue;
       const d = dist(P().pos, ring(m));
-      if (d < 3.2 && !ev && !chaser) offer = m;
+      if (d < 3.2 && !ev && !trouble()?.hot) offer = m;
     }
     if (ev) ev.tick(dt);
-    else if (!chaser && !P().inside && autoT < 0 && (eventT -= dt) <= 0) { eventT = 260 + Math.random() * 160; randomEvent(); }
+    else if (!trouble()?.hot && !P().inside && autoT < 0 && (eventT -= dt) <= 0) { eventT = 260 + Math.random() * 160; randomEvent(); }
   }
   function targets() {
     let list = [];
@@ -547,7 +530,7 @@ export function createMissions(G) {
       else if (step?.type === 'collect') list = s.spots.filter(q => !q.taken).map(q => ({ x: q.x, z: q.z, color: '#7fe0ff', letter: '?' }));
       else if (s?.chase?.pos) list = [{ x: s.chase.pos.x, z: s.chase.pos.z, color: '#ff4a3a', letter: '!' }];
     } else list = MISSIONS.filter(m => !done.has(m.id)).map(m => { const p = ring(m); return { x: p.x, z: p.z, color: m.color, letter: m.letter }; });
-    if (chaser?.npc.pos) list.push({ x: chaser.npc.pos.x, z: chaser.npc.pos.z, color: '#ff4a3a', letter: '!' });
+    list.push(...(trouble()?.targets() || []));
     scene = list;
     const key = list.map(t => `${t.letter}${t.x | 0},${t.z | 0}`).join(';');
     if (key !== targetKey) { targetKey = key; G.ui?.setTargets?.(list); }
@@ -584,7 +567,7 @@ export function createMissions(G) {
     stop(); G.teleport?.(p.x, p.z, p.heading); start(id);
   });
   G.on?.('crash', e => { stats.crashes++; if ((e?.speed || 0) > 9) bump('caffeine', 5); });
-  G.on?.('hitnpc', () => { if (Date.now() - lastHit < 5000) return; lastHit = Date.now(); bump('warnings', 1); G.ui?.toast('You bumped a human. A show-cause notice is born.', 'bad'); });
+  G.on?.('hitnpc', () => { if (Date.now() - lastHit < 5000) return; lastHit = Date.now(); trouble()?.crime('crash', 1, { why: 'You bumped a human. A show-cause notice is born.' }); });
   G.on?.('interact', () => {
     const step = run?.steps[run.i];
     if (step?.type === 'enter' && !P().inside && dist(P().pos, place(step.place || run.m.at)) < 9) G.enter?.(step.id);
@@ -592,7 +575,7 @@ export function createMissions(G) {
   load();
 
   return {
-    update, start, save, load,
+    update, start, save, load, caught,
     get offer() { return run ? null : offer; },
     get current() { return run?.m || null; },
     get scene() { return run ? scene : null; },

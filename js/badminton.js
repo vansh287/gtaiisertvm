@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, clamp, lerp, rnd } from './sportkit.js';
-import { OPPS, MODES, UMPIRE, enterHall, standCrowd, fitter, makeArm, pose, stroke, WIND, AFTER } from './racketkit.js';
+import { OPPS, MODES, UMPIRE, enterHall, standCrowd, fitter, makeArm, pose, stroke, WIND, AFTER, createRally } from './racketkit.js';
+import { num, int } from './duel.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const HW = 3.05, SW = 2.59, HL = 6.7, SHORT = 1.98, VT = 6.8, G0 = 9.81, H = 1 / 240, REACH = .48, TOP = 2.62;
@@ -77,6 +78,7 @@ export const createBadminton = F => {
   const arms = new Map(), fit = fitter(), mine = V();
   const armOf = h => { let a = arms.get(h); if (!a) arms.set(h, a = makeArm(h)); return a; };
   const W = (x, y, z) => mine.set(R.ox + x, R.y + y, R.oz + z);
+  let net = null; // a friend on the far side (createRally in js/racketkit.js)
 
   /* ---------- things, built once ---------- */
   function makeRacket(col) {
@@ -131,19 +133,20 @@ export const createBadminton = F => {
   const side = p => p.i === 0 ? 1 : -1; // which half: you +z, them -z
   const other = p => S.pl[1 - p.i];
   function person(i, h, face) { return { i, h, arm: armOf(h), x: 0, z: 0, face, sw: null, v: 0, plan: null, dip: 0, step: 0 }; }
-  function start(mode) {
+  function start(mode, duel, resume) {
     if (!K) build();
     mode = OPPS[mode] ? mode : 'junior';
     K.open(); R = enterHall(G); court.position.set(R.ox, R.y, R.oz);
     crowd ??= standCrowd(K, R); crowd.show(true);
     K.on.swipe = d => { const u = d.dx / d.len, up = -d.dy / d.len; press(up > .35 ? 'clear' : up < -.35 ? 'down' : 'auto', Math.abs(u) > .25 ? clamp(u * 1.15, -1, 1) : null); }; K.on.up = d => { if (!d.swiped) press('auto'); };
-    const O = OPPS[mode], them = K.man(O.role, O.seed); them.group.userData.near = false;
-    S = { mode, O, L: LEVEL[mode], now: 0, pl: [person(0, K.me, Math.PI), person(1, them, 0)], score: [0, 0], server: 0, phase: 'pre', t: 0, rally: 0, path: null, flight: false, netted: false, last: -1, serveShot: false, armed: null, acc: 0, rallies: [], hits: 0 };
-    ball.on(true); ball.trail = false; positions(true); hud(); K.stick(true);
+    net = duel ? createRally(K, duel) : null; const O = net ? net.opp : OPPS[mode], them = net ? net.man() : K.man(O.role, O.seed); them.group.userData.near = false;
+    S = { mode, O, L: net ? LEVEL.sec : LEVEL[mode], now: 0, pl: [person(0, K.me, Math.PI), person(1, them, 0)], score: [0, 0], server: 0, phase: 'pre', t: 0, rally: 0, path: null, flight: false, netted: false, last: -1, serveShot: false, armed: null, acc: 0, rallies: [], hits: 0 };
+    ball.on(true); ball.trail = false; net?.open(S, resume); positions(true); hud(); K.stick(true);
+    if (net) return;
     G.ui.subtitle(O.name, mode === 'prof' ? 'Aaram se khelenge. Galti nahi karunga. \u2014 We play slowly. I do not miss.' : mode === 'sec' ? 'Jaldi, court 5 baje tak hi hai. \u2014 Hurry, the court is only till 5.' : 'Sir, halka khelna, pehla semester hai. \u2014 Go easy, it is my first semester.', 4);
   }
   function stop() {
-    rackets[0].removeFromParent(); for (const a of arms.values()) a.release(); K.close(); crowd?.show(false); S = null;
+    rackets[0].removeFromParent(); for (const a of arms.values()) a.release(); K.close(); crowd?.show(false); S = net = null;
   }
   // where both stand for the next serve
   function positions(jump) {
@@ -154,7 +157,7 @@ export const createBadminton = F => {
   function hud() {
     const n = S.O.name.replace(/^(Prof\. |First-year )/, '').replace('Relative Grading', 'Prof.');
     K.score(`${S.score[0]} \u2013 ${S.score[1]}`, `You vs ${n}${G.isTouch && innerWidth < innerHeight ? '' : ' \u00b7 to 11'}`);
-    K.balls([`Rally ${S.hits}`, `Best ${K.best.get('rally')}`]);
+    K.balls([`Rally ${S.hits}`, net ? 'To 11' : `Best ${K.best.get('rally')}`]);
   }
 
   /* ---------- your buttons ---------- */
@@ -179,19 +182,19 @@ export const createBadminton = F => {
   function plan(me) {
     if (!S.armed || !S.path) return;
     const a = S.armed, it = intercept(me, 5.2, .8, S.now + .07, a.shot === 'drop' ? 2.0 : a.shot === 'smash' || a.shot === 'down' ? TOP : 2.3);
-    if (!it) { me.sw = { t: -.14, kind: 'over', c: V(me.x + .3, 2, me.z - .3), air: true }; S.armed = null; return; }
+    if (!it) { me.sw = { t: -.14, kind: 'over', c: V(me.x + .3, 2, me.z - .3), air: true }; S.armed = null; net?.swing(me.sw); return; }
     if (it.t - S.now > 1.1) return; // pressed early: wait for it
     // the best moment is while the shuttle is still high: too long before it, or once it has dropped, costs power and aim
     const lead = it.t - a.at, best = S.best ?? it.t, late = Math.max(0, it.t - best - .1), early = Math.max(0, lead - .42); a.q = clamp(1 - early * .45 - late * .9, .62, 1); a.fine = !early && late < .05; if (S.phase === 'rally') K.timing(late > .02 ? .05 + late : early ? -.045 - early * .3 : 0, .05, .3);
     me.plan = it; S.armed = null;
     me.plan.shot = a.shot; me.plan.aim = a.aim; me.plan.q = a.q; me.plan.fine = a.fine;
-    me.sw = { t: Math.max(-WIND, S.now - it.t), kind: it.kind, c: it.c, T: it.t, hop: clamp(it.c.y - 2.25, 0, TOP - 2.25) };
+    me.sw = { t: Math.max(-WIND, S.now - it.t), kind: it.kind, c: it.c, T: it.t, hop: clamp(it.c.y - 2.25, 0, TOP - 2.25) }; net?.swing(me.sw, it.t - S.launched);
   }
 
   /* ---------- serving and hitting ---------- */
   function serve(p, shot, aim) {
     if (p.sw) return;
-    p.sw = { t: -.34, kind: 'serve', serve: true, shot: shot === 'drop' || shot === 'down' ? 'serveLow' : 'serveHigh', aim, c: null }; S.phase = 'swing';
+    p.sw = { t: -.34, kind: 'serve', serve: true, shot: shot === 'drop' || shot === 'down' ? 'serveLow' : 'serveHigh', aim, c: null }; S.phase = 'swing'; if (!p.i) net?.swing(p.sw);
   }
   function choose(p, c) {
     const depth = Math.abs(c.z), opp = other(p), od = Math.abs(opp.z);
@@ -220,13 +223,20 @@ export const createBadminton = F => {
     else if (err === 'long') ds = kind === 'drop' ? 1.9 : 1.45;
     else if (err === 'wide') dy += (tx >= 0 ? 1 : -1) * (p.sw.serve ? .3 : .32);
     const v = launch(sol, ds, dy, de);
-    S.v = v; S.from = from; S.path = path(from, v, S.now); S.flight = true; S.netted = false; S.last = p.i; S.serveShot = p.sw.serve; S.acc = 0; S.hits++; S.phase = 'rally'; S.kind = kind; S.kinds = (S.kinds || {}); S.kinds[kind] = (S.kinds[kind] || 0) + 1; S.best = null;
+    net?.stroke({ p: from, v }, { kind, serve: !!p.sw.serve }); S.launched = S.now; S.v = v; S.from = from; S.path = path(from, v, S.now); S.flight = true; S.netted = false; S.last = p.i; S.serveShot = p.sw.serve; S.acc = 0; S.hits++; S.phase = 'rally'; S.kind = kind; S.kinds = (S.kinds || {}); S.kinds[kind] = (S.kinds[kind] || 0) + 1; S.best = null;
     K.sound.pock(kind === 'smash' ? 1.9 : kind === 'drop' ? .55 : 1.1); K.tip(''); hud();
     if (kind === 'smash') { K.sound.bat(.5); if (!p.i) K.big(fine ? 'PERFECT SMASH!' : 'SMASH!', false, .6); crowd.cheer(.5); }
     if (!p.i) { K.hit(kind === 'smash' ? 1 : kind === 'drop' ? .15 : .35, ball.p); ball.hot = kind === 'smash' ? 1 : 0; } else if (kind === 'smash') K.hit(.4);
     // the other side now thinks about it
     opp.plan = null; opp.sw = opp.sw?.t < AFTER && opp.sw.t > 0 ? opp.sw : null; S.armed = null;
-    if (opp.i === 1) think(opp, kind);
+    if (opp.i === 1 && !net) think(opp, kind);
+  }
+  // the other phone hit it: the same shuttle leaves their racket here
+  function arrive(m) {
+    const from = V(-num(m.p[0], -5, 5, 0), num(m.p[1], 0, 3.2, 1), -num(m.p[2], -8, 8, -2)), v = V(-num(m.v[0], -45, 45, 0), num(m.v[1], -45, 45, 5), -num(m.v[2], -45, 45, 10)), kind = ['clear', 'drop', 'smash', 'serveHigh', 'serveLow'].includes(m.kind) ? m.kind : 'clear', opp = S.pl[1];
+    S.launched = S.now; S.v = v; S.from = from; S.path = path(from, v, S.now); S.flight = true; S.netted = false; S.last = 1; S.serveShot = !!m.serve; S.acc = 0; S.hits = int(m.h, 1, 999, S.hits + 1); S.phase = 'rally'; S.kind = kind; S.best = null; S.armed = null; S.pl[0].plan = null;
+    if (!opp.sw || opp.sw.t < -.06) opp.sw = { t: 0, kind: m.serve ? 'serve' : kindOf(from.y, 0), c: from.clone(), serve: !!m.serve };
+    ball.p.copy(W(from.x, from.y, from.z)); K.sound.pock(kind === 'smash' ? 1.9 : kind === 'drop' ? .55 : 1.1); if (kind === 'smash') { K.sound.bat(.5); K.hit(.4); } hud();
   }
   function think(p, kind) {
     const L = S.L, end = S.path[S.path.length - 1], s = side(p);
@@ -271,6 +281,7 @@ export const createBadminton = F => {
 
   /* ---------- the umpire ---------- */
   function land(x, z) {
+    if (net && S.last === 0) return; // their phone is the umpire for my shot
     const hitter = S.last, hs = hitter === 0 ? 1 : -1;
     let winner, call;
     if (z * hs > 0) { winner = 1 - hitter; call = S.netted ? 'NET!' : 'Did not cross'; }
@@ -282,19 +293,21 @@ export const createBadminton = F => {
     }
     point(winner, call);
   }
-  function point(winner, call) {
+  function point(winner, call, told) {
+    if (net && !told) net.point(winner, call);
     S.flight = false; S.phase = 'point'; S.t = 1.8; S.score[winner]++; S.server = winner; S.best = null; if (winner === 0 && call === 'IN!' && S.kind === 'smash') K.slow(.45, 500); S.armed = null;
     const rally = S.hits; S.rallies.push(rally); for (const p of S.pl) p.plan = null; K.best.set(rally, 'rally');
     const mineP = winner === 0; K.big(call === 'IN!' ? (mineP ? 'YOUR POINT!' : `${S.O.name.split(' ')[0] === 'Prof.' ? 'PROF\u2019S' : 'THEIR'} POINT`) : call, !mineP, 1.3);
     hud(); S.hits = 0;
     if (/NET|Did not/.test(call)) K.voice('guard', 'Umpire', 'net', UMPIRE.net); else if (call !== 'IN!') K.voice('guard', 'Umpire', 'out', UMPIRE.out);
-    else if (Math.random() < .6 || rally > 7) K.voice(S.O.role === 'senior' ? 'senior' : S.O.role, S.O.name, S.mode + mineP, mineP ? S.O.lines.lose : S.O.lines.win);
+    else if (!net && (Math.random() < .6 || rally > 7)) K.voice(S.O.role === 'senior' ? 'senior' : S.O.role, S.O.name, S.mode + mineP, mineP ? S.O.lines.lose : S.O.lines.win);
     if (rally >= 6 || mineP) { crowd.cheer(rally >= 6 ? 2 : 1); if (rally >= 6) K.sound.cheer(); else K.sound.clap(); }
     K.sound.good(mineP ? 3 : 0);
   }
   function over() {
     const [a, b] = S.score, won = a > b, money = won ? S.O.money : 0, long = Math.max(0, ...S.rallies);
     S.phase = 'over'; K.stick(false); if (won) { K.sound.cheer(); crowd.cheer(4); } K.voice('guard', 'Umpire', 'match', UMPIRE.match);
+    if (net) return K.finish(won ? 'YOU WIN' : 'YOU LOSE', `${a} \u2013 ${b} against ${S.O.name}.\nLongest rally: ${long} shots.`, won ? 100 : 20, net.D.buttons());
     K.finish(won ? 'YOU WIN' : 'YOU LOSE', `${a} \u2013 ${b} against ${S.O.name}.\nLongest rally: ${long} shots.\n\n${won ? (S.mode === 'prof' ? 'He has asked for a re-evaluation of the shuttle.' : 'The sports committee may consider you. After the paperwork.') : (b - a > 6 ? 'The shuttle filed a complaint: you never visited.' : 'So close. Blame the fan. There is no fan.')}`, money);
   }
 
@@ -333,24 +346,25 @@ export const createBadminton = F => {
     if (!S) return; dt = Math.min(dt, .05); K.tick(dt); crowd.update(dt);
     const me = S.pl[0], opp = S.pl[1];
     if (S.phase === 'over') { for (const p of S.pl) { p.mx = p.mz = 0; p.sw = null; animate(p, dt); } K.syncMe(); return; }
-    S.now += dt;
+    const real = dt; if (net) dt = net.pace(dt, opp.meetAt, !!S.sim && S.sim.p.y < .4 && S.sim.p.z < 0 && S.v?.y < 0); S.now += dt;
+    if (net) { net.take({ ball: arrive, point: (w, c) => point(w, c, true) }); net.follow(opp, real); net.pos({ x: me.x, z: me.z }); }
     if (S.phase === 'pre' || S.phase === 'serve') {
-      for (const p of S.pl) move(p, p.home[0], p.home[1], 3, dt);
-      if (S.phase === 'pre' && (S.t -= dt) <= 0 && S.pl.every(p => Math.hypot(p.x - p.home[0], p.z - p.home[1]) < .1)) { S.phase = 'serve'; S.t = 1.1; K.tip(S.server === 0 ? (G.isTouch ? 'Your serve: swipe up for a long one, down for a short one.' : 'Your serve: Space or K high, J short. A / D aims.') : `${S.O.name} to serve.`); }
-      else if (S.phase === 'serve' && S.server === 1 && (S.t -= dt) <= 0) serve(opp, Math.random() < (S.mode === 'prof' ? .5 : .25) ? 'drop' : 'clear', null);
+      for (const p of S.pl) if (!(net && p.i)) move(p, p.home[0], p.home[1], 3, real);
+      if (S.phase === 'pre' && (S.t -= dt) <= 0 && S.pl.every(p => (net && p.i) || Math.hypot(p.x - p.home[0], p.z - p.home[1]) < .1)) { S.phase = 'serve'; S.t = 1.1; K.tip(S.server === 0 ? (G.isTouch ? 'Your serve: swipe up for a long one, down for a short one.' : 'Your serve: Space or K high, J short. A / D aims.') : `${S.O.name} to serve.`); }
+      else if (!net && S.phase === 'serve' && S.server === 1 && (S.t -= dt) <= 0) serve(opp, Math.random() < (S.mode === 'prof' ? .5 : .25) ? 'drop' : 'clear', null);
     } else if (S.phase === 'point') {
-      me.mx = me.mz = opp.mx = opp.mz = 0;
+      me.mx = me.mz = 0; if (!net) opp.mx = opp.mz = 0;
       if ((S.t -= dt) <= 0) { const [a, b] = S.score; if ((Math.max(a, b) >= 11 && Math.abs(a - b) >= 2) || Math.max(a, b) >= 15) over(); else { S.phase = 'pre'; S.t = .4; S.path = null; positions(false); if (a >= 10 || b >= 10) K.big(`${a >= b ? 'GAME' : 'MATCH'} POINT`, a < b, 1); } }
     }
     if (S.phase === 'over') return;
-    if (S.phase === 'rally' || S.phase === 'swing') rallyMove(dt);
+    if (S.phase === 'rally' || S.phase === 'swing') rallyMove(real);
     // swings
     for (const p of S.pl) {
       if (p.i && !p.sw && p.plan && S.phase === 'rally' && S.now >= p.plan.t - WIND) p.sw = { t: S.now - p.plan.t, kind: p.plan.kind, c: p.plan.c, T: p.plan.t };
       const sw = p.sw; let hit = false;
       if (sw) { if (sw.t < 0) { sw.t = sw.T ? S.now - sw.T : sw.t + dt; if (sw.t >= 0) { sw.t = 0; hit = true; } } else sw.t += dt; }
       animate(p, dt);
-      if (hit) contact(p);
+      if (hit && !(net && p.i)) contact(p);
       if (p.sw === sw && sw && sw.t > AFTER) p.sw = null;
     }
     // shuttle
@@ -387,6 +401,7 @@ export const createBadminton = F => {
     else if (S.phase === 'swing' && S.server === 0) { me.mx = me.mz = 0; }
     else move(me, tx, tz, sp2, dt);
     // them
+    if (net) return;
     if (opp.plan && S.now >= opp.react) move(opp, opp.plan.x, opp.plan.z, L.speed * (opp.plan.dig ? 1.9 : opp.plan.d > 1 ? 1.15 : 1) * clamp(1 - (S.hits - 14) * .022, .55, 1), dt);
     else if (S.phase === 'rally' && S.last === 1) move(opp, 0, -3.3, L.speed * .6, dt);
     else opp.mx = opp.mz = 0;
@@ -404,6 +419,11 @@ export const createBadminton = F => {
     }
     for (const b of K.buttons) b.classList.toggle('go', go && (b.dataset.shot !== 'smash' || smash));
   }
+  function snapshot() { return net && S && S.phase !== 'over' ? net.scores(S.score, S.server) : null; }
+  function toComputer() {
+    if (!net || !S) return; net.close(); net = null; S.mode = 'sec'; S.L = LEVEL.sec; S.O = { ...OPPS.sec, name: 'the computer' }; const opp = S.pl[1]; opp.meetAt = null; positions(S.phase === 'pre' || S.phase === 'serve');
+    if (S.phase === 'rally' && S.last === 0 && S.flight) think(opp, S.kind); if (S.phase === 'serve') S.t = 1; hud();
+  }
   function eye(cam) {
     if (!S) return;
     const pts = [];
@@ -416,7 +436,7 @@ export const createBadminton = F => {
     id: 'badminton', name: 'Badminton', sport: true, how: 'Singles to 11. Get to the ring, then swipe (or K / J / L) as the shuttle arrives.', color: 0x2fbf71, room: 'stadium', seated: true, modes: MODES,
     at: () => { const p = G.places.stadium; return { x: p.x - 6, z: p.z + 4 }; },
     icon: () => [[new THREE.ConeGeometry(.34, .6, 14, 1, true).translate(0, 1.75, 0), '#f4f4ee'], [new THREE.SphereGeometry(.17, 14, 10).translate(0, 1.42, 0), '#2fbf71'], [new THREE.CylinderGeometry(.05, .05, 1.1, 8).translate(0, .65, 0), '#2fbf71']],
-    start, stop, update, eye,
+    start, stop, update, eye, online: [['badminton', 'Badminton', 'First to 11, win by two (15 at most). Each of you plays your own shots.']], snapshot, toComputer,
     key: c => { if (c === 'KeyK') press('clear'); else if (c === 'KeyJ') press('drop'); else if (c === 'KeyL') press('smash'); else if (c === 'Space') press('auto'); },
     get state() { return S; }, press,
   };

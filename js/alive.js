@@ -43,7 +43,7 @@ export function createAlive(G) {
     const gap = Math.hypot(a.x - b.x, a.z - b.z) || 1, nx = b.x + (a.x - b.x) / gap * .92, nz = b.z + (a.z - b.z) / gap * .92; if (!G.physics.blocked(nx, nz, .25)) { P.pos.x = a.x = nx; P.pos.z = a.z = nz; }
     const at = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2 + 1.55, (a.z + b.z) / 2);
     P.heading = me.group.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); h.group.rotation.y = P.heading + Math.PI; me.reach(at, 1); h.reach(at, 1); h.emote('surprise', 1.2);
-    setTimeout(() => { G.audio.clap?.(at); G.audio.chime?.(streak++); G.ui.toast(pickOne(JOKES), 'good'); }, 480);
+    setTimeout(() => { G.audio.clap?.(at); G.audio.chime?.(streak++); G.ui.toast(pickOne(JOKES), 'good'); G.emit('helped', { human: h }); }, 480);
   }
   chip.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); }); chip.onclick = five;
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !G.ui.busy && !/INPUT/.test(e.target.tagName)) five(); });
