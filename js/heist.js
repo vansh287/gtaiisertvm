@@ -234,11 +234,13 @@ export function createHeist(G, { ROOM }) {
     const up = e => { if (['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code)) g.turn = 0; }; addEventListener('keyup', up); g.off = () => removeEventListener('keyup', up);
     g.tick = dt => {
       left -= dt; if (g.turn && (turnAcc -= dt) <= 0) { turnAcc = .075; nudge(g.turn); }
-      dial.textContent = String(val).padStart(2, '0'); dial.classList.toggle('hit', val === code[k]); step.textContent = `Number ${k + 1} of 3: dial ${code[k]}, then Click`; timeBar(left / 25);
+      dial.textContent = String(val).padStart(2, '0'); dial.classList.toggle('hit', val === code[k]); step.textContent = `Number ${k + 1} of 3: dial ${code[k]}, then Click` + (job.loud ? '' : camSees() ? ' · CAMERA ON YOU' : ' · camera looking away'); timeBar(left / 25);
       if (left <= 0) { closeGame(); alarm('The vault has a timer. It told everyone.'); }
     };
   }
-  function openVault() { job.phase = 'open'; job.t = 0; meme('dhol'); G.audio.missionPass?.(); say('vansh', 'You', 'Paisa hi paisa hoga! (Money, money everywhere!)', 3.5); G.ui.toast('The vault swings open. Nobody has seen inside since 2019.', 'good'); }
+  // the quiet way: the door must swing while the sweeping cameras look elsewhere
+  const camSees = () => bank.cams.some(c => { const dx = P.pos.x - bank.room.ox - c.position.x, dz = P.pos.z - bank.room.oz - c.position.z; return (dx * Math.sin(c.rotation.y) + dz * Math.cos(c.rotation.y)) / (Math.hypot(dx, dz) || 1) > .9; });
+  function openVault() { if (!job.loud && camSees()) { job.seenCam = true; meme('dun'); G.ui.toast('A camera saw the door open. It will be watched later.', 'bad'); } job.phase = 'open'; job.t = 0; meme('dhol'); G.audio.missionPass?.(); say('vansh', 'You', 'Paisa hi paisa hoga! (Money, money everywhere!)', 3.5); G.ui.toast('The vault swings open. Nobody has seen inside since 2019.', 'good'); }
   function bankTick(dt) {
     job.t += dt; job.lunchT -= dt;
     if (job.lunchT < 0) { job.lunch = !job.lunch; job.lunchT = job.lunch ? 30 : 45; if (job.lunch && job.phase === 'idle') { meme('ding'); G.ui.toast('LUNCH BREAK board is up. The staff are looking only at their tiffin.'); } }
@@ -246,8 +248,6 @@ export function createHeist(G, { ROOM }) {
     for (const q of crowds.bank) if (q.role === 'teller' || q.role === 'manager') q.eat = lunch;
     for (const c of bank.cams) c.rotation.y = c.userData.a + Math.sin(t * .6 + c.position.x) * .6;
     bank.wheel.rotation.z += job.phase === 'open' && job.t < 1 ? dt * 7 : 0;
-    // the quiet way: time the sweeping cameras
-    if (!job.loud && !job.seenCam && job.phase !== 'idle') for (const c of bank.cams) { const dx = P.pos.x - bank.room.ox - c.position.x, dz = P.pos.z - bank.room.oz - c.position.z; if ((dx * Math.sin(c.rotation.y) + dz * Math.cos(c.rotation.y)) / (Math.hypot(dx, dz) || 1) > .9) { job.seenCam = true; meme('dun'); G.ui.toast('A camera got a good look at you. It will be watched later.', 'bad'); break; } }
     // after the bell there is not much time
     if (job.alarmed && (job.since += dt) > 45) { closeGame(); return heat.caught('Security walked in while you were still counting.'); }
     const want = job.phase === 'open' || job.phase === 'escape' ? -1.9 : 0; bank.vault.rotation.y += (want - bank.vault.rotation.y) * (1 - Math.exp(-(job.t > 1 ? 2.5 : 0) * dt));
