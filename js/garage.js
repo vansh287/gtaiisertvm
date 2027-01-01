@@ -4,9 +4,13 @@ import * as THREE from 'three';
 import { canvas, tex, rng } from './tex.js';
 
 await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=81897e15'; s.onload = s.onerror = done; document.head.appendChild(s); });
-const PACK = window.MM_CARS, HEAD = PACK?.h || {};
-const BIN = PACK ? await new Response(new Blob([Uint8Array.from(atob(PACK.b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null;
-if (PACK) PACK.b = '';
+// if the shapes cannot be fetched or unpacked (a very old browser), vehicles.js draws its own simple ones instead
+let HEAD = {}, BIN = null;
+try {
+  const P = window.MM_CARS;
+  BIN = await new Response(new Blob([Uint8Array.from(atob(P.b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  HEAD = P.h; P.b = '';
+} catch (e) { console.warn('vehicle shapes not loaded', e); }
 
 const COLOR = { auto: '#f2b40c', hatch: '#b8241f', saloon: '#f1eee4', jeep: '#3f5c3a', bike: '#8d1420', cycle: '#175a3a', bus: '#b3221c' };
 
