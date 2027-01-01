@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { vehicleModel, animateVehicle } from './vehicles.js';
 import { fuse } from './lean.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, rng } from './tex.js';
 
 // campus traffic: keeps left on the road centre lines, brakes, honks, goes round, never overlaps
@@ -8,12 +9,21 @@ const ROADS = ['service', 'unclassified', 'residential', 'tertiary'];
 const DIM = { hatch: { L: 3.5, W: 1.7, v: 9, seat: [-.34, .6, -.28], lamp: [[.48, .67, 1.78], [.57, .86, -1.82]] }, auto: { L: 2.4, W: 1.3, v: 7, seat: [0, .62, .3], lamp: [[.27, .72, 1.05], [.52, .74, -1.22]] }, jeep: { L: 3.9, W: 1.8, v: 8.5, seat: [-.36, .84, -.14], lamp: [[.48, .83, 1.8], [.6, .86, -1.83]] }, bus: { L: 9.4, W: 2.4, v: 6, seat: [-.66, 1.3, 3.5], lamp: [[.85, .95, 4.76], [.9, 1, -4.75]] } };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), STEP = 1.5, N = 24;
 
-function driver(body, [x, y, z]) {
-  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), shirt = mat('#b9a57a'), skin = mat('#8a5a3c'), dark = mat('#23252c');
-  const add = (g, m, a, b, c, rx = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x + a, y + b, z + c); o.rotation.x = rx; body.add(o); };
+// the far-away driver: a few plain shapes, origin at the seat
+export function dummyDriver(shirtColor = '#b9a57a') {
+  const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), shirt = mat(shirtColor), skin = mat('#8a5a3c'), dark = mat('#23252c');
+  const add = (geo, m, a, b, c, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(a, b, c); o.rotation.x = rx; g.add(o); };
   add(new THREE.CapsuleGeometry(.15, .26, 3, 8), shirt, 0, .3, -.02, .08); add(new THREE.SphereGeometry(.115, 10, 8), skin, 0, .7, .02); add(new THREE.SphereGeometry(.12, 10, 5, 0, 6.3, 0, 1.3), dark, 0, .72, .01, -.25);
   for (const s of [-1, 1]) { add(new THREE.CapsuleGeometry(.045, .36, 2, 6), shirt, s * .17, .33, .17, -1.1); add(new THREE.CapsuleGeometry(.065, .28, 2, 6), dark, s * .09, .05, .18, Math.PI / 2); }
+  return g;
 }
+// all traffic drivers in one draw
+function driverGeometry() {
+  const d = dummyDriver(), parts = d.children.map(o => { o.updateMatrix(); const g = o.geometry.clone().applyMatrix4(o.matrix).toNonIndexed(), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) o.material.color.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g; });
+  return mergeGeometries(parts);
+}
+const SHOUT = ['Andha hai kya? (Are you blind?)', 'Mera paint! (My paint!)', 'Licence kisne diya? (Who gave you a licence?)', 'Brake naam ki cheez hoti hai! (There is a thing called a brake!)', 'Yeh gaadi EMI pe hai! (This vehicle is on EMI!)'];
+const MOODS = ['coward', 'hero', 'strict', 'chill', 'filmer', 'snitch', 'joker'];
 
 export function createTraffic(G) {
   const T = G.terrain, R = rng(7707), group = new THREE.Group(); G.scene.add(group);
@@ -35,12 +45,18 @@ export function createTraffic(G) {
   const kinds = G.lite ? ['auto', 'jeep', 'bus', 'hatch'] : ['auto', 'bus', 'jeep', 'auto', 'jeep', 'hatch', 'hatch'];
   const list = kinds.map((kind, i) => {
     const D = DIM[kind], m = vehicleModel(kind, kind === 'jeep' ? (i > 2 ? '#3a5578' : '#8a6a2a') : undefined), body = m.userData.body;
-    driver(body, D.seat);
     if (kind === 'hatch') { } else if (G.lite || kind === 'bus') { fuse([m]); m.userData.wheels.length = m.userData.steer.length = 0; } else fuse([body]);
     group.add(m);
     const r = D.W / 2, n = Math.max(2, Math.ceil((D.L - D.W) / (r * 1.4)) + 1), at = Array.from({ length: n }, (_, j) => -(D.L / 2 - r) + (D.L - D.W) * j / (n - 1));
-    return { kind, m, D, r, at, x: 0, z: 0, y: 0, h: 0, ex: 0, ez: 0, eh: 0, pitch: 0, roll: 0, l: lines[0], s: 0, dir: 1, o: 0, to: 0, hold: 0, speed: 0, wait: 0, honked: false, turn: null, bumpT: 0, seen: 0, off: true, path: new Float32Array(N * 2) };
+    return { kind, m, D, r, at, color: kind === 'jeep' ? (i > 2 ? '#3a5578' : '#8a6a2a') : undefined, trait: MOODS[(i * 3 + 1) % MOODS.length], noDriver: false, real: false, held: false, stun: 0, honkT: 0, x: 0, z: 0, y: 0, h: 0, ex: 0, ez: 0, eh: 0, pitch: 0, roll: 0, l: lines[0], s: 0, dir: 1, o: 0, to: 0, hold: 0, speed: 0, wait: 0, honked: false, turn: null, bumpT: 0, seen: 0, off: true, path: new Float32Array(N * 2) };
   });
+
+  const drivers = new THREE.InstancedMesh(driverGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), list.length), M4 = new THREE.Matrix4(), S4 = new THREE.Matrix4(); drivers.frustumCulled = false; group.add(drivers);
+  const race = () => G.trials?.active || G.fun?.active; // races and the bus game: traffic makes way instead of stopping for an argument
+  function seatDriver(a, i) {
+    if (a.off || a.noDriver || a.real || !a.m.visible) M4.makeScale(0, 0, 0); else { a.m.updateMatrix(); M4.multiplyMatrices(a.m.matrix, S4.makeTranslation(a.D.seat[0], a.D.seat[1], a.D.seat[2])); }
+    drivers.setMatrixAt(i, M4);
+  }
 
   // lamps: one additive draw for all of them, only after dark
   const lamps = (() => {
@@ -64,6 +80,7 @@ export function createTraffic(G) {
     if (!ride && !p.inside) blob(p.pos.x, p.pos.z, p.human?.down ? .9 : .4, 'player');
     for (const n of G.people?.list || []) if (n.human.group.visible || n.human.down) blob(n.pos.x, n.pos.z, .4, 'person');
     for (const q of G.missions?.scene || []) blob(q.x, q.z, 12, 'mission');
+    for (const u of G.heist?.heat.pursuit || []) blob(u.x, u.z, u.r, 'still');
   }
 
   // lay the path ahead at side offset `to` and report the first thing on it
@@ -106,7 +123,7 @@ export function createTraffic(G) {
       if (first ? d < 25 || d > (tries < 60 ? 160 : 400) : d < 90 || d > (tries < 60 ? 220 : 500) || visible(C.x, C.z)) continue;
       a.l = l; a.s = s; a.dir = dir; a.o = a.to = lane(a); a.off = false; place(a, l, s, dir, a.o);
       if (overlap(a, a.x, a.z, a.h) > 0 || G.physics.blocked(a.x, a.z, a.r) || list.some(b => b !== a && !b.off && Math.hypot(a.x - b.x, a.z - b.z) < 14) || (G.missions?.scene || []).some(q => Math.hypot(a.x - q.x, a.z - q.z) < 25)) { a.off = true; continue; }
-      a.speed = a.D.v * .6; a.wait = a.hold = a.ex = a.ez = a.eh = 0; a.turn = null; a.honked = false; a.pitch = a.roll = 0; settle(a, 1); return true;
+      a.speed = a.D.v * .6; a.wait = a.hold = a.ex = a.ez = a.eh = a.stun = 0; a.turn = null; a.honked = a.noDriver = a.held = false; a.pitch = a.roll = 0; a.trait = MOODS[R() * MOODS.length | 0]; settle(a, 1); return true;
     }
     a.off = true; return false;
   }
@@ -120,6 +137,8 @@ export function createTraffic(G) {
 
   function drive(a, dt) {
     const L = a.D.L, px = a.x, pz = a.z;
+    // stopped by the player, by a crash, or with nobody at the wheel
+    if (a.held || a.noDriver || a.stun > 0) { a.stun -= dt; a.speed = 0; if (a.stun > 0 && (a.honkT -= dt) < 0 && !a.held && !a.noDriver) { a.honkT = 2.4; honk(a); } return 0; }
     if (a.turn) {
       const u = a.turn, r = Math.max(1.2, Math.abs(u.o)), t = Math.min(Math.PI, u.t + dt * 2 / r), fx = Math.sin(u.h), fz = Math.cos(u.h), side = u.o * Math.cos(t), fwd = r * Math.sin(t) * .8;
       const x = u.x + fz * side + fx * fwd, z = u.z - fx * side + fz * fwd, h = u.h - t, was = overlap(a, a.x, a.z, a.h);
@@ -138,9 +157,9 @@ export function createTraffic(G) {
     if (a.speed < .4) {
       if (want < .4) a.speed = 0; a.wait += dt;
       const living = b && (b.type === 'player' || b.type === 'person'), still = wall || b?.type === 'still';
-      if (living && a.wait > 1.5 && !a.honked) honk(a);
-      if ((still && a.wait > .3) || (living && a.wait > 3)) { const to = around(a, look + 6); if (to !== null) { a.to = to; a.hold = 2; } else if (a.wait > 4) uturn(a); }
-      if (a.wait > 7 && !a.turn) { if (!visible(a.x, a.z) && relocate(a)) return 0; if (a.wait > 9.5) relocate(a); else if (b?.type === 'car' && a.wait > 8) uturn(a); }
+      if (living && a.wait > 1.5 && (!a.honked || (a.honkT -= dt) < 0)) { honk(a); a.honkT = 2.6; }
+      if ((still && a.wait > .3) || (living && a.wait > (race() ? 3 : 8))) { const to = around(a, look + 6); if (to !== null) { a.to = to; a.hold = 2; } else if (a.wait > 4) uturn(a); }
+      if (a.wait > (living && !race() ? 11 : 7) && !a.turn) { if (!visible(a.x, a.z) && relocate(a)) return 0; if (a.wait > 9.5) relocate(a); else if (b?.type === 'car' && a.wait > 8) uturn(a); }
     } else { a.wait = Math.max(0, a.wait - dt * 2); if (a.speed > 2) a.honked = false; }
     if ((a.hold -= dt) < 0 && a.to !== lane(a)) { const c = scan(a, lane(a), look); if (!c.b && !c.wall) a.to = lane(a); else a.hold = .6; }
     if (a.turn || a.off) return 0;
@@ -170,7 +189,7 @@ export function createTraffic(G) {
       for (const j of ride.kind === 'bus' ? [-3.5, -1.75, 0, 1.75, 3.5] : [0]) for (const k of a.at) { const dx = ride.x + Math.sin(ride.h) * j - a.x - fx * k, dz = ride.z + Math.cos(ride.h) * j - a.z - fz * k, d = Math.hypot(dx, dz), min = a.r + (DIM[ride.kind] ? DIM[ride.kind].W / 2 : .45); if (d >= min || d < .01) continue; // a car that runs into the standing or slower bus backs off by itself: only the bus driving into it counts as a crash
         if (ride.kind === 'bus' && !(((a.x + fx * k - ride.x) * Math.sin(ride.h) + (a.z + fz * k - ride.z) * Math.cos(ride.h)) * ride.speed > 0 && Math.abs(ride.speed) > 1)) { a.speed = 0; a.s -= a.dir * Math.min(.5, min - d + .05); place(a, a.l, a.s, a.dir, a.o); return; }
         const wx = ride.x, wz = ride.z; ride.x += dx / d * (min - d); ride.z += dz / d * (min - d); if (ride.kind === 'bus' && G.physics.blocked(ride.x, ride.z, 1.2)) { ride.x = wx; ride.z = wz; }
-        if (a.bumpT < 0) { a.bumpT = .8; const s = Math.abs(ride.speed) + a.speed; ride.speed *= .4; a.speed *= .3; if (s > 3) { G.audio.crash(); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .6); G.emit('crash', { speed: s }); } } else if (Math.abs(ride.speed) > 3) ride.speed *= .9; return; }
+        if (a.bumpT < 0) { a.bumpT = .8; const s = Math.abs(ride.speed) + a.speed; ride.speed *= .4; a.speed *= .3; if (s > 3) { G.audio.crash(); if (G.fight) G.fight.shake = Math.max(G.fight.shake, .6); G.emit('crash', { speed: s }); if (!a.noDriver && !race()) { a.stun = 3.5; a.honkT = .5; G.audio.meme?.('bruh'); G.ui.subtitle('Driver', SHOUT[R() * SHOUT.length | 0], 3.2); G.heist?.bumped(a, s); } } } else if (Math.abs(ride.speed) > 3) ride.speed *= .9; return; }
       return;
     }
     if (p.human.down) return; const dx = p.pos.x - a.x, dz = p.pos.z - a.z, al = dx * fx + dz * fz, side = dx * fz - dz * fx, hl = a.D.L / 2 + .3, hw = a.r + .3;
@@ -190,17 +209,21 @@ export function createTraffic(G) {
     if (first) { first = false; for (const a of list) { relocate(a, true); gather(); } }
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
-      if (a.off) { if ((a.seen -= dt) < 0) { a.seen = 1; relocate(a); gather(); } }
+      if (a.off) { if ((a.seen -= dt) < 0) { a.seen = 1; relocate(a); gather(); } if (a.off) seatDriver(a, i); }
       else {
         const d = drive(a, dt); touch(a, dt);
         const k = Math.exp(-3 * dt); a.ex *= k; a.ez *= k; a.eh *= k;
         const cd = Math.hypot(a.x - cam.position.x, a.z - cam.position.z); a.m.visible = cd < far;
         if (a.m.visible) { settle(a, 1 - Math.exp(-10 * dt)); animateVehicle(a.m, d, clamp((a.to - a.o) * .5, -1, 1)); }
-        if ((a.seen -= dt) < 0) { a.seen = 2; if (Math.hypot(a.x - p.x, a.z - p.z) > 280 && !visible(a.x, a.z)) relocate(a); }
+        seatDriver(a, i);
+        if ((a.seen -= dt) < 0) { a.seen = 2; if (!a.held && Math.hypot(a.x - p.x, a.z - p.z) > 280 && !visible(a.x, a.z)) relocate(a); }
       }
       if (night) for (let j = 0; j < 4; j++) { const q = a.D.lamp[j >> 1]; if (a.off || !a.m.visible) v3.set(0, -999, 0); else v3.set(j & 1 ? -q[0] : q[0], q[1], q[2]).applyQuaternion(a.m.quaternion).add(a.m.position); lp.setXYZ(i * 4 + j, v3.x, v3.y, v3.z); }
     }
+    drivers.instanceMatrix.needsUpdate = true;
     lamps.visible = night; if (night) lp.needsUpdate = true;
   }
-  return { update, list, lines, group, place(a) { place(a, a.l, a.s, a.dir, a.o); a.ex = a.ez = a.eh = 0; settle(a, 1); } };
+  // the player has taken this one: it comes back somewhere else later
+  const take = a => { a.off = true; a.m.visible = false; a.held = false; a.seen = 12; };
+  return { update, list, lines, group, take, place(a) { place(a, a.l, a.s, a.dir, a.o); a.ex = a.ez = a.eh = 0; settle(a, 1); } };
 }

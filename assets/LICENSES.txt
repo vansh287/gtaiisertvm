@@ -1,5 +1,8 @@
 People and motion clips (assets/src/*.json, *_head.jpg, *_body.jpg, *_mask.png, *_opacity.webp, clip_*.json, packed in assets/pack.js)
-are recoloured, repainted and reduced versions of the Microsoft Rocketbox Avatar Library.
+are recoloured, repainted and reduced versions of the Microsoft Rocketbox Avatar Library
+(github.com/microsoft/Microsoft-Rocketbox, Copyright (c) Microsoft Corporation, MIT).
+Added January 2027, from Assets/Avatars/Adults and Assets/Avatars/Professions: Male_Adult_04, Male_Adult_05, Male_Adult_13,
+Male_Adult_17, Female_Adult_03, Female_Adult_12, Business_Female_03, Chef_Female_01, Gardener_Male_01, Wood_Male_01.
 
 MIT License
 
