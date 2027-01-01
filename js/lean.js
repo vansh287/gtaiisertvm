@@ -18,7 +18,10 @@ export function fuse(keep) {
       const b = by.get(mat) || by.set(mat, { L: [], cast: false }).get(mat); b.L.push(g); b.cast ||= o.castShadow;
     }
     for (const o of gone) o.removeFromParent();
-    for (const [mat, b] of by) { const g = b.L.length > 1 ? mergeGeometries(b.L) : b.L[0], o = new THREE.Mesh(g, mat); o.castShadow = b.cast; o.receiveShadow = true; root.add(o); }
+    for (const [mat, b] of by) {
+      // parts can only be joined when they carry the same data: what one of them lacks (mostly uv on hand-made sheets) goes from all
+      for (const g of b.L) for (const k of Object.keys(g.attributes)) if (!b.L.every(q => q.attributes[k])) for (const q of b.L) q.deleteAttribute(k);
+      const g = b.L.length > 1 ? mergeGeometries(b.L) : b.L[0], o = new THREE.Mesh(g, mat); o.castShadow = b.cast; o.receiveShadow = true; root.add(o); }
   }
 }
 // hidden rooms and far people keep their old positions until they are shown again
