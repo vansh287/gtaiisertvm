@@ -67,7 +67,10 @@ export function createClub(F) {
     play(); if (announce) { txt(nowB, '\u266A Now playing: ' + cur.t); txt(nowS, `${cur.by} \u00b7 ${cur.lic}`); show(now, true); nowT = 6; set?.say('NOW PLAYING', cur.t, 4); }
   }
   const seek = t => { clock = t; if (au && au.readyState > 0) au.currentTime = Math.max(0, t); };
-  function tickClock(dt) {
+  // the song's own time is what counts, even when frames are slow: the step comes from the wall clock, not from the game's
+  let tickAt = 0;
+  function tickClock() {
+    const nowMs = performance.now(), dt = clamp((nowMs - tickAt) / 1000, 0, .25); tickAt = nowMs;
     au.muted = !!G.audio?.muted; const v = vol(); if (Math.abs(au.volume - v) > .02) au.volume = v;
     play();
     // still loading: a battle holds its count-in; otherwise, and when the browser will not play, the lights carry on
@@ -226,7 +229,7 @@ export function createClub(F) {
       const put = at => { let l = R() * 4 | 0; if (l === last && ++run > 1) l = (l + 1 + (R() * 3 | 0)) % 4; if (l !== last) run = 0; last = l; notes.push({ b: at, l, v: 0 }); };
       if ((lv === 1 || duel) && R() < .22 && b > b0) continue; put(b); if (lv === 2 && !duel && R() < .3) put(b + .5);
     }
-    const B = S.B = { r, per, b0, b1, notes, i: 0, ri: 0, score: 0, combo: 0, best: 0, rs: 0, n: [0, 0, 0], say: '', sayT: 0, done: 0, rMove: 'two', rT: 0, mT: 0, sent: 0, end: null, theirs: null, from: r.from * 240 / s.bpm, at: opt.at ?? null };
+    const B = S.B = { r, per, b0, b1, notes, i: 0, ri: 0, score: 0, combo: 0, best: 0, rs: 0, rc: 0, n: [0, 0, 0], say: '', sayT: 0, done: 0, rMove: 'two', rT: 0, mT: 0, sent: 0, end: null, theirs: null, from: r.from * 240 / s.bpm, at: opt.at ?? null };
     const look = duel ? LOOKS[duel.foe.look] || LOOKS[0] : [r.role, r.seed], h = K.man(look[0], look[1]); h.group.userData.near = false; h.group.traverse(o => { if (o.isMesh) o.castShadow = false; });
     S.rival = dancer(h, ...W(1.05, -3), 0); B.name = duel ? duel.foe.name : r.n; K.untag(); K.tag(h, B.name);
     Object.assign(S.me, { x: S.room.ox - 1.05, z: S.room.oz - 3, face: 0 });
@@ -248,7 +251,7 @@ export function createClub(F) {
     // against a friend both phones follow the shared clock: `at` is when the first bar of the battle begins
     if (D) { if (B.at === null) return void (on && seek(B.from - 4 * B.per)); const want = B.from - (B.at - D.now()); if (Math.abs(want - t) > .14 && !document.hidden && want > 0) seek(want); }
     while (B.i < B.notes.length && (B.notes[B.i].v || t - B.notes[B.i].b * B.per > .18)) { const n = B.notes[B.i++]; if (!n.v) judge(3, n); }
-    if (!D) while (B.ri < B.notes.length && t >= B.notes[B.ri].b * B.per) { const n = B.notes[B.ri++], x = Math.random(); if (x < B.r.p) { B.rs += 160; S.rival.move = LANE[n.l][0]; } else if (x < B.r.p + B.r.g) { B.rs += 95; S.rival.move = LANE[n.l][0]; } else S.rival.move = 'stumble'; }
+    if (!D) while (B.ri < B.notes.length && t >= B.notes[B.ri].b * B.per) { const n = B.notes[B.ri++], x = Math.random(); if (x < B.r.p + B.r.g) { B.rc++; B.rs += Math.round((x < B.r.p ? 100 : 60) * (1 + Math.min(B.rc, 30) / 30)); S.rival.move = LANE[n.l][0]; } else { B.rc = 0; S.rival.move = 'stumble'; } }
     if ((B.mT -= dt) <= 0 && !B.done) S.move = 'two';
     B.sayT -= dt; B.tapT -= dt; S.hype = clamp(B.combo / 14, 0, 1);
     K.score(`You ${B.score}`, `${B.name} ${B.rs}` + (B.combo > 1 ? ` \u00b7 combo ${B.combo}` : ''));
@@ -343,7 +346,7 @@ export function createClub(F) {
   function update(dt) {
     if (!S) return; const S0 = S; S.t += dt; S.frame++;
     work();
-    if (on) tickClock(dt); if (S !== S0) return;
+    if (on) tickClock(); if (S !== S0) return;
     const b = beat(), d = cur ? drops() : { to: 1e9, since: 1e9 }; S.intro -= dt;
     if (nowT > 0 && (nowT -= dt) <= 0) show(now, false);
     if (S.mode === 'free') freeStep(dt, d);
@@ -357,7 +360,7 @@ export function createClub(F) {
     people(dt, b, hype);
     set.frame(b, dt, { hype, toDrop: S.mode === 'dj' ? (S.J.drops[S.J.fired] ?? 1e9) - b : d.to, cam: G.camera });
     lamps();
-    S.drawn = b; S.heard = au && !au.paused ? au.currentTime : null;
+    S.drawn = b; S.heard = au && !au.paused && !au.seeking && au.readyState >= 3 ? au.currentTime : null;
     if (on && au.ended && S.mode !== 'battle') { S.set = ((S.set || 0) + 1) % SETS[S.style].length; if (S.mode === 'dj') seek(0), play(); else load(SETS[S.style][S.set]); }
     camera();
     K.tick(dt);
@@ -435,7 +438,7 @@ export function createClub(F) {
     open: m => G.fun.start('club', m),
     // for testing: where the song is and what was last drawn
     get debug() { return S && { mode: S.mode, style: S.style, song: cur?.k, bpm: cur?.bpm, drawn: S.drawn, heard: S.heard, clock, paused: au?.paused, vol: au?.volume, src: au?.src?.split('/').pop(), crowd: S.crowd.length, jobs: S.jobs.length, x: S.x, z: S.z, move: S.move, hype: S.hype, B: S.B, J: S.J, photo: S.photo, radio: !!radio }; },
-    press, pad
+    press, pad, seek: t => seek(t)
   };
 
   const icon = () => [[new THREE.BoxGeometry(.6, .95, .42).translate(0, .95, 0), '#1c1a24'], [new THREE.CircleGeometry(.2, 16).translate(0, .78, .215), '#d14bff'], [new THREE.CircleGeometry(.1, 14).translate(0, 1.17, .215), '#5ef2ff'], [new THREE.CircleGeometry(.2, 16).rotateY(Math.PI).translate(0, .78, -.215), '#d14bff'], [new THREE.CircleGeometry(.1, 14).rotateY(Math.PI).translate(0, 1.17, -.215), '#5ef2ff']];
