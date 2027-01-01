@@ -186,7 +186,7 @@ body.bout .guide,body.boutover .guide,body.bout .minimap,body.bout .district,bod
 .quickrow{display:flex;flex-wrap:wrap;gap:6px}.quickrow .btn{flex:1 1 45%;font-size:14px;padding:4px 8px;min-height:36px;text-align:center}.loading .joke{opacity:.75;font-style:italic;font-size:15px;max-width:80vw;text-align:center}
 
 /* the opening fly-through has the screen to itself */
-body.intro .prompt,body.intro .minimap,body.intro .stats,body.intro .objective,body.intro .touch,body.intro .toasts,body.intro .guide,body.intro .nextgoal,body.intro .district,body.intro .subtitle{visibility:hidden!important}
+body.intro .topbtns,body.intro .prompt,body.intro .minimap,body.intro .stats,body.intro .objective,body.intro .touch,body.intro .toasts,body.intro .guide,body.intro .nextgoal,body.intro .district,body.intro .subtitle{visibility:hidden!important}
 
 /* nothing to press by mistake behind a question or a card */
 body:has(.hx-screen) .touch,body:has(.fun-card) .touch,body:has(.modal:not(.hidden):not(.off)) .touch{display:none}

@@ -117,7 +117,7 @@ export function createCrash(G) {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); geos.push(g);
     }
-    if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide })); m.receiveShadow = m.castShadow = true; m.geometry.computeBoundingSphere(); G.scene.add(m);
+    if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos), G.quality === 'low' ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide })); m.receiveShadow = m.castShadow = G.quality !== 'low'; m.geometry.computeBoundingSphere(); G.scene.add(m);
     api.mesh = m;
   }
 
@@ -144,7 +144,8 @@ export function createCrash(G) {
 
   let was = false, scrape = 0, surf = '';
   function update(dt) {
-    T += dt; flyBits(dt); purse = Math.min(60, purse + dt * .2); nmCool -= dt;
+    T += dt; flyBits(dt); if (api.mesh) api.mesh.visible = !G.fun?.active; // no ramps in the frame during a match
+ purse = Math.min(60, purse + dt * .2); nmCool -= dt;
     const trial = !!G.trials?.active, v = G.debug.ride;
     if (broken) { brokeT -= dt; if (brokeT <= 0 || trial) { const b = broken; b.dmg = trial ? 0 : 55; fixed(); if (!trial) G.ui.toast('Engine cooled down. Drive like it owes you nothing.'); } else if (hood.visible) { popV += (( -1.05 - popA) * 60 - popV * 5) * dt; popA += popV * dt; hood.rotation.x = popA; } }
     if (!v || G.player.inside) { if (v) v.ls = 0; airT = driftT = 0; was = trial; return; }
