@@ -85,7 +85,7 @@ export function vehicleModel(kind, color) {
 }
 export function animateVehicle(m, dist, steer, lean = 0, up = 0) {
   const U = m.userData; for (const [s, r] of U.wheels) s.rotation.x += dist / r; for (const h of U.steer) h.rotation.y = steer * .5; if (/scooter|cycle|bike/.test(U.kind)) U.body.rotation.z = lean;
-  if (U.kind === 'bike') { const [f, b] = U.hubs || U.wheels.map(w => w[0].parent.parent), r = U.wheels[0][1], y = r * Math.cos(lean), x = -r * Math.sin(lean), fz = U.fz ??= f.position.z, bz = U.bz ??= b.position.z, L = fz - bz;
+  if (U.kind === 'bike') { const [f, b] = U.hubs || U.wheels.map(w => w[0].parent.parent), r = U.r || U.wheels[0][1], y = r * Math.cos(lean), x = -r * Math.sin(lean), fz = U.fz ??= f.position.z, bz = U.bz ??= b.position.z, L = fz - bz;
     for (const h of [f, b]) { h.rotation.order = 'YZX'; h.rotation.z = lean; h.position.x = x; h.position.y = y; } f.position.y = y + Math.sin(up) * L; f.position.z = bz + Math.cos(up) * L;
     const q = U.body; if (up) { q.rotation.x = -up; q.position.y += Math.sin(up) * -bz; q.position.z = bz * (1 - Math.cos(up)); } else q.position.z = 0; }
   U.anim?.(steer); U.sync?.();

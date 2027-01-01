@@ -49,9 +49,10 @@ def build(far=False):
     rbox(m, (0, .87, .93), (1.44, .06, .14), .02, DASH, seg=1)
     rbox(m, (0, .93, -1.50), (1.38, .04, .34), .015, DASH, seg=1)
     # ---------- bumpers ----------
-    for s0, s1, mirror_ok in ((float(low.cum[2] + low.L[2] * .90), low.S, 1), (0, float(low.cum[2] + low.L[2] * .10), 0)):
-        band(m, low, paint, s0, s1, .36, .565, .045)
-        band(m, low, TRIM, s0, s1, .27, .385, .04, n=3)
+    for s0, s1 in ((low.side(1.47, .45)[0], low.S), (0, low.side(-1.47, .45)[0])):
+        keep = [(a, None, 0) for a in arches]
+        band(m, low, paint, s0, s1, .36, .565, .045, cuts=keep)
+        band(m, low, TRIM, s0, s1, .27, .385, .04, n=3, cuts=keep)
     if not far:
         front = (2 * low.S - low.front(.40, .50)[0])
         mouth = rpoly([low.front(.36, .415), (2 * low.S - low.front(.36, .415)[0], .415), (2 * low.S - low.front(.28, .52)[0], .52), low.front(.28, .52)], .04)

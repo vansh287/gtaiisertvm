@@ -700,3 +700,8 @@ def spring(m, a, b, r, turns, wire, mat, n=10):
     k = int(turns * (4 if FAR[0] else n))
     pts = [a + d * i / k + r * (math.cos(i / k * turns * 2 * math.pi) * u + math.sin(i / k * turns * 2 * math.pi) * v) for i in range(k + 1)]
     tube(m, pts, wire, mat, 4, caps=False)
+
+def flipped(m, fr):
+    """Moves every part added since fr to the other side of the body."""
+    for p in m.parts[fr:]:
+        p[1] = p[1] * [-1, 1, 1]; p[2] = p[2] * [-1, 1, 1]; p[4] = p[4][:, ::-1]
