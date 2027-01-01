@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvas, tex, rng } from './tex.js';
 
-await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=23f44835'; s.onload = s.onerror = done; document.head.appendChild(s); });
+await new Promise(done => { const s = document.createElement('script'); s.src = 'assets/cars.js?v=eee6850d'; s.onload = s.onerror = done; document.head.appendChild(s); });
 const PACK = window.MM_CARS, HEAD = PACK?.h || {};
 const BIN = PACK ? await new Response(new Blob([Uint8Array.from(atob(PACK.b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null;
 if (PACK) PACK.b = '';
