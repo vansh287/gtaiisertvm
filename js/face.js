@@ -43,7 +43,7 @@ export function createFace(G) {
       const F = G.face.force; if (F) { apply(h, R, F.lid || 0, F.jaw || 0, F.lift || 0, F.frown || 0, F.ex || 0, F.ey || 0); continue; }
       // blink: close fast, open a little slower
       R.blinkAt -= dt; if (R.blinkAt <= 0) { R.blink = 0; R.blinkAt = rnd(2, 6); } R.blink += dt;
-      const down = h.rag?.state === 1, lid = down ? 1 : R.blink < .07 ? R.blink / .07 : R.blink < .19 ? 1 - (R.blink - .07) / .12 : 0;
+      const down = h.rag?.state === 1, lid = down || h.asleep ? 1 : R.blink < .07 ? R.blink / .07 : R.blink < .19 ? 1 - (R.blink - .07) / .12 : 0;
       R.sac -= dt; if (R.sac <= 0) { R.sac = rnd(.5, 2.4); R.sx = rnd(-.08, .08); R.sy = rnd(-.035, .035); }
       let tx = R.sx, ty = R.sy;
       if (h !== P && !down && gp.distanceToSquared(P.group.position) < 36) {

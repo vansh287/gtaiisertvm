@@ -19,6 +19,7 @@ export const NAMES = { vansh: 'Vansh (D-306)', punched: 'Victim',
   student_m: 'Student',
   student_f: 'Student',
   auto: 'Auto Bhaiya',
+  cook: 'Mess Chechi', cleaner: 'Raju Bhaiya', shopkeeper: 'Shop Bhaiya', clerk: 'Office Babu', banker: 'Manager Madam', uncle: 'Chai Uncle', annan: 'Annan',
   monkey: 'Macaque'
 };
 
@@ -38,6 +39,7 @@ export const CAST = {
   student_m: { skin: 0xa8734e, hair: 0x15100d, hairStyle: 'short', top: 0x2f5d8a, topStyle: 'tee', bottom: 0x34405c, bag: true, lanyard: true, scale: 1.0 },
   student_f: { skin: 0xb5815a, hair: 0x15100d, hairStyle: 'ponytail', top: 0xb5485d, topStyle: 'kurta', bottom: 0x2b3550, bag: true, female: true, scale: 0.94 },
   auto: { skin: 0x74472f, hair: 0x2b2624, hairStyle: 'short', top: 0xb89b5e, topStyle: 'uniform', bottom: 0x8a7a55, beard: true, scale: 0.99 },
+  cook: {}, cleaner: {}, shopkeeper: {}, clerk: {}, banker: {}, uncle: {}, annan: {},
   monkey: { skin: 0xc9967a, hair: 0x7d6a55, scale: 1.0 }
 };
 
@@ -797,4 +799,191 @@ export const SIT = {
     Signature match nahi ho raha. | Your signature does not match.
     Dus saal pehle sab shaant tha. | Ten years ago it was all peaceful.
     Padhai karo, ghoomna baad mein. | Study now, wander later.`)
+};
+
+// ---- meme flavour: short catchphrases everyone knows, bent to campus life. Reactions draw from these too.
+export const MEME = {
+  robbery: S(`
+    Arre bhai bhai bhai! Paisa le gaya! | Oh brother! The money is gone!
+    Paisa hi paisa... kisi aur ki jeb mein. | Money, money... in someone else's pocket.
+    Jaldi wahan se hato! Loot chal rahi hai! | Move it! A robbery is on!
+    Aayein? Din dahaade? | Huh? In broad daylight?
+    Khatam. Tata. Bye bye, fellowship. | Finished. Goodbye, fellowship.
+    Ye toh scam hai! Poora scam! | This is a scam! A complete scam!
+    Control, bhai, control! Wo wallet hai! | Control, brother! That is a wallet!
+    Kehna kya chahte ho? Ye udhaar hai? | What are you saying? This is a loan?
+    Chori mein bhi innovation! Gazab! | Innovation even in theft! Amazing!
+    Pehli fursat mein security bulao! | Call security, first thing!
+    Utha le re baba... chor ko utha le! | Lord, take the thief away!
+    Aise kaise? Mera token bhi le gaya! | How can this be? He took my mess token too!`),
+  carjack: S(`
+    Meri gaadi! Khatam, tata, bye bye! | My ride! Finished, goodbye!
+    Aayein? Wo tumhari gaadi thi? | Huh? Was that your ride?
+    Bhai ne test drive le li. Permanent. | He took a test drive. A permanent one.
+    Gaadi gayi, EMI reh gayi! | The vehicle left, the instalments stayed!
+    Ek dum se waqt badal diya, maalik badal diya! | Times changed at once, so did the owner!
+    Utha le re baba... gaadi hi utha li! | Lord! He really did lift the vehicle!
+    Jaldi wahan se hato! Naya driver hai! | Out of the way! New driver!
+    Arre bhai bhai bhai! Helmet toh lo! | Brother! At least take the helmet!
+    Kaise? Chaabi toh mere paas hai! | How? I still have the key!
+    Kharidi nahi, borrow ki. Forever. | Not bought. Borrowed. Forever.
+    Pehli fursat mein nikal gaya! Gaadi lekar! | He left at the first chance. With the ride!
+    Control! Petrol bharwa ke wapas dena! | Control! Return it with a full tank!`),
+  crash: S(`
+    Arre bhai bhai bhai! | Oh brother, brother, brother!
+    Deewar se kehna kya chahte ho? | What are you trying to tell the wall?
+    Licence lottery mein mila kya? | Did you win that licence in a lottery?
+    Control, bhai, control! | Control yourself, brother!
+    Khatam. Gaadi bhi, attendance bhi. | Finished. The vehicle and the attendance.
+    Insurance wala: aayein? | The insurance man: huh?
+    Ek dum se deewar aa gayi! | The wall came out of nowhere!
+    Newton khush hua! Physics zinda hai! | Newton is pleased! Physics lives!
+    Rukna tha bhai, rukna! | You had to stop, brother!
+    Ye stunt syllabus ke bahar hai! | This stunt is out of syllabus!
+    Jaldi wahan se hato, dobara karega! | Move, he will do it again!
+    Gaadi: tata, bye bye. | The vehicle says goodbye.`),
+  fight: S(`
+    Aise kaise? Shant raho yaar! | How can this be? Calm down, friends!
+    Ek dum se scene badal diya! | The scene changed all at once!
+    Arre bhai bhai bhai! Dangal! | Brother! A wrestling match!
+    Control, bhai, control! | Control, brothers, control!
+    Aayein? Lecture chhod ke ye? | Huh? Skipping class for this?
+    Kehna kya chahte ho dono? | What are you two trying to say?
+    Jaldi wahan se hato! Haath chal rahe hain! | Move away! Hands are flying!
+    Pehli fursat mein video! | A video, first thing!
+    Paisa hi paisa hoga, ticket lagao! | Riches await, sell tickets!
+    Khatam! Dosti, tata, bye bye! | Finished! Goodbye, friendship!
+    Bas karo, ab rulaoge kya? | Enough, will you make me cry?
+    Utha le re baba... dono ko utha le! | Lord, take both of them away!`),
+  punched: S(`
+    Aise kaise maar sakte ho? | How can you just hit someone?
+    Aayein? Bina notice ke? | Huh? Without any notice?
+    Mujhe kyun toda? | Why did you break me?
+    Pehli fursat mein nikal yahan se! | Get out of here, first thing!
+    Kehna kya chahte ho, muthi se? | What is your fist trying to say?
+    Control, bhai! Main insaan hoon. | Control! I am a human being.
+    Utha le re baba... isko utha le! | Lord, take this one away!
+    Itna gussa? Pehle chai pi lo. | So angry? Have tea first.
+    Dil pe nahi, jabde pe le liya. | I took it not to heart but to the jaw.
+    Jaldi hato! Ye banda maarta hai! | Move! This one hits!
+    Dosti khatam, tata, bye bye. | Friendship over, goodbye.
+    Arre bhai bhai bhai, chashma! | Brother, brother, my glasses!`),
+  rain: S(`
+    Khatam. Hairstyle, tata, bye bye. | Finished. Goodbye, hairstyle.
+    Arre bhai bhai bhai, baadal phat gaya! | Brother, the sky has burst!
+    Pehli fursat mein chhata kharido. | Buy an umbrella, first thing.
+    Ek dum se mausam badal diya! | The weather changed all at once!
+    Utha le re baba... baadal utha le! | Lord, take the clouds away!
+    Kapde? Khatam, tata, bye bye. | The laundry? Finished, goodbye.
+    Jaldi andar! Baadal ka update aaya! | Inside, quick! The clouds have updated!
+    Aayein? Phir se? | Huh? Again?
+    Paani hi paani hoga... hostel aane do. | Water, water everywhere... wait till you see the hostel.
+    Control, baadal, control! | Control yourself, clouds!
+    Kehna kya chahte ho, aasmaan? | What are you trying to say, sky?
+    Mausam mast hai. Sirf reel ke liye. | Lovely weather. For reels only.`),
+  exam: S(`
+    Aayein? Open book tha? | Huh? It was open book?
+    Jaldi wahan se hato, invigilator aa raha! | Move, the invigilator is coming!
+    Aise kaise? Poora out of syllabus! | How can this be? All of it out of syllabus!
+    Kehna kya chahte ho, question paper? | What are you trying to say, question paper?
+    Ek dum se syllabus badal diya! | The syllabus changed all at once!
+    Utha le re baba... backlog ko utha le! | Lord, take away my backlog!
+    Paper dekha. Aayein? | Saw the paper. Huh?
+    Raat bhar padha. Galat subject. | Studied all night. Wrong subject.
+    CGPA: tata, bye bye. | CGPA: goodbye.
+    Control! Sirf quiz hai. Sirf. | Control! It is only a quiz. Only.
+    Pehli fursat mein revision. Kal se. | Revision first thing. From tomorrow.
+    Paisa hi paisa hoga... fellowship aane do. | Riches await... let the fellowship arrive.
+    Arre bhai bhai bhai, surprise test! | Brother! A surprise test!`),
+  mess: S(`
+    Khatam. Dosa, tata, bye bye. | Finished. Goodbye, dosa.
+    Pehli fursat mein line mein lago! | Get in line, first thing!
+    Aise kaise? Chai mein bhi sambar? | How can this be? Sambar in the tea too?
+    Sambar dekha. Aayein? | Saw the sambar. Huh?
+    Ek dum se menu badal diya! | The menu changed all at once!
+    Paneer hi paneer hoga... Sunday aane do. | Paneer everywhere... just wait for Sunday.
+    Kehna kya chahte ho, upma? | What are you trying to say, upma?
+    Mess fee: khatam, tata, bye bye. | The mess fee: gone, goodbye.
+    Jaldi hato, papad khatam ho raha! | Move, the papad is running out!
+    Control, bhai! Doosra laddoo nahi. | Control! No second laddoo.
+    Utha le re baba... aaj ka tinda utha le! | Lord, take away today's tinda!
+    Arre bhai bhai bhai, biryani! | Brother, brother, biryani!`),
+  sports: S(`
+    Aise kaise out? Replay dikhao! | How is that out? Show the replay!
+    Khatam, over, tata, bye bye. | Over over. Goodbye.
+    Arre bhai bhai bhai! Kya shot! | Brother! What a shot!
+    Jaldi wahan se hato, ball aa rahi hai! | Move, ball coming!
+    Kehna kya chahte ho, umpire? | What are you saying, umpire?
+    Match khatam, tata, bye bye! | Match over, goodbye!
+    Aayein? Wo catch chhod diya? | Huh? He dropped that?
+    Ek dum se game badal diya! | The game flipped all at once!
+    Out hai! Pehli fursat mein nikal! | Out! Off you go, first thing!
+    Control, bhai! Gully rules hain. | Control! Street rules apply.
+    Utha le re baba... is fielder ko! | Lord, take this fielder away!
+    Paisa hi paisa hoga, IPL mein jao. | Riches await, go to the big league.`)
+};
+// a few more for each sort of person
+const more = (t, k, s) => TRAIT[t][k].push(...S(s));
+more('coward', 'see', `Arre bhai bhai bhai! Main gaya! | Brother! I am off!
+Khatam. Himmat, tata, bye bye. | Finished. Goodbye, courage.`);
+more('coward', 'hi', `Aayein? Kisne bulaya? | Huh? Who called me?
+Control, dil, control. | Easy, heart, easy.`);
+more('hero', 'see', `Pehli fursat mein ruk ja! | Stop, first thing!
+Control, bhai, control! Main aa gaya! | Control! I have arrived!`);
+more('hero', 'hi', `Kehna kya chahte ho? Seedha bolo. | What are you trying to say? Say it straight.`);
+more('filmer', 'see', `Arre bhai bhai bhai, content! | Brother, brother, content!
+Paisa hi paisa hoga, reel aane do! | Riches await, let the reel drop!`);
+more('filmer', 'hi', `Ek dum se angle badal diya! | The angle changed all at once!`);
+more('snitch', 'see', `Pehli fursat mein complaint! | A complaint, first thing!
+Kehna kya chahte ho? Warden se kehna. | Whatever you mean, tell the warden.`);
+more('snitch', 'hi', `Aayein? Proxy? Likh liya. | Huh? Proxy? Noted.`);
+more('chill', 'see', `Control, bhai, control. Chai piyo. | Control, control. Drink tea.`);
+more('chill', 'hi', `Ek dum se kuch nahi badalta. Baitho. | Nothing changes all at once. Sit.`);
+more('joker', 'see', `Khatam, tata, bye bye, shanti! | Goodbye, peace and quiet!
+Jaldi wahan se hato, mujhe dekhne do! | Move, let me watch!`);
+more('joker', 'hi', `Utha le re baba... mera alarm utha le. | Lord, take my alarm away.`);
+more('strict', 'see', `Control! Abhi ke abhi control! | Control! This very instant!
+Pehli fursat mein mere office! | My office, first thing!`);
+more('strict', 'hi', `Kehna kya chahte ho, ye dress code? | What is this dress code supposed to say?`);
+
+// ---- Annan: the calmest, coolest man on campus. The joke is the style: every small thing is a climax scene.
+export const ANNAN = {
+  enter: S(`
+    Mind it! Annan aa gaya. | Mind it! Annan has arrived.
+    Eda mone! Background music bajao. | Hey son! Cue the background music.
+    Ek chai. Slow motion mein. | One tea. In slow motion.
+    Hawa ruko. Ab chalo. | Wind, wait. Now blow.
+    Vera level entry. Free of cost. | A next-level entry. Free of charge.`),
+  talk: S(`
+    Mind it! Chashma utarne ka bhi style hota hai. | Mind it! Even removing shades needs style.
+    Scene illa, mone. Annan hai na. | No worries, son. Annan is here.
+    Adipoli! Chai ne bhi salute kiya. | Superb! Even the tea saluted.
+    Vera level! Aaj ka dosa gol tha. | Next level! Today's dosa was round.
+    Thaggedhe le... except for the mess bill. | Never backing down... except for the mess bill.
+    Ayyo! Attendance? Annan ko attendance dhoondhti hai. | Oh! Attendance? Attendance looks for Annan.
+    Main line mein nahi lagta. Line mujhse lagti hai. Joke hai, lagta hoon. | I do not queue; the queue queues me. Kidding, I queue.
+    Eda mone, padhai karo. Style baad mein aayega. | Study first, son. Style comes later.
+    Chhata kholna hai? Pehle baadal se permission. | Opening an umbrella? The clouds need to be ready.
+    Mera ek minute, film ka interval. | One minute of mine is a whole interval.
+    Bill? Annan bill deta hai. Kal. | The bill? Annan pays it. Tomorrow.
+    Adipoli parotta. Do aur, dheere se lao. | Superb parotta. Two more, bring them slowly.
+    Maine deadline ko dekha. Deadline ne date badha di. | I looked at the deadline. It gave an extension.
+    Scene illa. Exam ko bolo Annan aaya tha. | No problem. Tell the exam Annan dropped by.
+    Mind it! Cycle bhi park aise karte hain. | Mind it! This is how you park a cycle.
+    Ayyo, itna drama? Wo mera department hai. | Oh, such drama? That is my department.`),
+  rain: S(`
+    Chhata... khul... gaya. Mind it! | The umbrella... has... opened. Mind it!
+    Vera level baarish. Annan ke level ki. | Next-level rain. Almost Annan's level.
+    Eda mone, andar jao. Bheegna sirf hero ka kaam. | Get inside, son. Getting drenched is hero's work.`),
+  join: S(`
+    Eda mone! Ruk! Annan ke saamne nahi. | Hey son! Stop! Not in front of Annan.
+    Mind it! Ye scene mera hai. | Mind it! This scene is mine.
+    Ayyo! Galat jagah, galat time, galat banda. | Oh! Wrong place, wrong time, wrong person.
+    Thaggedhe le! Chai thandi hone do. | Never backing down! Let the tea go cold.
+    Scene illa, sab peeche. Slowly. | No problem, everyone back. Slowly.`),
+  leave: S(`
+    Kaam ho gaya. Ab slow motion. | Job done. Now, slow motion.
+    Adipoli. Peeche mudke nahi dekhte. | Superb. We do not look back.
+    Annan ko jaana hoga. Chai thandi ho rahi. | Annan must go. The tea is cooling.
+    Mind it! Baaki tum sambhalo. | Mind it! You handle the rest.`)
 };

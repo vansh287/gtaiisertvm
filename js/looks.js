@@ -51,6 +51,7 @@ export function makeLook(model, r, who, crowd, fixed = {}) {
     if (who === 'shopkeeper') A.watch = '#b08d3c';
     if (who === 'phd') A.lanyard = '#1a5fb4';
   }
+  if (who === 'annan') { Object.assign(L, { tint: '#f4f1ea', re: 1, bot: '#38476b', pat: 7, pc: '#b0202c', tone: '#ffffff', hair: null, fh: [0, 1, 0, .8], build: 1, sh: 1, tall: .9 }); for (const k in A) delete A[k]; Object.assign(A, { glasses: 4, gc: '#0b0b0e', watch: '#d2ab3f' }); L.face.jaw = .6; L.face.br = -.3; }
   return Object.assign(L, fixed, { acc: Object.assign(A, fixed.acc) });
 }
 export const signature = (model, face, L) => [model, face || '', L.tint, L.bot || '', L.pat && L.pat + L.pc, L.hair || '', L.fh.join(''), Object.keys(L.acc).sort().map(k => k + L.acc[k]).join()].join('|');
@@ -118,7 +119,10 @@ const CLOTH_MAP = `#include <map_fragment>
 { float sk=texture2D(uM,vMapUv).r, up=smoothstep(uP.w-1.5,uP.w+1.5,vBP.z), lum=dot(diffuseColor.rgb,vec3(.3,.55,.15));
  vec4 tn=mix(uB,uT,up); if(vBP.z<11.5) tn=vec4(1.,1.,1.,0.);
  vec3 c=mix(diffuseColor.rgb*tn.rgb, tn.rgb*clamp(lum*2.1+.04,0.,1.1), tn.a);
- if(uP.x>0.&&up>0.){ float x=(vBP.x+vBP.y*.6)/uP.y, z=vBP.z/uP.y, m=0.;
+ if(uP.x>6.5){ float gap=mix(8.5,5.,clamp((vBP.z-uP.w)/45.,0.,1.)), fr=1.-smoothstep(-1.,1.,vBP.y), open=(1.-smoothstep(gap-.2,gap+.2,abs(vBP.x)))*fr;
+  vec3 sh=mix(uPC,vec3(.012),(band(vBP.x/7.5,.36)+band(vBP.z/7.5,.36))*.42); sh=mix(sh,vec3(.75,.68,.6),(band(vBP.x/7.5+.5,.06)+band(vBP.z/7.5+.5,.06))*.35);
+  float edge=(1.-smoothstep(.3,1.,abs(abs(vBP.x)-gap-.5)))*fr; c=mix(c,sh*clamp(lum*.9+.55,0.,1.1)*(1.-edge*.55),smoothstep(uP.w-11.,uP.w-10.,vBP.z)*(1.-open)); }
+ else if(uP.x>0.&&up>0.){ float x=(vBP.x+vBP.y*.6)/uP.y, z=vBP.z/uP.y, m=0.;
   if(uP.x<1.5) m=band(z,.45); else if(uP.x<2.5) m=band(x*1.6,.22); else if(uP.x<3.5) m=band(x,.3)*.6+band(z,.3)*.6; else if(uP.x<4.5) m=1.-smoothstep(.22,.34,length(fract(vec2(x,z)*1.2)-.5));
   else if(uP.x<5.5) m=1.-smoothstep(4.,4.6,abs(vBP.z-uP.w-31.)); else m=smoothstep(uP.w+36.,uP.w+37.,vBP.z);
   c=mix(c,uPC*clamp(lum*2.1+.08,0.,1.1),clamp(m,0.,1.)*up*uP.z*(1.-smoothstep(uP.w+52.,uP.w+55.,vBP.z))); }
@@ -139,10 +143,10 @@ export function headMat(map, name, L) {
 }
 export function clothMat(T, name, bipY, L) {
   const M = META[name] || {};
-  return keep('b' + name + L.tint + L.re + L.bot + L.tone + L.pat + L.pc, () => {
+  return keep('b' + name + L.tint + (L.re || 0) + (L.bot || '') + L.tone + (L.pat || 0) + L.pc, () => {
     const a = new THREE.MeshStandardMaterial({ map: T.body, roughness: .88, envMapIntensity: .7 }); if (!T.mask) return a;
     a.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uM: { value: T.mask }, uT: { value: colA(L.tint, L.re) }, uB: { value: L.bot ? colA(L.bot, 1) : colA(L.re ? '#ffffff' : L.tint, 0) }, uS: { value: new THREE.Color(L.tone) }, uPC: { value: new THREE.Color(L.pc) }, uP: { value: v4([L.pat, [0, 7, 5, 9, 6, 1, 1][L.pat] || 1, [0, .8, .7, .55, .85, .95, .9][L.pat] || 0, M.waist || bipY + 10]) } });
+      Object.assign(s.uniforms, { uM: { value: T.mask }, uT: { value: colA(L.tint, L.re || 0) }, uB: { value: L.bot ? colA(L.bot, 1) : colA(L.re ? '#ffffff' : L.tint, 0) }, uS: { value: new THREE.Color(L.tone) }, uPC: { value: new THREE.Color(L.pc) }, uP: { value: v4([L.pat || 0, [0, 7, 5, 9, 6, 1, 1][L.pat] || 1, [0, .8, .7, .55, .85, .95, .9][L.pat] || 0, M.waist || bipY + 10]) } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + CLOTH_FN).replace('#include <map_fragment>', CLOTH_MAP).replace('#include <lights_fragment_end>', SKIN('texture2D(uM,vMapUv).r'));
     };
@@ -185,28 +189,30 @@ function profile(name, g, m) {
     front: (y, hw = 7) => far(sets.torso, p => Math.abs(p.y - y) < 3 && Math.abs(p.x) < hw, p => p.z, 10), back: (y, hw = 9) => -far(sets.torso, p => Math.abs(p.y - y) < 3 && Math.abs(p.x) < hw, p => -p.z, 10),
     shoulder: far(sets.torso, p => Math.abs(Math.abs(p.x) - 9) < 2.5, p => p.y, where('Neck').y - 2),
     ear: far(sets.head, p => Math.abs(p.y - ey + 1.5) < 2 && Math.abs(p.z - eye.z + 8) < 3, p => Math.abs(p.x), 8),
+    temple: far(sets.head, p => Math.abs(p.y - ey) < 1.5 && p.z > eye.z - 6 && p.z < eye.z - 2.5, p => Math.abs(p.x), 7),
+    at: (x, y, side = 1) => side * far(sets.torso, p => Math.abs(p.y - y) < 3.5 && Math.abs(p.x - x) < 3.5, p => side * p.z, side * 8),
     bridge: far(sets.head, p => Math.abs(p.y - ey) < 1.2 && Math.abs(p.x) < 1.4, p => p.z, eye.z + 2.4)
   };
   profiles.set(key, Pf); return Pf;
 }
 export function dress(name, g, m, L) {
   const A = L.acc; if (!Object.keys(A).length) return null;
-  const P = profile(name, g, m), parts = [], bind = new THREE.Matrix4().fromArray(m.bind), toBind = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+  const P = profile(name, g, m), parts = [], toBind = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1);
   const B = { head: P.k('Head'), s2: P.k('Spine2'), s1: P.k('Spine1'), hip: P.k('Pelvis'), lt: P.k('L_Thigh'), rt: P.k('R_Thigh'), lf: P.k('L_Forearm'), neck: P.k('Neck') };
   // `w` is a bone, or a function of the point giving [bone, bone, share of the second]
   const add = (geo, w) => { const p = geo.attributes.position, n = p.count, si = new Uint8Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const [a, b, k] = typeof w === 'function' ? w(p.getX(i), p.getY(i), p.getZ(i)) : [w, 0, 0]; si[i * 4] = a; si[i * 4 + 1] = b; sw[i * 4] = 1 - k; sw[i * 4 + 1] = k; } geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); parts.push(geo.applyMatrix4(toBind)); };
   const E = P.eye, ey = E.y, ex = Math.abs(E.x), neck = P.where('Neck').y, chest = neck - 20;
   if (A.glasses) {
-    const z = P.bridge + .35, r = A.glasses === 2 ? 2.25 : 2.15, t = A.glasses === 3 ? .34 : .17, sq = A.glasses > 1;
+    const z = P.bridge + .35, r = A.glasses === 4 ? 2.55 : A.glasses === 2 ? 2.25 : 2.15, t = A.glasses > 2 ? .3 : .17, sq = A.glasses === 2 || A.glasses === 3;
     for (const s of [-1, 1]) {
-      const ring = new THREE.TorusGeometry(r, t, 5, sq ? 4 : 20); if (sq) { ring.rotateZ(Math.PI / 4); ring.scale(1.22, .9, 1); } add(paint(ring.translate(s * ex, ey - .15, z), A.gc), B.head);
-      const out = s * (ex + r * .95); add(tube([V3(out, ey + .45, z), V3(s * (P.ear + .25), ey + .35, z - 3.4), V3(s * (P.ear + .35), ey - .1, E.z - 8), V3(s * (P.ear + .1), ey - 2, E.z - 9.2)], .17, A.gc, 10), B.head);
+      const ring = new THREE.TorusGeometry(r, t, 5, sq ? 4 : 20); if (A.glasses === 4) { const lens = new THREE.CircleGeometry(r, 20); lens.scale(1.08, .86, 1); ring.scale(1.08, .86, 1); add(paint(lens.translate(s * ex, ey - .15, z), '#08090c'), B.head); add(box(1.5, .24, .05, s * ex - .45, ey + .65, z + .06, '#5a6c8c'), B.head); } if (sq) { ring.rotateZ(Math.PI / 4); ring.scale(1.22, .9, 1); } add(paint(ring.translate(s * ex, ey - .15, z), A.gc), B.head);
+      const out = s * (ex + r * .98), side = s * (P.temple + .15); add(tube([V3(out, ey + .45, z), V3(side, ey + .4, z - 3), V3(side, ey, E.z - 8), V3(side * .94, ey - 2, E.z - 9.4)], .16, A.gc, 10), B.head);
     }
     add(tube([V3(-ex + r * .8, ey + .45, z), V3(0, ey + .85, z + .2), V3(ex - r * .8, ey + .45, z)], .17, A.gc, 6), B.head);
   }
   if (A.cap) {
-    const y0 = ey + 3.9, Q = P.sets.head.filter(p => p.y > y0); let hx = 7, z0 = -9, z1 = 9; for (const p of Q) { hx = Math.max(hx, Math.abs(p.x)); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-    const c = (z0 + z1) / 2, rx = hx + .2, ry = P.top - y0 + .3, rz = (z1 - z0) / 2 + .2; let k = 1; for (const p of Q) k = Math.max(k, Math.hypot(p.x / rx, (p.y - y0) / ry, (p.z - c) / rz)); k = Math.min(k, 1.16) * 1.015;
+    const y0 = ey + 3.4, Q = P.sets.head.filter(p => p.y > y0); let hx = 7, z0 = -9, z1 = 9; for (const p of Q) { hx = Math.max(hx, Math.abs(p.x)); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    const c = (z0 + z1) / 2, rx = hx + .2, ry = P.top - y0 - .1, rz = (z1 - z0) / 2 + .2; let k = 1; for (const p of Q) k = Math.max(k, Math.hypot(p.x / rx, (p.y - y0) / ry, (p.z - c) / rz)); k = Math.min(k, 1.09) * 1.01;
     const dome = new THREE.SphereGeometry(1, 22, 9, 0, Math.PI * 2, 0, Math.PI * .52); dome.scale(rx * k, ry * k, rz * k); add(paint(dome.translate(0, y0, c), A.cap), B.head);
     const dir = A.back ? -1 : 1, brim = new THREE.CylinderGeometry(rx * k, rx * k, .45, 18, 1, false, -Math.PI / 2, Math.PI); brim.scale(1, 1, .85); if (dir < 0) brim.rotateY(Math.PI); brim.rotateX(dir * .24); add(paint(brim.translate(0, y0 + .5, c + dir * rz * k * .78), tmpC.set(A.cap).multiplyScalar(.7).getStyle()), B.head);
     add(paint(new THREE.SphereGeometry(.8, 8, 6).translate(0, y0 + ry * k, c), A.cap), B.head);
@@ -240,17 +246,17 @@ export function dress(name, g, m, L) {
     add(paint(new THREE.TorusGeometry(r, .45, 5, 16).applyQuaternion(turn).translate(c.x, c.y, c.z), '#1c1d21'), B.lf);
     const out = V3(d.y, -d.x, 0).normalize(); if (out.x < 0) out.negate(); add(paint(new THREE.CylinderGeometry(1.7, 1.7, .9, 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), out)).translate(c.x + out.x * r, c.y + out.y * r, c.z), A.watch), B.lf);
   }
-  if (A.towel) { const y = P.shoulder, x = 10; add(ribbon([V3(x, chest - 2, P.front(chest - 2, 14) + 1.4), V3(x, y - 7, P.front(y - 7, 14) + 1.3), V3(x * .95, y + 1.3, (P.front(y - 5) + P.back(y - 5)) / 2), V3(x, y - 7, P.back(y - 7, 14) - 1.2), V3(x, chest + 2, P.back(chest + 2, 14) - 1.4)], 7, A.towel, 22), B.s2); }
+  if (A.towel) { const y = P.shoulder, x = 10, up = (x, y, z, side) => V3(x, y, P.at(x, y, side) + side * 1.1); add(ribbon([up(x, chest - 4, 0, 1), up(x, chest + 4, 0, 1), up(x, y - 6, 0, 1), V3(x * .95, y + 1.5, (P.at(x, y - 5) + P.at(x, y - 5, -1)) / 2), up(x, y - 6, 0, -1), up(x, chest + 2, 0, -1)], 6, A.towel, 26), B.s2); }
   if (A.apron) {
     const hip = P.where('Pelvis').y, y1 = chest + 8, y0 = hip - 34, R = 20, C = 8, pos = [], idx = []; let z = 0;
-    for (let i = 0; i <= R; i++) { const y = y1 + (y0 - y1) * i / R, hw = y > hip + 12 ? 9 + (y1 - y) * .25 : 17; z = y > hip - 6 ? P.front(y, 10) + 1.1 : z - .06; for (let j = 0; j <= C; j++) { const u = j / C * 2 - 1; pos.push(u * Math.min(17, hw), y, z - u * u * 4.5); if (i && j) { const q = i * (C + 1) + j; idx.push(q - C - 2, q - C - 1, q - 1, q - 1, q - C - 1, q); } } }
+    for (let i = 0; i <= R; i++) { const y = y1 + (y0 - y1) * i / R, hw = y > hip + 12 ? 9 + (y1 - y) * .25 : 17; z = y > hip - 6 ? Math.max(P.front(y, 10), P.front(y - 4, 10), P.front(y + 4, 10)) + 1.7 : z - .06; for (let j = 0; j <= C; j++) { const u = j / C * 2 - 1; pos.push(u * Math.min(17, hw), y, z - u * u * 3); if (i && j) { const q = i * (C + 1) + j; idx.push(q - C - 2, q - C - 1, q - 1, q - 1, q - C - 1, q); } } }
     const ap = new THREE.BufferGeometry(); ap.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ap.setIndex(idx); ap.computeVertexNormals(); ap.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
     add(paint(ap, A.apron), (x, y) => y > chest - 8 ? [B.s2, B.s1, Math.max(0, Math.min(1, (chest + 2 - y) / 10))] : y > hip + 2 ? [B.s1, B.hip, Math.max(0, Math.min(1, (chest - 8 - y) / 12))] : [B.hip, x > 0 ? B.lt : B.rt, Math.min(.85, (hip + 2 - y) / 24) * Math.min(1, Math.abs(x) / 5 + .25)]);
     for (const s of [-1, 1]) add(ribbon([V3(s * 8.5, y1 - .5, P.front(y1, 10) + 1), V3(s * 6, neck - 3, P.front(neck - 4, 8) + .6), V3(s * 3, neck + 2, P.back(neck, 6) + 3)], 1.4, A.apron, 10), B.s2);
   }
   if (!parts.length) return null;
   const out = mergeGeometries(parts, false); for (const q of parts) q.dispose();
-  return out.applyMatrix4(bind.invert());
+  return out;
 }
 
 // ---- things held in the hand, in metres; one shared shape each
