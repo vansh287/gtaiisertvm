@@ -58,6 +58,8 @@ h1,h2,.clock,.timer,.btn{font-family:var(--head);font-stretch:condensed;font-wei
 .minimap{position:absolute;left:calc(10px + var(--sal));bottom:calc(10px + var(--sab));width:min(180px,32vh);aspect-ratio:1;border-radius:50%;border:3px solid var(--cream);box-shadow:0 0 0 3px var(--ink),0 6px 20px #0008;pointer-events:auto;cursor:pointer;z-index:2;overflow:hidden}
 .minimap canvas{width:100%;height:100%}
 .topbtns{position:absolute;top:calc(8px + var(--sat));left:calc(6px + var(--sal));display:flex;pointer-events:auto;z-index:3}
+.topbtns .chip{min-width:38px}.topbtns .night{min-width:38px;padding-left:9px;padding-right:9px;display:inline-flex;align-items:center;justify-content:center}body.fun-on .topbtns .night,body.bout .topbtns .night{display:none}
+@media (max-width:900px){.topbtns button.chip{margin-left:3px;padding-left:10px;padding-right:10px}}
 .objective{position:absolute;top:calc(48px + var(--sat));left:calc(10px + var(--sal));max-width:min(330px,38vw);background:rgba(14,27,34,.78);border-left:4px solid var(--gold);padding:6px 10px;font-size:13px}
 .objective b{display:block;font-family:var(--head);color:var(--gold);text-transform:uppercase;font-size:15px}
 .timer{position:absolute;top:calc(8px + var(--sat));left:50%;transform:translateX(-50%);font-size:34px;background:rgba(14,27,34,.75);border-radius:6px;padding:0 14px}
@@ -117,7 +119,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .meter.hp i{background:#57b86a}.foe{position:absolute;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);width:min(280px,34vw);text-align:center;font-size:13px;text-shadow:0 1px 3px #000}.foe .track{height:9px;margin-top:3px}.foe .track i{background:#d8432e}
 .kv input{background:#0b1418;color:var(--cream);border:1px solid var(--cream);border-radius:8px;padding:8px 10px;font:600 16px system-ui,sans-serif;width:min(210px,50vw);user-select:text;-webkit-user-select:text}.kv input:focus-visible{outline:2px solid var(--gold)}
 .roomcode{font:800 40px/1.1 ui-monospace,Consolas,monospace;letter-spacing:.16em;color:var(--gold);text-align:center;user-select:text;-webkit-user-select:text}.says{display:flex;flex-wrap:wrap;gap:5px}.card small{opacity:.75;font-size:12px;line-height:1.45}
-.tb-block{right:98px;bottom:86px;width:64px;height:64px;font-size:12px}.tb-block:active{background:var(--gold);color:var(--ink)}.tb-use{right:0;bottom:98px}
+.tb-block{right:98px;bottom:86px;width:64px;height:64px;font-size:12px}.tb-block:active{background:var(--gold);color:var(--ink)}.tb-use{right:0;bottom:98px}.tb-steal{right:78px;bottom:160px;width:66px;height:66px;font-size:12.5px;background:#7a2bd0cc;border-color:#ffd25a;color:#fff}body.fun-on .tb-steal{display:none}
 @media (pointer:coarse){.foe{top:calc(58px + var(--sat))}}.card small{display:block}.meter.hp{order:9}
 .poster{position:absolute;inset:0 0 0 auto;width:min(65vw,116vh);overflow:hidden;pointer-events:none;animation:slam .55s cubic-bezier(.2,.9,.25,1) both}.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0 0;display:block}
 .titlebox{position:relative;z-index:1}@keyframes slam{from{transform:translateX(9%);opacity:0}}
@@ -182,3 +184,10 @@ body.bout .guide,body.boutover .guide,body.bout .minimap,body.bout .district,bod
 @media (prefers-reduced-motion:reduce){.rg-combo.bump{animation:none}}
 
 .quickrow{display:flex;flex-wrap:wrap;gap:6px}.quickrow .btn{flex:1 1 45%;font-size:14px;padding:4px 8px;min-height:36px;text-align:center}.loading .joke{opacity:.75;font-style:italic;font-size:15px;max-width:80vw;text-align:center}
+
+/* the opening fly-through has the screen to itself */
+body.intro .prompt,body.intro .minimap,body.intro .stats,body.intro .objective,body.intro .touch,body.intro .toasts,body.intro .guide,body.intro .nextgoal,body.intro .district,body.intro .subtitle{visibility:hidden!important}
+
+/* nothing to press by mistake behind a question or a card */
+body:has(.hx-screen) .touch,body:has(.fun-card) .touch,body:has(.modal:not(.hidden):not(.off)) .touch{display:none}
+.nextgoal{min-height:34px}

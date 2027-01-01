@@ -156,8 +156,8 @@ export function createDrive(G, ctx) {
   }
 
   /* ---------- tyre marks and particles ---------- */
-  const MN = 240, mp = new Float32Array(MN * 18), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
-  const marks = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: '#0b0b0c', transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); marks.frustumCulled = false; marks.visible = false; G.scene.add(marks); let mi = 0; const lastMark = [null, null];
+  const MN = 240, mp = new Float32Array(MN * 18), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); const ma = new Float32Array(MN * 24), maA = new THREE.BufferAttribute(ma, 4); mg.setAttribute('color', maA); let fadeT = 0;
+  const marks = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: '#0b0b0c', vertexColors: true, transparent: true, opacity: .46, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); marks.frustumCulled = false; marks.visible = false; G.scene.add(marks); let mi = 0; const lastMark = [null, null];
   const PN = 90, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 4), ps = new Float32Array(PN), pg = new THREE.BufferGeometry(), parts = Array.from({ length: PN }, () => ({ t: 9, life: 1, v: new THREE.Vector3(), s: .2, grow: 1, fall: 0, a: .5 })); let pi = 0, emit = 0;
   pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('col', new THREE.BufferAttribute(pc, 4)); pg.setAttribute('size', new THREE.BufferAttribute(ps, 1));
   const pU = { px: { value: 600 } }, pts = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: pU, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 col; attribute float size; uniform float px; varying vec4 v; void main(){ vec4 e=modelViewMatrix*vec4(position,1.); v=col; gl_Position=projectionMatrix*e; gl_PointSize=min(px*size*.8/-e.z,160.); }', fragmentShader: 'varying vec4 v; void main(){ float r=length(gl_PointCoord*2.-1.); if(r>1.) discard; gl_FragColor=vec4(v.rgb,v.a*(1.-r*r)); }' })); pts.frustumCulled = false; pts.visible = false; G.scene.add(pts);
@@ -171,7 +171,7 @@ export function createDrive(G, ctx) {
   function mark(k, x, z, h) {
     const w = .085, rx = Math.cos(h) * w, rz = -Math.sin(h) * w, last = lastMark[k], now = [x + rx, G.heightAt(x + rx, z + rz) + .035, z + rz, x - rx, G.heightAt(x - rx, z - rz) + .035, z - rz];
     if (last && Math.hypot(now[0] - last[0], now[2] - last[2]) < .3) return;
-    if (last && Math.hypot(now[0] - last[0], now[2] - last[2]) < 3) { mp.set([last[0], last[1], last[2], last[3], last[4], last[5], now[0], now[1], now[2], last[3], last[4], last[5], now[3], now[4], now[5], now[0], now[1], now[2]], mi * 18); mi = (mi + 1) % MN; mg.attributes.position.needsUpdate = true; marks.visible = true; }
+    if (last && Math.hypot(now[0] - last[0], now[2] - last[2]) < 3) { mp.set([last[0], last[1], last[2], last[3], last[4], last[5], now[0], now[1], now[2], last[3], last[4], last[5], now[3], now[4], now[5], now[0], now[1], now[2]], mi * 18); for (let q = 0; q < 6; q++) ma.set([1, 1, 1, 1], mi * 24 + q * 4); maA.needsUpdate = true; mi = (mi + 1) % MN; mg.attributes.position.needsUpdate = true; marks.visible = true; }
     lastMark[k] = now;
   }
 
@@ -239,6 +239,7 @@ export function createDrive(G, ctx) {
     const k = Math.ceil(dt * 90), h = dt / k, roll = clamp(v.ay * .0046 * (s.lean || 1), -.085, .085), pit = clamp(-v.ax * .0058, -.06, .075);
     v.rl ??= 0; v.rv ??= 0; v.pt ??= 0; v.pv ??= 0;
     for (let i = 0; i < k; i++) { v.rv += ((roll - v.rl) * 90 - v.rv * 11) * h; v.rl += v.rv * h; v.pv += ((pit - v.pt) * 110 - v.pv * 12) * h; v.pt += v.pv * h; }
+    if (sp > 3 && !v.air) for (let i = 0; i < 2; i++) { const o = (i ? -1 : 1) * s.r * .75, t = T.surface(v.x + Math.sin(v.h) * s.len * .35 + Math.cos(v.h) * o, v.z + Math.cos(v.h) * s.len * .35 - Math.sin(v.h) * o), k = i ? 'kR' : 'kL', hard = t === 'road' || t === 'paving'; if (v[k] !== undefined && v[k] !== hard) { v.rv += (i ? .3 : -.3) * Math.min(1, sp / 9); v.pv -= .22 * Math.min(1, sp / 9); } v[k] = hard; }
     body.rotation.x = v.pt; body.rotation.z = v.rl;
     // each wheel finds the ground on its own
     const hubs = U.hubs || (U.hubs = U.wheels.map(w => w[0].parent));
@@ -275,6 +276,7 @@ export function createDrive(G, ctx) {
   // things that outlive the ride: particles fade, the camera keeps its place
   function update(dt) {
     particles(dt);
+    if (marks.visible && (fadeT += dt) > .5) { for (let q = 3; q < ma.length; q += 4) if (ma[q] > 0) ma[q] = Math.max(0, ma[q] - fadeT / 30); fadeT = 0; maA.needsUpdate = true; }
     const p = G.player.inside; marks.visible = !p && mp.length > 0;
     if (ride && p) { glows.visible = beam.visible = false; }
   }
@@ -288,5 +290,5 @@ export function createDrive(G, ctx) {
     spd.classList.toggle('hidden', !ride); layout();
   });
 
-  return { step, after, update, cam, cycle, rows, lights, setSteer, get inside() { return inside(); }, get view() { return view; }, set view(v) { view = v; headShow(v !== 3); }, get steerMode() { return steerMode; }, pedal };
+  return { step, after, spawn, update, cam, cycle, rows, lights, setSteer, get inside() { return inside(); }, get view() { return view; }, set view(v) { view = v; headShow(v !== 3); }, get steerMode() { return steerMode; }, pedal };
 }

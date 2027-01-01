@@ -323,3 +323,26 @@ adipoli_1.mp3
 adipoli_2.mp3
   "അടിപൊളി" said by Vis M (Lingua Libre / Wikimedia Commons) - Vis M - CC BY-SA 4.0
   https://commons.wikimedia.org/wiki/File:LL-Q36236_(mal)-Vis_M-%E0%B4%85%E0%B4%9F%E0%B4%BF%E0%B4%AA%E0%B5%8A%E0%B4%B3%E0%B4%BF.wav
+
+PARTY SONGS (DJ Night and Club Night in the Indoor Stadium, files sounds/club_*.mp3)
+Changes made to all: a part of the song was cut out, made mono, levelled, faded and re-encoded.
+The drum loop was also repeated to make it longer; that new version is shared under CC BY-SA 3.0 too.
+
+club_werq.mp3
+  "Werq" - Kevin MacLeod (incompetech.com) - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800005
+club_edm.mp3
+  "EDM Detection Mode" - Kevin MacLeod (incompetech.com) - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500026
+club_house.mp3
+  "House Music Instrumental" - Antti Luode - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://commons.wikimedia.org/wiki/File:House_Music_Instrumental_(Antti_Luode).mp3
+club_trap.mp3
+  "[FREE] TRAP Type Beat - Dark Time" - tenxsound - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://freesound.org/people/tenxsound/sounds/703568/
+club_dhol.mp3
+  "Dhol Bounce 3" - Johnnydhol - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://freesound.org/people/Johnnydhol/sounds/169109/
+club_kuthu.mp3
+  "Tamil Folk Drum beats (thappu / parai)" - Sudharsun Jayaraj - CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+  https://commons.wikimedia.org/wiki/File:Tamil_Folk_Drum_beats.WAV

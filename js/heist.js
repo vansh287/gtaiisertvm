@@ -437,6 +437,7 @@ export function createHeist(G, { ROOM }) {
     get offer() { return offer(); }, get pins() { return pins(); }, get modal() { return modalN > 0; }, get bag() { return bag; }, set bag(v) { bag = v; }, get best() { return best; }, get game() { return game; }, get cake() { return cakeOn; }, crowds,
     bumped: (a, s) => jack.bumped(a, s),
     // the F key and the RIDE button
-    mount() { if (kit.busy) return true; if (pie && !G.debug.ride) { throwPie(); return true; } if (P.inside) return false; return jack.take(); }
+    mount() { if (kit.busy) return true; if (pie && !G.debug.ride) { throwPie(); return true; } if (P.inside) return false; if (jack.take()) return true; return G.debug.vehicles.some(v => Math.hypot(v.x - P.pos.x, v.z - P.pos.z) - (v.own ? 1.5 : 0) < 3.2) ? false : jack.steal(); },
+    steal() { if (!kit.busy) jack.steal(); }
   };
 }

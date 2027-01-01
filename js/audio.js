@@ -1,6 +1,6 @@
 // Effects and ambience are synthesised with WebAudio; comedy clips and the mumble are in meme.js, the radio in music.js.
 // Nothing does anything until unlock().
-import { createClips, voiceOf, mumbleWave } from './meme.js';
+import { createClips } from './meme.js';
 import { createMusic, save } from './music.js';
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -15,7 +15,7 @@ export function createAudio(G) {
   let clip = null, voiceNode = null;
   let revIn = null, revOn = false, mouth = null, sayEnd = 0;
   const store = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
-  let sfxVol = Math.max(0, Math.min(1, +store('mm-sfx-vol', 1) || 0)), voices = store('mm-mumble', 'on') !== 'off';
+  let sfxVol = Math.max(0, Math.min(1, +store('mm-sfx-vol', 1) || 0)), voices = store('mm-voices', 'on') !== 'off';
 
   try {
     if (typeof fetch === 'function') {
@@ -350,16 +350,9 @@ export function createAudio(G) {
     } catch (e) { /* ignore */ }
   }
 
-  // a short funny non-word mumble that fits the person and the length of the caption
+  // no recording for this line: the caption speaks for itself, only the mouth moves
   function mumble(castId, text) {
-    const who = G.face?.find(castId), data = mumbleWave(22050, voiceOf(castId, who), text);
-    const far = who && who !== G.player.human ? who.group.position.distanceTo(G.player.pos) : 0;
-    const buf = ctx.createBuffer(1, data.length, 22050); buf.getChannelData(0).set(data);
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf;
-    g.gain.value = far > 40 ? .95 : Math.max(.35, Math.min(.95, 1.15 - far / 22));
-    s.connect(g); g.connect(sfx); s.start(ctx.currentTime + .03);
-    const me = { id: castId }; api.talker = mouth = me; voiceNode = s; sayEnd = ctx.currentTime + .03 + data.length / 22050; music.duck(data.length / 22050 + .2);
-    s.onended = () => { if (voiceNode === s) voiceNode = null; if (api.talker === me) api.talker = null; };
+    const me = { id: castId }; api.talker = mouth = me; sayEnd = ctx.currentTime + Math.min(3, .6 + text.length * .03); setTimeout(() => { if (api.talker === me) api.talker = null; }, (sayEnd - ctx.currentTime) * 1000);
   }
 
   function say(castId, line) {
@@ -397,7 +390,7 @@ export function createAudio(G) {
     say, stopSay, clap, crowd, talker: null, music, meme: clips.meme, clips,
     radio(next) { if (next === false) return music.station(music.choice); if (ctx) noise(ctx.currentTime, .14, 'bandpass', 1500, .08, .5, sfx, .01, 4000); return music.step(typeof next === 'number' ? Math.round(next) : 1); },
     get sfxVol() { return sfxVol; }, setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); save('mm-sfx-vol', sfxVol); if (ctx) sfx.gain.setTargetAtTime(sfxVol, ctx.currentTime, .03); },
-    get voices() { return voices; }, setVoices(on) { voices = !!on; save('mm-mumble', voices ? 'on' : 'off'); if (!voices) stopSay(); },
+    get voices() { return voices; }, setVoices(on) { voices = !!on; save('mm-voices', voices ? 'on' : 'off'); if (!voices) stopSay(); },
     get nodes() { return { ctx, comp, master }; },
     skid() { if (ctx) noise(ctx.currentTime, .16, 'bandpass', 1900, .11, 6, sfx, .02, 1400); },
     swing() { if (ctx) noise(ctx.currentTime, .12, 'bandpass', 900, .16, .8, sfx, .03); }, knock(k = 1) { if (ctx) { const t = ctx.currentTime; tone(120, t, .09, 'sine', .3 * k, sfx, .002, 55); noise(t, .05, 'lowpass', 1100, .3 * k, .7, sfx, .001); } }, smack(k = 1) { if (ctx) { if (k >= 1) clips.meme('boom', { chance: .6, every: 20 }); const t = ctx.currentTime; noise(t, .035, 'bandpass', 2300, .5 + k * .4, .9, sfx, .001); noise(t + .008, .1, 'lowpass', 900, .5 * k + .25, .7, sfx, .002); tone(170 - 50 * k, t, .1 + .14 * k, 'sine', .45 + .3 * k, sfx, .002, 42); if (k > .9) noise(t + .5, .12, 'lowpass', 380, .5, .7, sfx, .004); } }, thump() { if (ctx) { const t = ctx.currentTime; tone(150, t, .16, 'sine', .55, sfx, .002, 50); noise(t, .06, 'lowpass', 1400, .5, .7, sfx, .001); } },

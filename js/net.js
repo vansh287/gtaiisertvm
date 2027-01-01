@@ -53,7 +53,7 @@ export function createNet(G) {
   }
   function fromRelay(u, k, d) {
     let p = peers.get(u); if (k === 'h') { if (!d || d.u !== u) return; const known = !!p; p = welcome(d); if (!p) return; p.rseen = performance.now(); if (!known) relay?.send('h', helloData(), [u]); return arrived(p); }
-    if (!p) return; p.rseen = performance.now(); if (k === 'p') gotPos(p, d); else if (k === 'e' && Array.isArray(d)) event(p, d); else if (k === 'b') gone(p, 'quit');
+    if (!p) return; p.rseen = performance.now(); if (k === 'p') gotPos(p, d); else if (k === 'e' && Array.isArray(d)) event(p, d); else if (k === 'b') gone(p, d ? 'drop' : 'quit');
   }
   // directly when that is open, otherwise through the message server
   function route(p, arr) { if (direct(p)) return p.d.ev(arr, p.id); const sent = relay?.send('e', arr, [p.id]); if (!sent && p.d) p.d.ev(arr, p.id); }
@@ -63,7 +63,7 @@ export function createNet(G) {
     const now = performance.now(); if (k === 'd') api.duel.recv(p, a);
     else if (k === 'pg') { if (Number.isFinite(a)) route(p, ['po', a]); }
     else if (k === 'po') { const t = now - a; if (t >= 0 && t < 10000) p.rtt = p.rtt ? p.rtt * .7 + t * .3 : t; }
-    else if (k === 'by') gone(p, 'quit');
+    else if (k === 'by') gone(p, a ? 'drop' : 'quit');
     else if (k === 'p') { if (PUNCH.includes(a) && !p.car && !p.h.down) p.h.punch(a, near(p, 2.5) ? player.human.head.getWorldPosition(new THREE.Vector3()) : null); }
     else if (k === 'fall') { const x = num(a, -14, 14), y = num(b, -2, 14), z = num(c, -14, 14); if (x !== null && y !== null && z !== null && p.h.group.visible && !p.h.down) { unride(p); p.h.knock(x, y, z, undefined, 1.2); } }
     else if (k === 'hit') { // a friend's punch counts only from close by, and not faster than a person can punch
@@ -87,11 +87,12 @@ export function createNet(G) {
     return code;
   };
   api.retry = () => api.start(code, name, look);
-  api.stop = silent => {
-    const old = links.splice(0), r = relay; if (code) { for (const p of peers.values()) if (p.d) p.d.ev(['by'], p.id); r?.send('b', 0); }
-    gen++; relay = null; api.duel?.closed(); for (const p of peers.values()) undress(p); peers.clear(); r?.close(); if (old.length) setTimeout(() => { for (const l of old) try { l.room.leave(); } catch { } }, 120); code = ''; status = 'off'; if (!silent) tell();
+  // away: the page is closing or reloading, which is a dropped line to the friend, not a goodbye
+  api.stop = (silent, away) => {
+    const old = links.splice(0), r = relay; if (code) { for (const p of peers.values()) if (p.d) p.d.ev(['by', away ? 1 : 0], p.id); r?.send('b', away ? 1 : 0); }
+    gen++; relay = null; if (!away) api.duel?.closed(); for (const p of peers.values()) undress(p); peers.clear(); r?.close(); if (old.length) setTimeout(() => { for (const l of old) try { l.room.leave(); } catch { } }, 120); code = ''; status = 'off'; if (!silent) tell();
   };
-  addEventListener('pagehide', e => { if (code && !e.persisted) api.stop(true); });
+  addEventListener('pagehide', e => { if (code && !e.persisted) api.stop(true, true); });
   // back from another app: sockets that slept are woken, and nobody is written off for the time we were away
   const woke = () => { if (document.hidden || !code) return; relay?.check(); const now = performance.now(); for (const p of peers.values()) { p.rseen = Math.max(p.rseen, now - 8000); } relay?.send('h', helloData()); api.send('pg', now); api.duel.woke(); };
   document.addEventListener('visibilitychange', woke); addEventListener('online', woke); // back from another app, or the phone changed networks
