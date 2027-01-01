@@ -26,6 +26,8 @@ const CSS = `.hx-heat{position:fixed;left:50%;transform:translateX(-50%);top:cal
 .hx-reel div{position:absolute;left:0;right:0;top:0;white-space:pre-line}.hx-reel:after{content:'';position:absolute;left:0;right:0;top:27px;height:28px;border-block:3px solid #c0392b;background:#f2a93b33}
 .hx-reel.cur{border-color:#f2a93b;box-shadow:0 0 10px #f2a93b}.hx-reel.got{background:#bfe8c4}
 .hx-want{font:900 16px monospace;color:#9fe8ff}
+.hx-panel.hx-cake{pointer-events:none;width:min(260px,60vw);top:18%;bottom:auto}
+@media (max-height:480px){.hx-panel.hx-cake{top:auto;bottom:6px;width:230px}}@media (orientation:portrait){.hx-panel.hx-cake{top:250px}}
 .hx-dial{font:900 40px monospace;background:#000;border-radius:10px;padding:2px 18px;display:inline-block;margin:4px}.hx-dial.hit{color:#6dffa0;box-shadow:0 0 12px #6dffa0}
 .hx-bag{position:fixed;right:calc(10px + env(safe-area-inset-right));top:46%;z-index:5;font:900 15px system-ui,sans-serif;color:#fff;background:#2f5c40ee;border:2px solid #f6e7c8;border-radius:8px;padding:5px 10px;pointer-events:none;text-align:right}
 .hx-screen{position:fixed;inset:0;z-index:36;background:#0E1B22cc;display:flex;align-items:center;justify-content:center;font:600 14px/1.4 system-ui,sans-serif;color:#f6e7c8;touch-action:pan-y}
@@ -303,7 +305,7 @@ export function createHeist(G, { ROOM }) {
     G.ui.toast('Walk it to your hostel. Sharp turns and running throw slices off.'); phoning = true; G.emit('robbery', { kind: 'cake' });
   }
   function dropCake() { if (!cakeOn) return; cakeOn.m.removeFromParent(); cakeOn = null; cakeUi.hidden = true; shop.big.visible = true; }
-  const cakeUi = el('div', 'hx-panel'); cakeUi.hidden = true; cakeUi.style.pointerEvents = 'none'; cakeUi.style.width = 'min(260px,60vw)'; cakeUi.style.bottom = 'auto'; cakeUi.style.top = '18%';
+  const cakeUi = el('div', 'hx-panel hx-cake'); cakeUi.hidden = true;
   const cakeLabel = el('b', '', cakeUi), tiltBar = el('div', 'hx-bar', cakeUi), tiltDot = el('i', '', tiltBar); tiltDot.style.width = '8%';
   const slice = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .16, 8, 1, false, 0, .8), new THREE.MeshStandardMaterial({ color: '#f28fb0', roughness: .6 }));
   const fallen = [];

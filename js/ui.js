@@ -325,7 +325,7 @@ export function createUI(G) {
       const [x, y] = toScreen(cx, cz); label(b.n, x, y, 11, '#ffd9c9');
     }
     // what the colours mean
-    bmx.font = 'bold 12px system-ui,sans-serif'; let ky = bm.height - 14 - 18 * 4; bmx.fillStyle = 'rgba(14,27,34,.8)'; bmx.fillRect(8, ky - 14, 116, 18 * 5 + 10);
+    bmx.font = 'bold 12px system-ui,sans-serif'; const kn = Object.keys(KIND).length; let ky = bm.height - 14 - 18 * (kn - 1); bmx.fillStyle = 'rgba(14,27,34,.8)'; bmx.fillRect(8, ky - 14, 134, 18 * kn + 10);
     for (const [c, n] of Object.values(KIND)) { bmx.fillStyle = c; bmx.fillRect(16, ky - 5, 11, 11); bmx.fillStyle = '#F6E7C8'; bmx.textAlign = 'left'; bmx.fillText(n, 34, ky + 1); ky += 18; } bmx.textAlign = 'center';
     // north mark
     const nx = bm.width - 34, ny = bm.height - 40;
