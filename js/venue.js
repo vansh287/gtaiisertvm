@@ -8,12 +8,12 @@ const FLAG = ['#e4572e', '#f2a93b', '#2e9e6b', '#3a6ea5', '#f4f1e4', '#c2447a'];
 const BOARDS = ['HOWZAT? No idea.', 'Umpire is also the bowler\u2019s roommate', 'Attendance: 74.9%. Still not enough.', 'Maggi break at drinks', 'No third umpire. Only vibes.', 'Man of the match gets one chai'];
 
 export function createVenue(G) {
-  const scene = G.scene, R = Math.random, pts = [], uT = { value: 0 };
+  const scene = G.scene, R = Math.random, uT = { value: 0 }, LO = G.quality === 'low';
   const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const box = (w, h, d, c, x, y, z, ry = 0) => paint(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), c);
   const pole = (r, h, c, x, y, z) => paint(new THREE.CylinderGeometry(r * .7, r, h, 6).translate(x, y + h / 2, z), c);
   const tri = (a, b, c, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); g.computeVertexNormals(); return paint(g, col); };
-  const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }), lit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const solid = LO ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }), lit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const glowT = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 1, 32, 32, 31); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,230,180,.55)'); q.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), { repeat: false });
 
   const washT = tex(canvas(128, 128, g => { const q = g.createRadialGradient(64, 64, 8, 64, 64, 64); q.addColorStop(0, '#6a6a60'); q.addColorStop(.6, '#4a4a44'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }), { repeat: false });
@@ -26,7 +26,7 @@ export function createVenue(G) {
     // bunting right round, on thin poles
     const posts = ring(big ? 7.5 : 2.6, big ? 32 : 16), top = big ? 3.4 : 2.9;
     posts.forEach(([x, z], i) => {
-      const y = gy(x, z); S.push(pole(.06, top + .1, '#d8d4c4', x, y, z)); const [u, w] = posts[(i + 1) % posts.length], v = gy(u, w), len = Math.hypot(u - x, w - z), n = Math.max(2, len / .75 | 0);
+      const y = gy(x, z); S.push(pole(.06, top + .1, '#d8d4c4', x, y, z)); const [u, w] = posts[(i + 1) % posts.length], v = gy(u, w), len = Math.hypot(u - x, w - z), n = Math.max(2, len / (LO ? 1.35 : .75) | 0);
       const at = t => [x + (u - x) * t, y + top + (v - y) * t - Math.sin(t * Math.PI) * .35, z + (w - z) * t];
       for (let k = 0; k < n; k++) { const a = at((k + .1) / n), b = at((k + .85) / n), m = at((k + .48) / n); S.push(tri(a, b, [m[0], m[1] - .42, m[2]], FLAG[(i * 7 + k) % FLAG.length])); }
       if (i % 2 === 0) for (let k = 1; k < 4; k++) { const p = at(k / 4); L.push(paint(new THREE.SphereGeometry(.07, 6, 4).translate(p[0], p[1] - .04, p[2]), ['#ffe9a8', '#ff9d7a', '#a8e0ff'][k % 3])); glow.push(p[0], p[1] - .04, p[2]); }
@@ -54,19 +54,23 @@ export function createVenue(G) {
     // cycles left leaning beside the tent
     for (let i = 0; i < 4; i++) { const x = px - 1.5 + i * .55, z = pz - span / 2 - 2.4, y = gy(x, z); for (const k of [-.5, .5]) S.push(paint(new THREE.TorusGeometry(.3, .035, 5, 14).rotateY(Math.PI / 2).translate(x, y + .34, z + k), '#17191c')); S.push(box(.04, .04, .8, FLAG[i], x, y + .6, z), box(.04, .45, .04, FLAG[i], x, y + .5, z - .22), box(.4, .04, .04, '#2b2f33', x, y + .92, z + .42), box(.04, .45, .04, FLAG[i], x, y + .7, z + .42)); }
     // boards with lines nobody approved, facing the middle
-    const bw = big ? 5.6 : 3.2, bh = bw / 5.6, boards = [], tx2 = tex(canvas(512, 576, g => { BOARDS.forEach((s, i) => { g.fillStyle = ['#12303a', '#7c1f1f', '#1f5c40', '#5b3a86', '#8a5a10', '#1c4a86'][i]; g.fillRect(0, i * 96, 512, 96); g.strokeStyle = '#f6e7c8'; g.lineWidth = 4; g.strokeRect(6, i * 96 + 6, 500, 84); g.fillStyle = '#fff3d6'; let f = 40; do g.font = `800 ${f--}px Arial`; while (g.measureText(s).width > 476); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, i * 96 + 50); }); }), { repeat: false });
+    const bw = big ? 5.6 : 3.2, bh = bw / 5.6, boards = [], tx2 = tex(canvas(512, 608, g => { g.fillStyle = '#fff'; g.fillRect(0, 576, 512, 32); BOARDS.forEach((s, i) => { g.fillStyle = ['#12303a', '#7c1f1f', '#1f5c40', '#5b3a86', '#8a5a10', '#1c4a86'][i]; g.fillRect(0, i * 96, 512, 96); g.strokeStyle = '#f6e7c8'; g.lineWidth = 4; g.strokeRect(6, i * 96 + 6, 500, 84); g.fillStyle = '#fff3d6'; let f = 40; do g.font = `800 ${f--}px Arial`; while (g.measureText(s).width > 476); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, i * 96 + 50); }); }), { repeat: false });
     [[cx + hw + (big ? 9 : 3.4), cz - hd * .45], [cx + hw + (big ? 9 : 3.4), cz + hd * .45], [cx - hw * .6, cz + hd + (big ? 9.5 : 3.4)], [cx + hw * .6, cz + hd + (big ? 9.5 : 3.4)], [cx - hw * .6, cz - hd - (big ? 9.5 : 3.4)], [cx + hw * .6, cz - hd - (big ? 9.5 : 3.4)]].forEach(([x, z], i) => {
-      const y = gy(x, z), g = new THREE.PlaneGeometry(bw, bh), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, (5 - i + uv.getY(k)) / 6); g.rotateY(Math.atan2(cx - x, cz - z)).translate(x, y + 1.5 + bh / 2, z); boards.push(g); S.push(pole(.07, 1.5 + bh / 2, '#5b6368', x, y, z));
+      const y = gy(x, z), g = new THREE.PlaneGeometry(bw, bh), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, (32 + (5 - i + uv.getY(k)) * 96) / 608); g.rotateY(Math.atan2(cx - x, cz - z)).translate(x, y + 1.5 + bh / 2, z); boards.push(g); S.push(pole(.07, 1.5 + bh / 2, '#5b6368', x, y, z));
     });
     const g = new THREE.Group(), mesh = (geos, m) => { const o = new THREE.Mesh(mergeGeometries(geos), m); g.add(o); return o; };
-    mesh(S, solid).receiveShadow = true; mesh(L, lit); mesh(boards, new THREE.MeshBasicMaterial({ map: tx2, side: THREE.DoubleSide, color: '#e8e4da' }));
+    if (LO) {
+      const plain = g => g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2).fill(8 / 608), 2));
+      const all = S.concat(L).map(g => (plain(g), g)).concat(boards.map(b => { const n = b.toNonIndexed(); n.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 3).fill(.9), 3)); return n; }));
+      mesh(all, new THREE.MeshLambertMaterial({ map: tx2, vertexColors: true, side: THREE.DoubleSide }));
+    } else { mesh(S, solid).receiveShadow = true; mesh(L, lit); mesh(boards, new THREE.MeshBasicMaterial({ map: tx2, side: THREE.DoubleSide, color: '#e8e4da' })); }
     const cloud = (p, size) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const o = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowT, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9, fog: false })); g.add(o); return o; };
     g.userData.night = [cloud(glow, .9), cloud(heads, big ? 11 : 6)];
     // the floodlights' wash on the grass: no real light, just brightness laid over the ground
     { const n = 24, w = (hw + 12) * 2, d = (hd + 12) * 2, geo = new THREE.PlaneGeometry(w, d, n, n).rotateX(-Math.PI / 2).translate(cx, 0, cz), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, gy(p.getX(i), p.getZ(i)) + .16);
       const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: washT, color: '#7f8f80', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -40 })); o.renderOrder = 1; g.add(o); g.userData.night.push(o); }
     // steam off the chai
-    const st = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 14 }, (_, i) => [tx + .1, ty + 1.45, tz - .6]).flat(), 3)), new THREE.PointsMaterial({ map: glowT, color: '#dfe6e8', size: .35, transparent: true, opacity: .35, depthWrite: false })); g.add(st);
+    const st = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 14 }, (_, i) => [tx + .1, ty + 1.45, tz - .6]).flat(), 3)), new THREE.PointsMaterial({ map: glowT, color: '#dfe6e8', size: .35, transparent: true, opacity: .35, depthWrite: false })); if (!LO) g.add(st);
     st.onBeforeRender = () => { const p = st.geometry.attributes.position; for (let i = 0; i < 14; i++) { const k = (uT.value * .45 + i / 14) % 1; p.setXYZ(i, tx + .1 + Math.sin(k * 7 + i) * .12 * k, ty + 1.45 + k * 1.2, tz - .6 + Math.cos(k * 5 + i) * .1 * k); } p.needsUpdate = true; };
     g.userData.field = { cx, cz, hw, hd }; scene.add(g); return g;
   }
@@ -74,8 +78,8 @@ export function createVenue(G) {
   /* ---------- the pitch invader ---------- */
   const dog = (() => {
     const S = [box(.26, .28, .62, '#b98a54', 0, .42, 0), box(.22, .22, .24, '#b98a54', 0, .62, .38), box(.11, .09, .14, '#8a6238', 0, .58, .55), box(.05, .12, .05, '#6e4c2b', -.08, .77, .36), box(.05, .12, .05, '#6e4c2b', .08, .77, .36), box(.05, .3, .05, '#b98a54', 0, .68, -.36), box(.03, .03, .02, '#16110c', -.06, .66, .5), box(.03, .03, .02, '#16110c', .06, .66, .5)];
-    const body = new THREE.Mesh(mergeGeometries(S), solid), g = new THREE.Group(); g.add(body);
-    const legG = box(.07, .32, .07, '#8a6238', 0, -.16, 0), legs = [[-.09, .22], [.09, .22], [-.09, -.22], [.09, -.22]].map(([x, z]) => { const m = new THREE.Mesh(legG, solid); m.position.set(x, .32, z); g.add(m); return m; });
+    const g = new THREE.Group(); if (LO) for (const x of [-.09, .09]) for (const z of [.22, -.22]) S.push(box(.07, .32, .07, '#8a6238', x, .16, z)); g.add(new THREE.Mesh(mergeGeometries(S), solid));
+    const legG = box(.07, .32, .07, '#8a6238', 0, -.16, 0), legs = (LO ? [] : [[-.09, .22], [.09, .22], [-.09, -.22], [.09, -.22]]).map(([x, z]) => { const m = new THREE.Mesh(legG, solid); m.position.set(x, .32, z); g.add(m); return m; });
     g.visible = false; scene.add(g); return { g, legs, t: 14, run: null };
   })();
   function invade(dt, F) {
