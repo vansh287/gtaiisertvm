@@ -30,12 +30,12 @@ export function createCrash(G) {
 
   /* ---------- dents: this car's own vertices, pushed in round the point of impact ---------- */
   const pt = new THREE.Vector3(), lp = new THREE.Vector3(), v3 = new THREE.Vector3(), dirv = new THREE.Vector3();
+  const panels = (o, fn) => { if (!o || o === G.player.human.group) return; fn(o); for (let i = 0; i < o.children.length; i++) panels(o.children[i], fn); };
   function dent(v, x, y, z, depth) {
     const body = v.m.userData.body; if (!body || (v.dents = (v.dents || 0) + 1) > 14) return; v.m.updateMatrixWorld(true); lp.set(x, y, z); body.worldToLocal(lp);
     dirv.set(-lp.x, 0, -lp.z).normalize(); const RR = .85;
-    body.traverse(o => {
+    panels(body, o => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return; let g = o.geometry; if (!g.attributes.position || g.attributes.position.count < 60) return;
-      if (o.parent !== body && o.parent?.isGroup && o.parent.userData.isHuman) return;
       if (!g.userData.own) { g = o.geometry = g.clone(); g.userData = { own: true, p: g.attributes.position.array.slice(), n: g.attributes.normal?.array.slice() }; }
       const p = g.attributes.position, n = g.attributes.normal; let hit = false;
       for (let i = 0; i < p.count; i++) {
@@ -47,7 +47,7 @@ export function createCrash(G) {
     });
   }
   function undent(v) {
-    v.dents = 0; v.m.userData.body?.traverse(o => { const g = o.geometry, u = g?.userData; if (!u?.own) return; g.attributes.position.array.set(u.p); g.attributes.position.needsUpdate = true; if (u.n) { g.attributes.normal.array.set(u.n); g.attributes.normal.needsUpdate = true; } });
+    v.dents = 0; panels(v.m.userData.body, o => { const g = o.geometry, u = g?.userData; if (!u?.own) return; g.attributes.position.array.set(u.p); g.attributes.position.needsUpdate = true; if (u.n) { g.attributes.normal.array.set(u.n); g.attributes.normal.needsUpdate = true; } });
   }
 
   /* ---------- damage, breakdown and repair ---------- */
@@ -131,7 +131,7 @@ export function createCrash(G) {
         const dx = o.x - v.x - sx * j, dz = o.z - v.z - cz * j, d = Math.hypot(dx, dz), min = s.r + t.r; if (d >= min || d < .01) continue;
         const m1 = MASS[v.kind] || 1, m2 = MASS[o.kind] || 1, share = m1 / (m1 + m2), nx = dx / d, nz = dz / d, vn = (sx * nx + cz * nz) * v.speed;
         o.x += nx * (min - d) * share; o.z += nz * (min - d) * share; v.x -= nx * (min - d) * (1 - share); v.z -= nz * (min - d) * (1 - share);
-        if (vn > 1) { o.kx = (o.kx || 0) + nx * vn * share * 1.5; o.kz = (o.kz || 0) + nz * vn * share * 1.5; o.ks = (o.ks || 0) + (nx * cz - nz * sx) * vn * share * (j > 0 ? .6 : -.6); v.speed *= 1 - (1 - share) * .55; if (vn > 4.5) { G.audio.crash(); G.emit('crash', { speed: vn }); if (m2 < .7) o.tip = (R() < .5 ? -1 : 1) * 1.35; } }
+        if (vn > 1) { o.kx = (o.kx || 0) + nx * vn * share * 1.5; o.kz = (o.kz || 0) + nz * vn * share * 1.5; o.ks = (o.ks || 0) + (nx * cz - nz * sx) * vn * share * (j > 0 ? .6 : -.6); v.speed *= 1 - (1 - share) * .55; if (vn > 4.5 && T - (o.bang ?? -9) > 1) { o.bang = T; G.audio.crash(); G.emit('crash', { speed: vn }); if (m2 < .7) o.tip = (R() < .5 ? -1 : 1) * 1.35; } }
         pushed.add(o); break;
       }
     }
