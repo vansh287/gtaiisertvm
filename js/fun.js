@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createExam } from './exam.js';
 import { createLeak } from './leak.js';
 import { SPORTS } from './sports.js';
+import { createClub } from './club.js';
 
 const CSS = `.fun-hud,.fun-hud div{box-sizing:border-box}.fun-hud{position:fixed;inset:0;pointer-events:none;z-index:30;color:#f6e7c8}.fun-hud .off{display:none!important}
 .fun-top{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);width:min(360px,62vw);background:rgba(14,27,34,.9);border:1px solid rgba(242,169,59,.5);border-radius:10px;padding:7px 10px;text-align:center;font-size:13px}
@@ -39,7 +40,7 @@ export function createFun(G, I) {
   let cur = null, saved = null;
   const api = { active: false, offer: null, get seated() { return !!cur?.seated; }, get current() { return cur?.id || null; }, game: id => games.find(g => g.id === id) };
   const ctx = { G, I, hud, el, btn, show, txt, meter, showCard, closeCard, say, free, get card() { return !!card; }, end: () => end(true), again: () => { const { id } = cur, m = mode; end(true); start(id, m); } };
-  let mode, duel = null; const games = [createExam(ctx), createLeak(ctx), ...SPORTS.map(c => c(ctx))];
+  let mode, duel = null; const games = [createExam(ctx), createLeak(ctx), createClub(ctx), ...SPORTS.map(c => c(ctx))];
 
   // two: the duel object from js/duel.js when a friend is on the other side
   function start(id, m, two) {
@@ -61,7 +62,7 @@ export function createFun(G, I) {
     if (saved.inside) G.enter(saved.inside); else if (P.inside) G.enter(null);
     if (saved.inside) { P.pos.copy(saved.pos); P.heading = saved.h; } else G.teleport(saved.pos.x, saved.pos.z, saved.h);
   }
-  const quit = () => { if (!cur) return; const sport = cur.sport, two = duel?.alive; end(true); G.audio.meme?.('tata', { every: 20 }); G.ui.toast(two ? 'You left the match.' : sport ? 'Walked off. It goes in the books as rain.' : 'Caper abandoned. Nobody saw anything.'); };
+  const quit = () => { if (!cur) return; const sport = cur.sport, bye = cur.bye, two = duel?.alive; end(true); G.audio.meme?.('tata', { every: 20 }); G.ui.toast(two ? 'You left the match.' : sport ? 'Walked off. It goes in the books as rain.' : bye || 'Caper abandoned. Nobody saw anything.'); };
   addEventListener('keydown', e => {
     if (!cur || e.repeat || !G.ui.playing || G.state.paused) return;
     if (e.code === 'Backspace') quit(); else if (!card) cur.key?.(e.code, e); else if (e.code === 'Enter') { e.preventDefault(); card.querySelector('button')?.click(); }
