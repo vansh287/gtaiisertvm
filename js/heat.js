@@ -138,7 +138,7 @@ export function createHeat(G, kit) {
     if (lv !== lastLevel) { if (lv >= 5 && lastLevel < 5) { hot = true; unseen = 0; last.x = P.pos.x; last.z = P.pos.z; kit.meme('dun'); } lastLevel = lv; }
     for (let i = pend.length - 1; i >= 0; i--) { const c = pend[i]; if ((c.t -= dt) > 0) continue; pend.splice(i, 1); if (c.report) continue; if (c.npc && (c.npc.human.down || c.npc.stunT > 0)) { G.ui.toast('The witness dropped the phone. Lucky.', 'good'); continue; } apply(c.n, c.why); lv = level(); }
     if (hot && lv <= 0) clear();
-    if (!hot) { setPill(''); group.visible = false; if (lv > 0 && lv < 5 && (paper += dt) > 90) { paper = 0; S.warnings = lv - 1; lastLevel = lv - 1; G.ui.toast('One show-cause notice got lost in the office. Lucky.', 'good'); } if (kit.bag > 0 && !pend.length && !kit.busy) kit.secure('Nobody is after you.'); return; }
+    if (!hot) { setPill(''); group.visible = false; if (lv > 0 && lv < 5 && (paper += dt) > 90) { paper = 0; S.warnings = lv - 1; lastLevel = lv - 1; G.ui.toast('One show-cause notice got lost in the office. Lucky.', 'good'); } if (kit.bag > 0 && !pend.length && !kit.busy && !P.inside) kit.secure('Nobody is after you.'); return; }
     const off = G.fun?.active || G.ring?.live || G.trials?.active || caughtOpen;
     group.visible = !P.inside && !off; if (off) { setPill(''); return; }
     const ride = G.debug?.ride || null;
@@ -147,8 +147,8 @@ export function createHeat(G, kit) {
     if ((spawnT -= dt) < 0) { spawnT = 2.5; if (!P.inside) muster(); }
     const was = seenNow; if ((look -= dt) < 0) { look = .2; seenNow = false; for (const u of units) { u.sees = u.on && sees(u); seenNow ||= u.sees; } }
     if (seenNow) { unseen = 0; cool = 0; last.x = P.pos.x; last.z = P.pos.z; if (!was && blind > 0) blind = 0; } else unseen += dt;
-    if (unseen > 5) { cool += dt * (P.inside ? doorCamp ? .6 : 1.8 : 1); if (cool > 8) { cool = 0; const w = level() - 1; S.warnings = w; lastLevel = w; if (w <= 0) { const had = kit.bag; clear(had ? '' : 'They gave up and went for chai.'); if (had) kit.secure('They gave up.'); return; } G.ui.toast(`They are losing interest. Notice ${w}/5.`, 'good'); } }
-    setPill(`NOTICE ${level()}/5 · ` + (seenNow ? 'THEY SEE YOU' : unseen < 5 ? 'LOSING SIGHT' : P.inside ? 'HIDING' : 'SEARCHING'), seenNow ? 'seen' : 'hidden2');
+    if (unseen > 5 && !kit.crimeScene()) { cool += dt * (P.inside ? doorCamp ? .6 : 1.8 : 1); if (cool > 8) { cool = 0; const w = level() - 1; S.warnings = w; lastLevel = w; if (w <= 0) { const had = kit.bag; clear(had ? '' : 'They gave up and went for chai.'); if (had) kit.secure('They gave up.'); return; } G.ui.toast(`They are losing interest. Notice ${w}/5.`, 'good'); } }
+    setPill(`NOTICE ${level()}/5 · ` + (seenNow ? 'THEY SEE YOU' : unseen < 5 ? 'LOSING SIGHT' : kit.crimeScene() ? 'ALARM, GET OUT' : P.inside ? 'HIDING' : 'SEARCHING'), seenNow ? 'seen' : 'hidden2');
     let near = null;
     for (const u of units) {
       if (!u.on) continue; const p = P.pos, pd = P.inside ? 999 : Math.hypot(p.x - u.x, p.z - u.z); let tx, tz, sp = u.max, stop = u.kind === 'foot' ? .9 : u.kind === 'cycle' ? 2 : 3.4;
