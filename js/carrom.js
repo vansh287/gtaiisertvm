@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, clamp, lerp, rnd, pick } from './sportkit.js';
+import { num, int } from './duel.js';
+import { LOOKS } from './net.js';
 
 const HALF = .37, RC = .0159, RS = .0206, RP = .0245, PK = HALF - .0235, BASE = .2515, SPAN = .211, FR = .52, HS = 1 / 480; // metres; friction as slowing in m/s2
 const L = {
@@ -37,17 +39,18 @@ export const createCarrom = F => {
   /* ---------- the pieces: x to the right, z towards you ---------- */
   function rack(n) { const P = [{ c: 'q', x: 0, z: 0 }]; for (let i = 0; i < 6; i++) P.push({ c: i % 2 ? 'b' : 'w', x: Math.sin(i * Math.PI / 3) * RC * 2.03, z: Math.cos(i * Math.PI / 3) * RC * 2.03 }); for (const i of [0, 1, 4, 5, 8, 9, 2, 3, 6, 7, 10, 11]) { const d = i % 2 ? RC * 3.53 : RC * 4.08; P.push({ c: i % 2 ? 'b' : 'w', x: Math.sin(i * Math.PI / 6) * d, z: Math.cos(i * Math.PI / 6) * d }); }
     const cnt = { w: 0, b: 0, q: 0 }; const out = P.filter(p => p.c === 'q' || cnt[p.c]++ < n); for (const p of out) { p.vx = p.vz = 0; p.on = true; p.y = 0; } return out; }
-  function start(mode = 'easy') {
-    if (!K) build(); K.open(); const [name, role, err, cast] = FOES[mode] || FOES.easy; S = { mode, foe: { name, role, err }, men: rack(6), turn: 0, phase: 'aim', sx: 0, ang: 0, pow: .55, t: 0, got: [0, 0], due: [0, 0], queen: null, hold: null, shots: 0, wait: 0, side: ['w', 'b'] };
-    S.s = { x: 0, z: BASE, vx: 0, vz: 0, on: true, y: 0, striker: true }; const h = S.h = K.man(cast, 71); K.put(h, W.x, W.y, W.z - .95, 0); K.put(K.me, W.x, W.y, W.z + .95, Math.PI); K.me.group.visible = false;
+  function start(mode = 'easy', duel, resume) {
+    if (!K) build(); K.open(); const [name, role, err, cast] = duel ? [duel.foe.name, 'friend', .03, null] : FOES[mode] || FOES.easy; S = { mode, foe: { name, role, err }, men: rack(6), turn: 0, phase: 'aim', sx: 0, ang: 0, pow: .55, t: 0, got: [0, 0], due: [0, 0], queen: null, hold: null, shots: 0, wait: 0, side: ['w', 'b'] };
+    S.s = { x: 0, z: BASE, vx: 0, vz: 0, on: true, y: 0, striker: true }; const L0 = duel && (LOOKS[duel.foe.look] || LOOKS[0]), h = S.h = duel ? K.man(L0[0], L0[1]) : K.man(cast, 71); K.put(h, W.x, W.y, W.z - .95, 0); K.put(K.me, W.x, W.y, W.z + .95, Math.PI); K.me.group.visible = false;
     K.on.down = d => { S.drag = S.phase === 'aim' && S.turn === 0 ? { x: d.x, sx: S.sx, m: null } : null; }; K.on.move = d => { const D = S.drag; if (!D || S.phase !== 'aim') return; if (!D.m && d.len > .03) D.m = d.dy > Math.abs(d.dx) * .8 ? 'pull' : 'slide'; if (D.m === 'slide') S.sx = clamp(D.sx + (d.x - D.x) * innerWidth / Math.min(innerWidth, innerHeight) * .62, -SPAN, SPAN); if (D.m === 'pull') { const A = clamp(-Math.atan2(d.dx, Math.max(.02, d.dy)), -1.35, 1.35); S.ang = S.pulled ? lerp(S.ang, A, .45) : A; S.pow = clamp((d.len - .05) / .38, 0, 1); S.pulled = d.len > .09; if (S.pulled) K.tip(''); } }; K.on.up = () => { const D = S.drag; S.drag = null; if (D?.m === 'pull' && S.pulled && S.phase === 'aim') { S.pulled = false; shoot(S.ang, S.pow); } S.pulled = false; };
+    if (duel) return versus(duel, resume);
     turn(0); K.big('CARROM', false, 1.2); G.audio.pickup?.();
   }
   const left = k => S.men.filter(m => m.on && m.c === S.side[k]).length, legal = () => !S.men.some(m => m.on && Math.hypot(m.x - S.sx, m.z - (S.turn ? -BASE : BASE)) < RC + RS + .0005);
-  function board() { K.score(`You ${6 - left(0)} : ${6 - left(1)} ${S.foe.name.split(' ').pop()}`, S.turn ? `${S.foe.name} is thinking` : `You are white. ${left(0)} left` + (S.queen === 0 ? ', queen yours' : S.men.some(m => m.c === 'q' && m.on) ? ', queen on the board' : '')); }
-  function turn(k) { S.turn = k; S.phase = 'aim'; S.t = 0; S.foul = false; S.in = []; S.charge = null; Object.assign(S.s, { vx: 0, vz: 0, on: true, y: 0, z: k ? -BASE : BASE }); S.sx = 0; for (let i = 1; i < 40 && !legal(); i++) S.sx = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .012; if (k) think(); K.tip(k ? '' : G.isTouch ? 'Slide sideways to place the striker. Pull back and let go to shoot, like a catapult.' : 'A / D place the striker, W / S turn the aim, hold Space for power. Or pull back with the mouse.'); F.show(W.go, !k); board(); }
+  function board() { K.score(`You ${6 - left(0)} : ${6 - left(1)} ${S.foe.name.split(' ').pop()}`, S.turn ? `${S.foe.name} is ${S.duel ? 'aiming' : 'thinking'}` : `You are ${S.side[0] === 'w' ? 'white' : 'black'}. ${left(0)} left` + (S.queen === 0 ? ', queen yours' : S.men.some(m => m.c === 'q' && m.on) ? ', queen on the board' : '')); }
+  function turn(k) { S.turn = k; S.phase = 'aim'; S.t = 0; S.foul = false; S.in = []; S.charge = null; Object.assign(S.s, { vx: 0, vz: 0, on: true, y: 0, z: k ? -BASE : BASE }); S.sx = 0; for (let i = 1; i < 40 && !legal(); i++) S.sx = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .012; if (k && !S.duel) think(); if (S.duel) S.snap = picture(); K.tip(k ? '' : G.isTouch ? 'Slide sideways to place the striker. Pull back and let go to shoot, like a catapult.' : 'A / D place the striker, W / S turn the aim, hold Space for power. Or pull back with the mouse.'); F.show(W.go, !k); board(); }
   function press() { if (S?.phase === 'aim' && !S.turn) { if (S.charge == null) S.charge = 0; else { const p = S.pow; S.charge = null; shoot(S.ang, p); } } }
-  function shoot(ang, pow) { if (S.phase !== 'aim') return; if (!legal()) return G.ui.toast('The striker is touching a piece. Move it.'); const v = lerp(.45, 3.3, Math.pow(pow, 1.25)), d = S.turn ? 1 : -1; S.s.x = S.sx; S.s.vx = Math.sin(ang) * v; S.s.vz = Math.cos(ang) * v * d; S.phase = 'roll'; S.t = 0; S.shots++; K.hit(.08 + pow * .3); K.meter(null); K.tip(''); F.show(W.go, false); K.sound.pock(.7); }
+  function shoot(ang, pow) { if (S.phase !== 'aim') return; if (!legal() && !(S.duel && S.turn)) return G.ui.toast('The striker is touching a piece. Move it.'); S.duel && !S.turn && S.duel.send('shot', { n: S.shots + 1, x: S.sx, a: ang, p: pow }); const v = lerp(.45, 3.3, Math.pow(pow, 1.25)), d = S.turn ? 1 : -1; S.s.x = S.sx; S.s.vx = Math.sin(ang) * v; S.s.vz = Math.cos(ang) * v * d; S.phase = 'roll'; S.t = 0; S.shots++; K.hit(.08 + pow * .3); K.meter(null); K.tip(''); F.show(W.go, false); K.sound.pock(.7); }
   /* ---------- physics: small steps, equal treatment for every disc ---------- */
   function step(all, h, hit, rail) {
     for (const a of all) { if (!a.on) continue; const v = Math.hypot(a.vx, a.vz); if (v > 0) { const k = Math.max(0, v - FR * h) / v; a.vx *= k; a.vz *= k; a.x += a.vx * h; a.z += a.vz * h; } const r = a.striker ? RS : RC;
@@ -63,28 +66,51 @@ export const createCarrom = F => {
   }
   function trial(c) { const all = [{ x: c.sx, z: -BASE, vx: 0, vz: 0, on: true, striker: true }, ...S.men.filter(m => m.on).map(m => ({ ...m }))], v = lerp(.45, 3.3, Math.pow(c.pow, 1.25)); all[0].vx = Math.sin(c.ang) * v; all[0].vz = Math.cos(c.ang) * v; for (let i = 0; i < 420 && moving(all); i++) step(all, 1 / 200); let s = 0; for (const a of all) if (!a.on) s += a.striker ? -3 : a.c === S.side[1] ? 2 : a.c === 'q' ? 2.2 : -2; return s; }
   function settle() { // everything has stopped: rules
-    const k = S.turn, o = 1 - k, own = S.in.filter(a => a.c === S.side[k]).length, other = S.in.filter(a => a.c === S.side[o]).length, q = S.in.some(a => a.c === 'q'), foul = !S.s.on; let again = false, say = null; const back = c => { const m = S.men.find(p => !p.on && p.c === c && !p.lent); if (!m) return; Object.assign(m, { on: true, vx: 0, vz: 0, y: 0 }); let r = 0, a = 0; do { m.x = Math.sin(a) * r; m.z = Math.cos(a) * r; a += 1; r += .0022; } while (S.men.some(p => p !== m && p.on && Math.hypot(p.x - m.x, p.z - m.z) < RC * 2.02)); };
-    if (foul) { if (own) back(S.side[k]); back(S.side[k]); if (q || S.hold === k) { back('q'); S.hold = null; } K.big('FOUL', !k, 1); say = 'foul'; G.audio.meme?.('scratch', { every: 8 }); }
+    const k = S.turn, o = 1 - k, tell = S.duel && !k ? { n: S.shots, in: S.in.map(a => S.men.indexOf(a)).filter(i => i >= 0), foul: !S.s.on, pre: S.men.map(a => +a.on) } : null, own = S.in.filter(a => a.c === S.side[k]).length, other = S.in.filter(a => a.c === S.side[o]).length, q = S.in.some(a => a.c === 'q'), foul = !S.s.on; let again = false, say = null; const back = c => { const m = S.men.find(p => !p.on && p.c === c && !p.lent); if (!m) return; Object.assign(m, { on: true, vx: 0, vz: 0, y: 0 }); let r = 0, a = 0; do { m.x = Math.sin(a) * r; m.z = Math.cos(a) * r; a += 1; r += .0022; } while (S.men.some(p => p !== m && p.on && Math.hypot(p.x - m.x, p.z - m.z) < RC * 2.02)); };
+    if (foul) { if (own) back(S.side[k]); back(S.side[k]); if (q || S.hold === k) { back('q'); S.hold = null; } K.big('FOUL', !k, 1); G.audio.meme?.('scratch', { every: 8 }); say = 'foul'; }
     else { if (q) { if (own) { S.queen = k; S.hold = null; K.big('QUEEN COVERED', !!k); } else { S.hold = k; if (!k) say = 'queen'; } again = true; } else if (S.hold === k) { if (own) { S.queen = k; S.hold = null; K.big('QUEEN COVERED', !!k); } else { back('q'); S.hold = null; G.ui.toast('Queen not covered. She goes back.'); } } if (own) { again = true; if (!k && !say) say = 'good'; } else if (!k && !q && Math.random() < .5) say = 'miss'; }
     // a side that clears its men while the queen is still out must bring one back
     for (const s of [0, 1]) if (!left(s) && S.queen === null && S.men.some(m => m.c === 'q')) { back(S.side[s]); if (S.hold === s) { back('q'); S.hold = null; } G.ui.toast(s ? 'He must take the queen first. One piece returns.' : 'Take the queen first. One of yours returns.'); again = again && s !== k; }
-    if (say) K.voice('roomie', 'Roommate Appu', say, L[say]); board(); if (!left(0) || !left(1)) return over(left(0) ? 1 : 0); turn(again ? k : o); if (again && !k) G.ui.toast('Your turn again.', 'good');
+    if (say) K.voice('roomie', S.duel ? 'Commentator' : 'Roommate Appu', say, L[say]); if (tell) S.duel.send('board', { ...tell, men: S.men.map(a => [+a.x.toFixed(4), +a.z.toFixed(4), +a.on]) }); board(); if (!left(0) || !left(1)) return over(left(0) ? 1 : 0); turn(again ? k : o); if (again && !k) G.ui.toast('Your turn again.', 'good');
   }
-  function over(w) { S.phase = 'end'; F.show(W.go, false); const pts = left(1 - w) + (S.queen === w ? 3 : 0); (w ? G.audio.missionFail : G.audio.missionPass)?.(); if (!w) K.best.set(pts); S.won = !w; K.finish(w ? 'YOU LOSE' : 'YOU WIN', w ? `${S.foe.name} wins by ${pts} points.\n${K.line('l', ['He has spent eight years on this board. It shows.', 'He offers you a rematch and his mess bill.', 'You blame the powder. Everyone blames the powder.'])}` : `You win by ${pts} points in ${S.shots} shots.\n${K.line('w', ['He says the board is tilted. It is his board.', 'Your fingers now have a higher CGPA than you.', 'The loser washes both chai glasses.'])}`, w ? 5 : 60); }
+  function over(w) { S.phase = 'end'; F.show(W.go, false); const pts = left(1 - w) + (S.queen === w ? 3 : 0); (w ? G.audio.missionFail : G.audio.missionPass)?.(); if (!w && !S.duel) K.best.set(pts); S.won = !w; K.finish(w ? 'YOU LOSE' : 'YOU WIN', S.duel ? `${w ? S.foe.name + ' wins' : 'You win'} by ${pts} points.` : w ? `${S.foe.name} wins by ${pts} points.\n${K.line('l', ['He has spent eight years on this board. It shows.', 'He offers you a rematch and his mess bill.', 'You blame the powder. Everyone blames the powder.'])}` : `You win by ${pts} points in ${S.shots} shots.\n${K.line('w', ['He says the board is tilted. It is his board.', 'Your fingers now have a higher CGPA than you.', 'The loser washes both chai glasses.'])}`, w ? 5 : 60, S.duel?.buttons()); }
 
   let acc = 0, snd = 0;
   function update(dt) {
     K.tick(dt); K.syncMe(); if (!S) return; S.h.setPose('sit', 0, dt); S.t += dt; const m = K.move(), mine = S.turn === 0, s = S.s;
     if (S.phase === 'aim') {
       if (mine) { if (!S.drag) { S.sx = clamp(S.sx + m.x * dt * .16, -SPAN, SPAN); S.ang = clamp(S.ang + (K.held('KeyE') || K.held('ArrowUp') || K.held('KeyW') ? dt * .55 : 0) - (K.held('KeyQ') || K.held('ArrowDown') || K.held('KeyS') ? dt * .55 : 0), -1.35, 1.35); } if (S.charge != null) { S.charge += dt; S.pow = .5 - Math.cos(S.charge * 2.6) * .5; } if (S.charge != null || S.pulled) K.meter(S.pow, .5, .02); else K.meter(null); }
-      else { const p = S.plan, k = clamp(S.t / 1.1, 0, 1); S.sx = lerp(S.sx, p.sx, Math.min(1, dt * 5)); S.ang = lerp(S.ang, p.ang, Math.min(1, dt * 5)); if (S.t > 1.5) { S.sx = p.sx; shoot(p.ang, p.pow); } S.h.reach?.(new THREE.Vector3(S.sx, .8, .62 - k * .05), .3); }
+      else if (S.duel) theirAim(dt); else { const p = S.plan, k = clamp(S.t / 1.1, 0, 1); S.sx = lerp(S.sx, p.sx, Math.min(1, dt * 5)); S.ang = lerp(S.ang, p.ang, Math.min(1, dt * 5)); if (S.t > 1.5) { S.sx = p.sx; shoot(p.ang, p.pow); } S.h.reach?.(new THREE.Vector3(S.sx, .8, .62 - k * .05), .3); }
       s.x = S.sx;
+      if (S.duel && mine && S.phase === 'aim') { const key = S.sx.toFixed(3) + S.ang.toFixed(2); if (key !== S.sentAim) { S.sentAim = key; S.duel.fast('aim', { x: S.sx, a: S.ang }); } }
     } else if (S.phase === 'roll') {
       acc = Math.min(acc + dt, .06); const all = [s, ...S.men]; while (acc >= HS) { acc -= HS; step(all, HS, (a, b, u) => { if (!b) { S.in.push(a); K.sound.knock(.6); K.hit(a.striker ? .2 : .55); if (!a.striker) { K.sound.good(S.in.length); if (a.c === S.side[S.turn] || a.c === 'q') K.big(a.c === 'q' ? 'QUEEN!' : 'POCKETED!', !!S.turn, .7); } } else if (u > .04 && performance.now() - snd > 26) { snd = performance.now(); K.sound.pock(clamp(u * .5, .08, .9)); } }, v => { if (v > .25 && performance.now() - snd > 30) { snd = performance.now(); K.sound.knock(clamp(v * .14, .05, .35)); } }); }
       if (!moving(all) && S.t > .3) { S.phase = 'stop'; S.t = 0; }
-    } else if (S.phase === 'stop' && S.t > .45) settle();
+    } else if (S.phase === 'stop' && S.t > .45) { if (S.duel && S.turn) theirBoard(); else settle(); }
     if (S) draw(dt);
   }
+  /* ---------- against a friend: each phone sits on its own side of the board, so x and z are turned half a circle on the way ---------- */
+  function picture() { return { men: S.men.map(a => [+a.x.toFixed(4), +a.z.toFixed(4), +a.on]), turn: S.turn ? other() : S.duel.me, queen: who(S.queen), hold: who(S.hold), white: S.side[0] === 'w' ? S.duel.me : other() }; }
+  const other = () => S.duel.me === 'a' ? 'b' : 'a', who = k => k === null ? null : k ? other() : S.duel.me;
+  function theirAim(dt) {
+    const a = S.inbox.aim; if (a) S.sx = lerp(S.sx, -num(a.x, -SPAN, SPAN, 0), Math.min(1, dt * 12));
+    const m = S.inbox.shot; if (m && m.n === S.shots + 1) { S.sx = -num(m.x, -SPAN, SPAN, 0); shoot(-num(m.a, -1.6, 1.6, 0), num(m.p, 0, 1, .5)); }
+  }
+  // their shot has stopped here too: wait for what their board says, then apply the same rules
+  function theirBoard() {
+    const m = S.inbox.board; if (!m || m.n !== S.shots || !Array.isArray(m.men) || m.men.length !== S.men.length) return;
+    S.men.forEach((a, i) => { a.on = !!m.pre?.[i]; }); S.s.on = !m.foul; S.in = (Array.isArray(m.in) ? m.in.slice(0, 20) : []).map(i => S.men[int(i, 0, S.men.length - 1, 0)]); if (m.foul) S.s.hole ||= [PK, PK];
+    settle(); if (!S) return; S.men.forEach((a, i) => { const q = m.men[i]; if (!Array.isArray(q)) return; a.x = -num(q[0], -HALF, HALF, 0); a.z = -num(q[1], -HALF, HALF, 0); const on = !!q[2]; if (!on && a.on) a.fall = 1; a.on = on; a.vx = a.vz = 0; a.y = 0; }); S.snap = picture(); board();
+  }
+  function versus(duel, resume) {
+    S.duel = duel; S.inbox = {}; S.side = duel.first === duel.me ? ['w', 'b'] : ['b', 'w']; if (duel.me === 'b') for (const a of S.men) { a.x = -a.x; a.z = -a.z; }
+    K.duel(duel); K.tag(S.h, duel.foe.name, '#ffd27a', 1.75); for (const t of ['aim', 'shot', 'board']) duel.on(t, d => { if (S?.duel === duel) S.inbox[t] = d; });
+    let first = duel.first === duel.me ? 0 : 1; const o = resume?.snap;
+    if (o && Array.isArray(o.men) && o.men.length === S.men.length) { const flip = duel.me === 'a' ? 1 : -1; S.men.forEach((a, i) => { const q = o.men[i] || []; a.x = flip * num(q[0], -HALF, HALF, 0); a.z = flip * num(q[1], -HALF, HALF, 0); a.on = !!q[2]; a.fall = a.on ? 0 : 1; }); const k = v => v === 'a' || v === 'b' ? (duel.was(v) ? 0 : 1) : null; S.side = duel.was(o.white) ? ['w', 'b'] : ['b', 'w']; S.queen = k(o.queen); S.hold = k(o.hold); first = k(o.turn) ?? first; }
+    turn(first); K.big(first ? `${duel.foe.name} BREAKS` : 'YOUR BREAK', false, 1.2); G.audio.pickup?.();
+  }
+  const snapshot = () => S?.duel && S.phase !== 'end' ? S.snap : null;
+  function toComputer() { if (!S?.duel) return; S.duel = null; K.duel(null); K.untag(); S.foe = { name: 'the computer', err: .03 }; if (S.turn && S.phase === 'aim') { think(); S.t = 0; } board(); }
   function draw(dt) {
     const y = W.t + .006, n = { w: 0, b: 0, q: 0 }; for (const a of [...S.men, S.s]) { if (!a.on && a.hole) { a.fall = Math.min(1, (a.fall || 0) + dt * 6); a.x = lerp(a.x, a.hole[0], .3); a.z = lerp(a.z, a.hole[1], .3); a.y = -a.fall * .04; } if (a.striker) { const v = S.phase !== 'end' && a.fall !== 1; W.s.visible = W.s2.visible = v || a.on; W.s.position.set(W.x + a.x, y + a.y, W.z + a.z); W.s2.position.set(W.x + a.x, y + a.y + .0056, W.z + a.z); if (a.on) a.fall = 0; continue; } const hide = !a.on && a.fall >= 1; if (a.on) a.fall = 0; dummy.makeTranslation(W.x + a.x, hide ? -90 : y + a.y - .001, W.z + a.z); W.m[a.c].setMatrixAt(n[a.c]++, dummy); } for (const k in W.m) { W.m[k].count = n[k]; W.m[k].instanceMatrix.needsUpdate = true; }
     // the aim: dotted line to the first thing in the way, ghost striker, then where that piece would go
@@ -93,5 +119,6 @@ export const createCarrom = F => {
   }
   const eye = cam => { const wide = cam.aspect > 1; K.cam(W.x, W.t + (wide ? .98 : 1.36), W.z + (wide ? .6 : .62), W.x, W.t, W.z + (wide ? .025 : .06), 5, wide ? 42 : Math.min(52, Math.max(36, Math.atan(.19 / cam.aspect) * 114.6))); K.eye(cam); };
   return { id: 'carrom', name: 'Carrom', sport: true, color: 0xe3bd80, room: null, seated: true, how: 'Six pieces each and the queen. Clear yours first.', modes: [['easy', 'Against Roommate Appu'], ['hard', 'Against Eighth-Year Bhaiya']], at: place, icon: () => [[new THREE.BoxGeometry(.8, .8, .06).translate(0, 2.3, 0), '#e3bd80'], [new THREE.BoxGeometry(.9, .9, .04).translate(0, 2.3, 0), '#4a2817'], [new THREE.CylinderGeometry(.09, .09, .1, 16).rotateX(Math.PI / 2).translate(0, 2.3, 0), '#c3222a']],
+    online: [['carrom', 'Carrom', 'Six pieces each and the queen. Turns, like at the hostel.']], snapshot, toComputer,
     start, stop() { K.close(); K.me.group.visible = true; S = null; }, update, eye, key(c) { if (c === 'Space' || c === 'Enter') { if (S?.phase === 'aim' && !S.turn && S.charge == null) S.charge = 0; } }, keyup(c) { if ((c === 'Space' || c === 'Enter') && S?.charge != null) press(); }, get state() { return S; }, shoot, step, get kit() { return K; } };
 };

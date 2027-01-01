@@ -2,6 +2,8 @@
 // All the game maths is in goal space: s across the goal (screen right for the kicker), h up, d out from the goal line.
 import * as THREE from 'three';
 import { createKit, clamp, lerp, rnd, pick, ease } from './sportkit.js';
+import { num, int } from './duel.js';
+import { LOOKS } from './net.js';
 
 const GW = 5.4, GH = 2.15, SPOT = 8.6, BR = .11, PR = .065, G0 = 9.81, DRAG = .012, ND = 1.3;
 const line = (say, rom, en) => ({ say, rom, en, lang: 'hi-IN' });
@@ -153,7 +155,7 @@ export const createPenalty = F => {
     return p.length === q.length && x !== y ? (x > y ? 0 : 1) : null;
   }
   function next() {
-    const T = S.team, i = S.res[S.turn].length % 3, me = K.me;
+    const T = S.team, i = S.res[S.turn].length % 3, me = K.me; S.k++;
     Object.assign(S, { phase: mine() ? 'aim' : 'ready', t: 0, clock: 0, D: null, hits: [], curve: 0, out: null, keys: null, power: 0, charging: false, drag: null, told: false, pick: null });
     S.kicker = mine() ? me : S.them[i]; S.keeper = mine() ? S.them[(i + 1) % 3] : me; S.who = mine() ? 'You' : (T.names ? T.names[i] : S.names[i]);
     for (const h of S.them) if (h !== S.kicker && h !== S.keeper) put(h, -6.2 - S.them.indexOf(h) * .7, SPOT + 1.5, goalYaw + .5);
@@ -162,12 +164,14 @@ export const createPenalty = F => {
     for (const h of [S.kicker, S.keeper]) { h.group.userData.near = true; h.group.rotation.set(0, h === S.kicker ? goalYaw : faceOut, 0); }
     S.p.set(0, BR, SPOT); S.v.set(0, 0, 0); ball.on(true); ball.trail = false;
     // where the run-up starts gives a first hint about the side
-    if (mine()) S.from = [innerHeight > innerWidth ? -.7 : -1.15, SPOT + 1.9];
+    if (S.duel) S.from = [-.9, SPOT + 2.1];
+    else if (mine()) S.from = [innerHeight > innerWidth ? -.7 : -1.15, SPOT + 1.9];
     else { pickShot(); S.from = [clamp(-S.aim.s * .55, -1.6, 1.6) + rnd(-.3, .3), SPOT + 2.3]; }
     put(S.kicker, S.from[0], S.from[1], Math.atan2(-out.x, -out.z));
     K.stick(false); score();
     if (mine()) { S.kb = { s: 0, h: 1 }; K.tip(G.isTouch ? 'Swipe towards where you want it. Flick fast = hard. Curve your swipe = curve.' : 'Arrows/WASD aim \u00b7 hold Space for power, release \u00b7 Q/E curve \u00b7 or drag with the mouse'); K.big('YOUR KICK', false, 1); }
     else { K.tip(G.isTouch ? `${S.who} kicks. Swipe to dive when the ring shows. Swipe up to jump.` : `${S.who} kicks. Hold an arrow and press Space to dive when the ring shows.`); K.big('YOU KEEP', false, 1); }
+    if (S.duel) { S.in = S.saved = S.held = S.post = S.side = false; }
     camera(true);
   }
   function pickShot() {
@@ -190,10 +194,10 @@ export const createPenalty = F => {
     if (S.phase !== 'aim') return;
     // the harder you hit it the less it goes exactly where you meant, and it lifts
     const wild = .04 + power * power * .22; s += rnd(-wild, wild); h += rnd(-wild * .5, wild * .5) + (power > .86 ? (power - .86) * rnd(0, 6) : 0);
-    S.shot = { s, h: Math.max(.11, h), speed, curve }; S.phase = 'run'; S.t = 0; K.tip(''); K.meter(null); keeperThinks();
+    S.shot = { s, h: Math.max(.11, h), speed, curve }; S.phase = 'run'; S.t = 0; K.tip(''); K.meter(null); if (S.duel) { S.lead = 1.35 + S.duel.rtt(); S.duel.send('kick', { k: S.k, s: S.shot.s, h: S.shot.h, v: speed, c: curve }); } else keeperThinks();
   }
   // contact happens RUN seconds after the run-up starts
-  const RUN = () => mine() ? .95 : 1.35, SWING = .24;
+  const RUN = () => S.duel ? (mine() ? S.lead || 1.5 : 1.35) : mine() ? .95 : 1.35, SWING = .24;
   function keeperThinks() {
     const T = S.team, s = S.shot.s, h = S.shot.h;
     if (Math.random() < T.early) { // goes before the ball is kicked, on a hunch
@@ -206,8 +210,8 @@ export const createPenalty = F => {
     K.sound.boot(clamp(c.speed / 18, .6, 1.2)); K.hit(clamp((c.speed - 10) / 16, .2, .9), W(0, .1, SPOT, a)); ball.hot = c.speed > 22 ? 1 : 0; crowd.cheer(.35);
     if (!mine()) { S.full = 0; const p = new THREE.Vector3().copy(S.p), w = S.v.clone(); while (p.z > 0 && S.full < 2) { fly(p, w, S.curve, 1 / 120); S.full += 1 / 120; } crossing(S.mark = new THREE.Vector3()); }
   }
-  function result(kind, text) {
-    if (S.out) return; S.out = kind; const goal = kind === 'goal'; S.res[S.turn].push(goal); if (!goal) G.audio.meme?.(mine() ? 'aww' : 'laugh', { vol: .8 }); if (goal === mine()) K.slow(.5, 650);
+  function result(kind, text, told) {
+    if (S.out || (watching() && !told)) return; if (S.duel && !mine()) S.duel.send('res', { k: S.k, r: kind, t: text }); S.out = kind; const goal = kind === 'goal'; S.res[S.turn].push(goal); if (!goal) G.audio.meme?.(mine() ? 'aww' : 'laugh', { vol: .8 }); if (goal === mine()) K.slow(.5, 650);
     K.big(text, mine() ? !goal : goal, 1.7); K.voice('warden', 'Referee', kind, REF[kind]); K.sound.whistle(goal ? 2 : 1); if (goal) { crowd.cheer(2.2); K.sound.cheer(); } else if (!mine()) { crowd.cheer(1.6); K.sound.clap(); }
     S.phase = 'after'; S.t = 0; score(); pathRing.visible = false;
   }
@@ -220,12 +224,12 @@ export const createPenalty = F => {
       if (d < BR + PR && (ph === null ? p.y < GH + PR : Math.abs(p.x) < hw)) { n.multiplyScalar(1 / (d || 1)); const vn = v.dot(n); if (vn < 0) { v.addScaledVector(n, -1.7 * vn).multiplyScalar(.82); p.addScaledVector(n, BR + PR - d); S.post = true; S.curve = 0; K.sound.knock(1.6); K.hit(.6); if (!S.out) K.big('POST!', false, .7); } }
     }
     if (!S.out || S.out === 'save') {
-      const hit = S.saved ? null : block(S.keeper, b.set(wx, wy, wz));
+      const hit = S.saved || watching() ? null : block(S.keeper, b.set(wx, wy, wz));
       if (hit) {
         S.saved = hit; K.hit(.7); const n = b.copy(hit.at).sub(hit.part).normalize(), sp = v.length();
         if (sp < 12 && /Spine|Forearm|Hand/.test(hit.name) && hit.gap < .22 && p.y < 1.7) { S.held = true; v.set(0, 0, 0); }
         else { const vn = v.dot(n); if (vn < 0) v.addScaledVector(n, -1.6 * vn); v.multiplyScalar(.4); v.z = Math.abs(v.z) * (/Hand/.test(hit.name) && hit.gap > .2 ? -.35 : 1) + (/Hand/.test(hit.name) && hit.gap > .2 ? 0 : 2); v.y += 1.2; p.copy(hit.at); }
-        S.curve = 0; K.sound.pock(.9); K.sound.knock(.8);
+        S.curve = 0; K.sound.pock(.9); K.sound.knock(.8); S.duel?.send('blk', { k: S.k, p: [p.x, p.y, p.z], v: [v.x, v.y, v.z], h: !!S.held });
       }
     }
     const goingIn = wz > -BR && p.z <= -BR, inside = Math.abs(p.x) < hw - BR && p.y < GH - BR;
@@ -247,8 +251,28 @@ export const createPenalty = F => {
   function finish(w) {
     S.phase = 'done'; const x = S.res[0].filter(Boolean).length, y = S.res[1].filter(Boolean).length, won = w === 0, T = S.team, sudden = S.res[0].length > 5;
     if (won) K.best.set(K.best.get(S.mode) + 1, S.mode);
-    const money = won ? T.pay : 0, wins = K.best.get(S.mode);
-    K.finish(won ? 'You win the shootout' : `${T.name} win`, `${x} \u2013 ${y}${sudden ? ' after sudden death' : ''}.\n` + (won ? pick(['The crowd will pretend they always believed in you.', 'Put it on your CV under "Extracurricular".', 'The goalkeeper has asked for a re-evaluation.']) : pick(['The net has filed no complaint against you. It never saw you.', 'Blame the ball. Everyone does.', 'Your teammates are suddenly very busy with assignments.'])) + (wins ? `\nShootouts won here: ${wins}` : ''), money);
+    const money = won ? T.pay : 0, wins = S.duel ? 0 : K.best.get(S.mode);
+    K.finish(won ? 'You win the shootout' : `${T.name} win`, `${x} \u2013 ${y}${sudden ? ' after sudden death' : ''}.\n` + (won ? pick(['The crowd will pretend they always believed in you.', 'Put it on your CV under "Extracurricular".', 'The goalkeeper has asked for a re-evaluation.']) : pick(['The net has filed no complaint against you. It never saw you.', 'Blame the ball. Everyone does.', 'Your teammates are suddenly very busy with assignments.'])) + (wins ? `\nShootouts won here: ${wins}` : ''), money, S.duel?.buttons());
+  }
+
+  /* ---------- against a friend: the shooter sends the kick, the keeper sends the dive, every touch and the verdict ---------- */
+  const watching = () => !!S?.duel && mine(), got = t => S.inbox[t]?.k === S.k ? S.inbox[t] : null;
+  function theirs() {
+    if (S.phase === 'ready') { const m = got('kick'); if (m) { S.shot = { s: num(m.s, -6, 6, 0), h: num(m.h, .11, 5, 1), speed: num(m.v, 10, 28, 18), curve: num(m.c, -7, 7, 0) }; S.phase = 'run'; S.t = 0; K.sound.whistle(1); K.tip(''); } return; }
+    if (!mine()) return; const d = got('dive'); if (d && !S.D) S.D = dive(num(d.t, -.9, 2, 0), num(d.s, -3, 3, 0), num(d.h, 0, 2.4, 1), .4);
+    const h = got('blk'); if (h && h !== S.blk && Array.isArray(h.p) && Array.isArray(h.v) && S.phase !== 'run') { S.blk = h; S.saved = { name: 'friend' }; S.held = !!h.h; S.curve = 0; S.p.set(num(h.p[0], -20, 20, 0), num(h.p[1], 0, 8, 1), num(h.p[2], -8, 20, 1)); S.v.set(num(h.v[0], -40, 40, 0), num(h.v[1], -40, 40, 0), num(h.v[2], -40, 40, 0)); K.sound.pock(.9); K.sound.knock(.8); K.hit(.5); }
+    const r = got('res'); if (r && REF[r.r] && S.phase !== 'after' && S.phase !== 'run') result(r.r, String(r.t).slice(0, 24), true);
+  }
+  const friend = () => { const L = LOOKS[S.duel.foe.look] || LOOKS[0]; return K.man(L[0], L[1]); };
+  function versus(duel, resume) {
+    const pal = (S.duel = duel, friend()); Object.assign(S, { mode: 'duel', team: { ...TEAMS.alumni, name: duel.foe.name, names: [duel.foe.name, duel.foe.name, duel.foe.name], pay: 100 }, them: [pal, pal, pal], turn: duel.first === duel.me ? 0 : 1 });
+    K.duel(duel); K.tag(pal, duel.foe.name); for (const t of ['kick', 'dive', 'blk', 'res']) duel.on(t, d => { if (S?.duel === duel && int(d.k, 1, 999) !== null) S.inbox[t] = d; });
+    const o = resume?.snap; if (!o) return; const list = v => Array.isArray(v) ? v.slice(0, 40).map(Boolean) : []; S.res = duel.was('a') ? [list(o.a), list(o.b)] : [list(o.b), list(o.a)]; S.turn = duel.was(o.next) ? 0 : 1;
+  }
+  function snapshot() { if (!S?.duel || S.phase === 'done') return null; const me = S.duel.me, other = me === 'a' ? 'b' : 'a', shooter = (S.phase === 'after') !== (S.turn === 0); return { a: S.res[me === 'a' ? 0 : 1], b: S.res[me === 'a' ? 1 : 0], next: shooter ? me : other }; }
+  function toComputer() {
+    if (!S?.duel) return; S.duel = null; K.duel(null); K.untag(); S.mode = 'alumni'; S.team = { ...TEAMS.alumni, name: 'the computer', names: null }; S.names = S.names.map(() => 'The computer');
+    if (S.phase !== 'after' && S.phase !== 'done') { S.in = S.saved = S.held = S.post = S.side = false; next(); }
   }
 
   /* ---------- hands on ---------- */
@@ -284,9 +308,9 @@ export const createPenalty = F => {
     if (!S || mine() || S.D || !['run', 'flight'].includes(S.phase)) return;
     const t = S.phase === 'flight' ? S.clock : S.t - RUN();
     if (t < -.9) return;
-    S.D = dive(t, s, h, .4);
+    S.D = dive(t, s, h, .4); S.duel?.send('dive', { k: S.k, t, s, h });
     // good shooters change their mind if you leave early
-    if (S.phase === 'run' && S.t < RUN() - SWING - .05 && Math.random() < S.team.feint * 2 && Math.abs(s) > .6) { S.shot.s = -Math.sign(s) * rnd(1.4, 2.3); K.big('TOO EARLY!', true, .8); }
+    if (!S.duel && S.phase === 'run' && S.t < RUN() - SWING - .05 && Math.random() < S.team.feint * 2 && Math.abs(s) > .6) { S.shot.s = -Math.sign(s) * rnd(1.4, 2.3); K.big('TOO EARLY!', true, .8); }
   }
   // screen right is -s for the keeper
   const keyDir = () => { const m = K.move(); return { s: -m.x * 2.3, h: m.y > 0 ? 1.85 : m.y < 0 ? .25 : m.x ? .8 : .9 }; };
@@ -296,11 +320,12 @@ export const createPenalty = F => {
     at: () => { const P = court().p; return { x: P[0][0] - 3, z: P[0][1] - 2 }; },
     icon: () => [[new THREE.SphereGeometry(.28, 12, 9).translate(0, 1.7, 0), 0xf4f4ee], [new THREE.BoxGeometry(1.1, .07, .07).translate(0, 2.25, 0), 0xffffff], [new THREE.BoxGeometry(.07, .9, .07).translate(-.55, 1.8, 0), 0xffffff], [new THREE.BoxGeometry(.07, .9, .07).translate(.55, 1.8, 0), 0xffffff]],
     modes: [['hostel', 'Hostel juniors (easy)'], ['alumni', 'Alumni XI (medium)'], ['faculty', 'Faculty XI (hard)']],
-    start(mode = 'hostel') {
+    online: [['5', 'Five kicks each', 'One shoots while the other keeps, then swap. Sudden death if level.']], snapshot, toComputer,
+    start(mode = 'hostel', duel, resume) {
       K ??= createKit(F, 'penalty'); if (!B) { build(); B = true; } K.open(); declutter(false); crowd.show(true); props.visible = true;
       const team = TEAMS[mode] || TEAMS.hostel, names = G.ring?.NAMES || ['Prof. Epsilon', 'Dr. Lemma', 'Prof. Quiz'];
       S = { mode: TEAMS[mode] ? mode : 'hostel', team, names: [names[2], names[0], names[5] || names[1]], res: [[], []], turn: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), them: team.roles.map(([r, n]) => K.man(r, n)), pals: [K.man('student_m', 21), K.man('student_f', 22), K.man('student_m', 23)] };
-      handlers(); next(); K.voice('warden', 'Referee', 'start', REF.start);
+      S.k = 0; S.inbox = {}; if (duel) versus(duel, resume); handlers(); next(); K.voice('warden', 'Referee', 'start', REF.start);
     },
     stop() {
       if (!K) return; const g = K.me.group; g.rotation.set(0, g.rotation.y, 0); g.quaternion.setFromEuler(g.rotation); g.userData.near = true;
@@ -318,13 +343,14 @@ export const createPenalty = F => {
     },
     update(dt) {
       if (!S) return; K.tick(dt); crowd.update(dt);
-      const slow = !mine() && S.phase === 'flight' ? (S.mode === 'hostel' ? .46 : S.mode === 'alumni' ? .52 : .58) : 1, t0 = S.t; S.t += dt * slow;
+      if (S.duel) theirs();
+      const slow = S.duel ? (S.phase === 'flight' ? .68 : 1) : !mine() && S.phase === 'flight' ? (S.mode === 'hostel' ? .46 : S.mode === 'alumni' ? .52 : .58) : 1, t0 = S.t; S.t += dt * slow;
       const k = S.kicker, keep = S.keeper;
       for (const h of [...S.them, ...S.pals]) if (h !== k && h !== keep) h.setPose(S.phase === 'after' && (S.out === 'goal') === (S.pals.includes(h) === (S.turn === 0)) ? 'cheer' : 'idle', 0, dt);
       // the kicker
       if (S.phase === 'aim' || S.phase === 'ready') {
         k.group.rotation.set(0, goalYaw, 0); k.setPose('idle', 0, dt);
-        if (S.phase === 'ready' && S.t > 1.5) { S.shot = { s: S.aim.s, h: S.aim.h, speed: S.aim.v, curve: S.curveAim }; S.phase = 'run'; S.t = 0; K.sound.whistle(1); }
+        if (S.phase === 'ready' && !S.duel && S.t > 1.5) { S.shot = { s: S.aim.s, h: S.aim.h, speed: S.aim.v, curve: S.curveAim }; S.phase = 'run'; S.t = 0; K.sound.whistle(1); }
       }
       const plant = [-.3, SPOT + .16];
       if (S.phase === 'run' || S.phase === 'flight' || S.phase === 'after') {
@@ -374,6 +400,6 @@ export const createPenalty = F => {
     },
     eye(cam) { K?.eye(cam); },
     // for tests
-    get state() { return S && { phase: S.phase, t: S.t, turn: S.turn, res: S.res, out: S.out, clock: S.clock, mark: S.mark, D: S.D, p: S.p, saved: S.saved && S.saved.name, hits: S.hits.map(q => q.amp) }; },
+    shoot, save, get state() { return S && { k: S.k, phase: S.phase, t: S.t, turn: S.turn, res: S.res, out: S.out, clock: S.clock, mark: S.mark, D: S.D, p: S.p, saved: S.saved && S.saved.name, hits: S.hits.map(q => q.amp) }; },
   };
 };
