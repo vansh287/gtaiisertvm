@@ -180,7 +180,7 @@ export function createUI(G) {
   }
   /* games, trials and bus stops on both maps */
   const PIN = { cricket: '\u{1F3CF}', bus: '\u{1F68C}', badminton: '\u{1F3F8}', penalty: '\u26BD', kabaddi: '\u{1F93C}', tt: '\u{1F3D3}', carrom: '\u{1F3AF}', exam: '\u{1F4F1}', leak: '\u{1F4C4}', proxy: '\u{1F64B}', parotta: '\u{1F37D}\uFE0F', bowling: '\u{1F6B2}', monkey: '\u{1F412}', dodge: '\u{1F4DA}' };
-  const KIND = { sport: ['#2fbf71', 'Sports'], fun: ['#49e0c8', 'Short games'], fight: ['#ff6a4a', 'Fight Night'], trial: ['#f2a93b', 'Time trials'], stop: ['#4b8dff', 'Bus stops'] };
+  const KIND = { sport: ['#2fbf71', 'Sports'], fun: ['#49e0c8', 'Short games'], fight: ['#ff6a4a', 'Fight Night'], trial: ['#f2a93b', 'Time trials'], stop: ['#4b8dff', 'Bus stops'], crime: ['#d98cff', 'Crime (fictional)'] };
   let pinList = null;
   function pins() {
     if (pinList || !G.fun?.list || !G.quick?.games || !G.ring || !G.trials?.list) return pinList || [];
@@ -189,6 +189,7 @@ export function createUI(G) {
       ...G.fun.list.map(g => add('g:' + g.id, g.sport ? 'sport' : 'fun', PIN[g.id] || '\u2605', g.name, g.x, g.z, () => g.sport ? G.fun.play(g.id) : G.fun.start(g.id))),
       add('g:ring', 'fight', '\u{1F94A}', 'Faculty Fight Night', G.ring.x, G.ring.z + 6, () => G.ring.open()),
       ...G.quick.games.map(g => add('q:' + g.id, 'fun', PIN[g.id] || '?', g.name, g.spot.x, g.spot.z, () => G.quick.start(g.id))),
+      ...(G.heist?.pins || []),
       ...G.trials.list.map(t => add('t:' + t.id, 'trial', '\u23F1\uFE0F', t.name, t.x, t.z)),
       ...(G.fun.game('bus')?.stops || []).map(s => add('b:' + s.id, 'stop', 'B', 'Bus stop: ' + (G.places[s.id]?.name || (s.id === 'admin' ? 'Administrative Complex' : s.id)), s.x, s.z))];
     return pinList;
@@ -424,6 +425,7 @@ export function createUI(G) {
     feed.textContent = '';
     btn(feed, 'Campus sports', () => { show(phoneEl, false); G.fun.sports(); }, 'btn big');
     btn(feed, 'Quick Fun', () => { show(phoneEl, false); G.quick.menu(); }, 'btn big');
+    btn(feed, 'Crime (fictional)', () => { show(phoneEl, false); G.heist.menu(); }, 'btn big');
     const items = [...notes.slice(-5).reverse().map(t => ['Recent', t]), ...[...FEED].sort(() => Math.random() - .5).slice(0, 9)];
     for (const [who, msg] of items) { const c = el('div', 'msg', feed); el('b', '', c, who); el('span', '', c, msg); }
     show(phoneEl, true);
