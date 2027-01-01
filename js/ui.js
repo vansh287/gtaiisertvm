@@ -717,7 +717,7 @@ export function createUI(G) {
   // comic word that jumps out of a hit
   function pop(text, at, big) {
     const v = at.clone().project(G.camera); if (v.z > 1) return;
-    const e = el('div', 'pow' + (big ? ' big' : ''), hud, text); e.style.left = Math.min(88, Math.max(12, (v.x + 1) * 50)) + '%'; e.style.top = Math.min(80, Math.max(14, (1 - v.y) * 50 - 7)) + '%'; e.style.setProperty('--r', (Math.random() * 20 - 10 | 0) + 'deg');
+    const e = el('div', 'pow' + (big ? ' big' : ''), hud, text); const wide = innerWidth; if (e.offsetWidth * 1.2 > wide) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * wide / (e.offsetWidth * 1.25)) + 'px'; const half = e.offsetWidth * .59 + 4; e.style.left = Math.max(half, Math.min(wide - half, (v.x + 1) / 2 * wide)) + 'px'; e.style.top = Math.min(80, Math.max(14, (1 - v.y) * 50 - 7)) + '%'; e.style.setProperty('--r', (Math.random() * 20 - 10 | 0) + 'deg');
     setTimeout(() => e.remove(), big ? 1000 : 600);
   }
 
