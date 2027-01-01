@@ -39,28 +39,29 @@ export function createFun(G, I) {
   let cur = null, saved = null;
   const api = { active: false, offer: null, get seated() { return !!cur?.seated; }, get current() { return cur?.id || null; }, game: id => games.find(g => g.id === id) };
   const ctx = { G, I, hud, el, btn, show, txt, meter, showCard, closeCard, say, free, get card() { return !!card; }, end: () => end(true), again: () => { const { id } = cur, m = mode; end(true); start(id, m); } };
-  let mode; const games = [createExam(ctx), createLeak(ctx), ...SPORTS.map(c => c(ctx))];
+  let mode, duel = null; const games = [createExam(ctx), createLeak(ctx), ...SPORTS.map(c => c(ctx))];
 
-  function start(id, m) {
+  // two: the duel object from js/duel.js when a friend is on the other side
+  function start(id, m, two) {
     const g = games.find(q => q.id === id);
     if (!g || cur || !G.ui.playing) return false;
     if (G.missions.current || G.trials.active || G.ring?.active || G.quick?.active || P.human.down) { G.ui.toast('Ek kaam at a time. Finish what you are doing first.'); return false; }
     saved = { inside: P.inside, pos: P.pos.clone(), h: P.heading, caffeine: G.state.caffeine };
     G.leaveVehicle(); free(); G.ui.clearWaypoint?.();
-    cur = g; mode = m; api.active = true; document.body.classList.add('fun-on', 'fun-' + id);
-    G.guide?.skip?.(); g.start(m); api.offer = null;
+    cur = g; mode = m; duel = two || null; api.active = true; document.body.classList.add('fun-on', 'fun-' + id);
+    G.guide?.skip?.(); g.start(m, duel, duel?.resume); api.offer = null;
     return true;
   }
   // restore: back to where it began (not when a mission or a trial has already taken the player elsewhere)
   function end(restore) {
     if (!cur) return;
-    const g = cur; cur = null; api.active = false; closeCard(); g.stop(); document.body.classList.remove('fun-on', 'fun-' + g.id); G.ui.subtitle('', '');
+    const g = cur; cur = null; api.active = false; closeCard(); const two = duel; duel = null; two?.leave(); g.stop(); document.body.classList.remove('fun-on', 'fun-' + g.id); G.ui.subtitle('', '');
     if (!restore) return;
     if (P.inside === g.room) G.enter(null);
     if (saved.inside) G.enter(saved.inside); else if (P.inside) G.enter(null);
     if (saved.inside) { P.pos.copy(saved.pos); P.heading = saved.h; } else G.teleport(saved.pos.x, saved.pos.z, saved.h);
   }
-  const quit = () => { if (!cur) return; const sport = cur.sport; end(true); G.ui.toast(sport ? 'Walked off. It goes in the books as rain.' : 'Caper abandoned. Nobody saw anything.'); };
+  const quit = () => { if (!cur) return; const sport = cur.sport, two = duel?.alive; end(true); G.ui.toast(two ? 'You left the match.' : sport ? 'Walked off. It goes in the books as rain.' : 'Caper abandoned. Nobody saw anything.'); };
   addEventListener('keydown', e => {
     if (!cur || e.repeat || !G.ui.playing || G.state.paused) return;
     if (e.code === 'Backspace') quit(); else if (!card) cur.key?.(e.code, e); else if (e.code === 'Enter') { e.preventDefault(); card.querySelector('button')?.click(); }
@@ -87,7 +88,7 @@ export function createFun(G, I) {
     if (cur) return menu(); if (!G.ui.playing) return;
     showCard('Campus sports', 'Real rules, unreal umpiring. Pick one and you are taken there.', [...games.filter(g => g.sport).map(g => [g.name, () => play(g.id)]), ['Back', null]]);
   };
-  const play = id => { const g = games.find(q => q.id === id); if (!g?.modes) return start(id); showCard(g.name, g.how, [...g.modes.map(([k, n]) => [n, () => start(id, k)]), ['Back', null]]); };
+  const play = id => { const g = games.find(q => q.id === id); if (!g?.modes) return start(id); const two = g.online ? [...(G.net?.peers.values() || [])].slice(0, 4) : []; showCard(g.name, g.how, [...two.map(p => ['Play against ' + p.name, () => G.net.duel.setup(id, p.id)]), ...g.modes.map(([k, n]) => [n, () => start(id, k)]), ['Back', null]]); };
 
   let t = 0;
   function update(dt) {
@@ -102,7 +103,8 @@ export function createFun(G, I) {
     if (!cur) return;
     if (G.missions.current || G.trials.active || (P.inside || null) !== (cur.room || null)) { end(false); return; }
     hud.style.display = G.state.paused || G.ui.busy ? 'none' : '';
-    if (!G.state.paused && !G.ui.busy) cur.update(dt);
+    // a friend does not stop when you open a menu, so neither does a match against one
+    if (duel?.alive || (!G.state.paused && !G.ui.busy)) { for (let i = G.debug.speed | 0 || 1; i > 0 && cur; i--) cur.update(dt); }
     else cur.idle?.();
   }
   return Object.assign(api, { update, start, quit, menu, sports, play, end, list: games, eye: cam => cur?.eye(cam) });

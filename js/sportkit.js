@@ -9,7 +9,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const CSS = `.sk,.sk div{box-sizing:border-box}.sk{position:absolute;inset:0;pointer-events:none}.sk .sk-pad{position:absolute;inset:0;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .sk-top{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(14,27,34,.92);border:1px solid rgba(242,169,59,.5);border-radius:10px;padding:6px 12px;font-size:13px;white-space:nowrap}.sk-top b{font-size:22px;line-height:1.1;color:#ffd98a}.sk-top small{display:block;font-size:11px;opacity:.85}.sk-top .fun-btn{padding:6px 10px;font-size:12px}
-.sk-dots{display:flex;gap:4px}.sk-dots i{min-width:21px;height:21px;border-radius:11px;background:#24414d;font:700 11px/21px inherit;font-style:normal;text-align:center;padding:0 4px;color:#f6e7c8}.sk-dots i.g{background:#2f8f55}.sk-dots i.r{background:#b8382c}.sk-dots i.y{background:#d79a24;color:#1b1b1b}
+.sk-two{display:flex;flex-direction:column;align-items:center;gap:1px}.sk-two .fun-btn{padding:3px 9px}.sk-two small{font-size:10px;color:#9fd8ff}.sk-dots{display:flex;gap:4px}.sk-dots i{min-width:21px;height:21px;border-radius:11px;background:#24414d;font:700 11px/21px inherit;font-style:normal;text-align:center;padding:0 4px;color:#f6e7c8}.sk-dots i.g{background:#2f8f55}.sk-dots i.r{background:#b8382c}.sk-dots i.y{background:#d79a24;color:#1b1b1b}
 .sk-big{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(28px,8vmin,64px);color:#ffe2a0;text-shadow:0 3px 0 #0b1216,0 0 22px #000a;text-align:center;white-space:nowrap;animation:skpop .28s ease-out}.sk-big.bad{color:#ff9a86}@keyframes skpop{from{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
 .sk-tip{position:absolute;left:50%;bottom:calc(14px + var(--sab));transform:translateX(-50%);max-width:min(560px,60vw);background:rgba(14,27,34,.86);border-radius:9px;padding:6px 12px;font-size:13px;text-align:center}
 .sk-btns{position:absolute;right:calc(14px + var(--sar));bottom:calc(14px + var(--sab));display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(330px,46vw)}.sk-btns .fun-btn{min-width:74px;min-height:46px}.sk-btns .fun-btn.main{background:#c8541d;border-color:#ffd98a;font-size:17px;min-width:112px;min-height:58px}.sk-btns .fun-btn.on{background:#2f8f55}.sk-btns .fun-btn.go{background:#2f8f55;animation:skgo .4s infinite alternate}@keyframes skgo{to{filter:brightness(1.35)}}
@@ -32,7 +32,7 @@ export function createKit(F, id) {
   const bigEl = el('div', 'sk-big off', root), tipEl = el('div', 'sk-tip off', root), btns = el('div', 'sk-btns', root);
   const timeEl = el('div', 'sk-time off', root), timeT = el('div', '', timeEl), timeI = el('i', '', el('span', '', timeEl));
   const bar = el('div', 'sk-meter off', root), z1 = el('u', '', bar), z2 = el('u', '', bar), needle = el('i', '', bar);
-  let bigT = 0, timeS = 0;
+  let bigT = 0, timeS = 0, two = null, twoT = 0, twoD = null; const quitB = top.lastChild, tags = [];
   const K = {
     G, F, P, THREE, root, btns,
     // score strip: K.score('24/1', 'Need 7 from 4'), K.balls(['1','4','W']) with classes by content
@@ -120,7 +120,7 @@ export function createKit(F, id) {
   /* ---------- the weight of a hit: the world holds its breath, the camera kicks, the phone buzzes ---------- */
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); let kick = 0, slowTill = 0;
   K.hit = (k = .5, at) => { if (!calm.matches) { G.fight && (G.fight.stop = Math.max(G.fight.stop, .02 + .055 * Math.min(1.2, k))); if (prefs.shake) kick = Math.max(kick, k); } if (prefs.buzz && G.isTouch) try { navigator.vibrate?.(Math.round(8 + 26 * k)); } catch { } if (at && k > .6) G.fx?.puff(at.x, at.y - .08, at.z, 4, .3 * k); };
-  K.slow = (k = .4, ms = 600) => { if (calm.matches) return; G.slow = k; slowTill = performance.now() + ms; };
+  K.slow = (k = .4, ms = 600) => { if (calm.matches || twoD?.alive) return; G.slow = k; slowTill = performance.now() + ms; };
   // how early (-) or late (+) you were, in seconds; win is what counts as perfect
   K.timing = (err, win = .045, wide = .2) => { const e = Math.abs(err), w = e <= win ? 'PERFECT' : e < win * 2.2 ? (err < 0 ? 'A bit early' : 'A bit late') : err < 0 ? 'EARLY' : 'LATE'; txt(timeT, w); timeEl.style.color = e <= win ? '#7dffa6' : e < win * 2.2 ? '#ffd98a' : '#ff9a86'; timeI.style.left = clamp(50 + err / wide * 50, 2, 98) + '%'; show(timeEl, true); timeS = .9; return w; };
 
@@ -131,9 +131,17 @@ export function createKit(F, id) {
   // money and mood at the end of a game, then the card
   K.finish = (title, text, money = 0, buttons) => { if (money) G.state.money += money; F.showCard(title, text + (money ? `\n\n+\u20b9${money}` : ''), buttons || [['Play again', F.again], ['Done', F.end]]); };
 
+  /* ---------- a friend on the other side: a chat button and the state of the line in the score strip, names over heads ---------- */
+  K.duel = d => { two?.remove(); two = null; twoD = d || null; if (!d) return; two = document.createElement('div'); two.className = 'sk-two'; btn(two, 'Chat', () => G.net.duel.chat()); el('small', '', two, ''); top.insertBefore(two, quitB); twoT = 0; };
+  K.tag = (h, text, color = '#ffd27a', y = 2.08) => {
+    const c = document.createElement('canvas'); c.width = 384; c.height = 72; const g = c.getContext('2d'); g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(380, g.measureText(text).width + 36); g.fillStyle = 'rgba(14,27,34,.82)'; g.beginPath(); g.roundRect(192 - w / 2, 8, w, 56, 16); g.fill(); g.fillStyle = color; g.fillText(text, 192, 38, 356);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.renderOrder = 7; s.scale.set(.96, .18, 1); s.position.y = y; h.group.add(s); tags.push(s); return s;
+  };
+  K.untag = () => { for (const s of tags.splice(0)) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); } };
+
   /* ---------- beginning and end ---------- */
   K.open = () => { show(root, true); K.cut(); K.tip(''); K.meter(null); K.balls([]); show(bigEl, false); show(timeEl, false); F.free(); for (const o of things) o.visible = true; document.body.classList.add('fun-sport'); };
-  K.close = () => { show(root, false); K.on = {}; g0 = null; if (stick) K.stick(false); for (const h of used) { h.reset(); G.scene.remove(h.group); } used.clear(); for (const o of things) o.visible = false; K.me.reset(); K.me.look?.(0); G.camera.fov = G.camera.aspect > 1 ? 60 : 74; G.camera.updateProjectionMatrix(); G.slow = 1; slowTill = kick = 0; document.body.classList.remove('fun-sport'); };
-  K.tick = dt => { if (bigT > 0 && (bigT -= dt) <= 0) show(bigEl, false); if (timeS > 0 && (timeS -= dt) <= 0) show(timeEl, false); if (slowTill && performance.now() > slowTill) { slowTill = 0; G.slow = 1; } };
+  K.close = () => { K.duel(null); K.untag(); show(root, false); K.on = {}; g0 = null; if (stick) K.stick(false); for (const h of used) { h.reset(); G.scene.remove(h.group); } used.clear(); for (const o of things) o.visible = false; K.me.reset(); K.me.look?.(0); G.camera.fov = G.camera.aspect > 1 ? 60 : 74; G.camera.updateProjectionMatrix(); G.slow = 1; slowTill = kick = 0; document.body.classList.remove('fun-sport'); };
+  K.tick = dt => { if (bigT > 0 && (bigT -= dt) <= 0) show(bigEl, false); if (timeS > 0 && (timeS -= dt) <= 0) show(timeEl, false); if (slowTill && performance.now() > slowTill) { slowTill = 0; G.slow = 1; } if (two && (twoT -= dt) <= 0) { twoT = .5; txt(two.lastChild, !twoD.alive ? '' : twoD.via === 'direct' ? `Direct ${Math.round(twoD.rtt() * 1000)} ms` : twoD.via === 'relay' ? `Relay ${Math.round(twoD.rtt() * 1000)} ms` : 'Waiting…'); two.style.display = twoD.alive ? '' : 'none'; } };
   return K;
 }
